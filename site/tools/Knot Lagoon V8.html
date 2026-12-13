@@ -1,0 +1,2119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Knot Lagoon</title>
+<meta name="description" content="Untangle knotted rope in a tropical lagoon with Reidemeister moves, and find each knot’s simplest form.">
+<meta name="application-name" content="Knot Lagoon">
+<meta name="keywords" content="knot theory, topology, Reidemeister moves, PD code, crossing number, Jones polynomial, Alexander polynomial, links, puzzle, game, learning">
+<style>
+/* Layout: the same console as the other benches, dressed as a dock in a lagoon:
+   driftwood-light panels | turquoise water | instrument panel on the right. */
+:root{
+  --bg:#f7ecd8; --wood1:#f6e6c8; --wood2:#ecd4ab; --grain:rgba(150,104,52,.07); --plank:rgba(128,84,38,.10);
+  --panel:#f4e3c3; --raised:#fffaf0; --ink:#3a2c1c; --muted:#7c6548; --line:#dcc297;
+  --accent:#0e8a8c; --accent-ink:#ffffff; --accent-soft:rgba(14,138,140,.12);
+  --coral:#ef6a4c; --coral-ink:#ffffff; --brass-soft:rgba(239,106,76,.12);
+  --good:#2a9d6b; --warn:#d98a1c; --bad:#d2442f;
+  --sea1:#a6f2e6; --sea2:#4fd3cf; --sea3:#20a6c0; --wave:rgba(255,255,255,.6); --caustic:rgba(255,255,255,.55); --deep:#1a87a8;
+  --rope:#ecca8c; --rope-dk:#8c6233; --rope-tw:rgba(132,88,38,.45); --rope2:#f2a27a; --rope2-dk:#93452a; --rope2-tw:rgba(140,58,28,.42); --rope-hi:rgba(255,252,236,.75); --rope-sh:rgba(8,74,92,.26);
+  --float:#fffaf0; --float-dk:#e2553c; --pd-u:#16799c; --pd-o:#9a5a1e; --gold:#ffe08a;
+  --frame:#cf9f63; --frame-dk:#a87a45;
+  --f-ui:"Chivo",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"Chivo Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --r:6px; color-scheme:light;
+}
+:root[data-theme="night"]{
+  --bg:#1c150e; --wood1:#33271a; --wood2:#2a2015; --grain:rgba(255,220,170,.035); --plank:rgba(0,0,0,.25);
+  --panel:#2e2318; --raised:#3b2d1f; --ink:#f2e4c9; --muted:#b9a07e; --line:#54402a;
+  --accent:#4fd0c8; --accent-ink:#0b1f22; --accent-soft:rgba(79,208,200,.14);
+  --coral:#ff8a6a; --coral-ink:#2a120a; --brass-soft:rgba(255,138,106,.14);
+  --good:#62d09a; --warn:#f0b04f; --bad:#ff7a66;
+  --sea1:#145a66; --sea2:#0c3c50; --sea3:#06213a; --wave:rgba(160,230,235,.16); --caustic:rgba(130,225,235,.22); --deep:#0d5878;
+  --rope:#d7b37a; --rope-dk:#3d2810; --rope-tw:rgba(80,50,18,.55); --rope2:#dc8c66; --rope2-dk:#3f1a0c; --rope2-tw:rgba(90,30,12,.5); --rope-hi:rgba(255,240,205,.35); --rope-sh:rgba(0,10,20,.5);
+  --float:#efe6d2; --float-dk:#e2654a; --pd-u:#72d2ea; --pd-o:#ecbc78; --gold:#8a6a1e; --frame:#6e5132; --frame-dk:#4a351f; color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+[hidden]{display:none!important}
+body{color:var(--ink);font-family:var(--f-ui);font-size:13px;overflow:hidden;
+  background:repeating-linear-gradient(90deg,var(--grain) 0 2px,transparent 2px 11px),repeating-linear-gradient(180deg,var(--plank) 0 1px,transparent 1px 46px),linear-gradient(180deg,var(--wood1),var(--wood2));}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.app{height:100%;display:grid;grid-template-rows:auto 1fr;gap:10px;padding-block:10px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:baseline;gap:10px;margin-right:auto;min-width:0}
+.brand h1{font-family:var(--f-mono);font-weight:600;font-size:16px;letter-spacing:.14em;text-transform:uppercase;margin:0;white-space:nowrap}
+.brand h1 span{color:var(--accent)}
+.brand small{color:var(--muted);font-size:12px}
+.tb{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.tb .sep{width:1px;height:20px;background:var(--line);margin:0 4px}
+.btn{background:var(--raised);border:1px solid var(--line);border-radius:var(--r);padding:5px 10px;cursor:pointer;line-height:1.2;white-space:nowrap;box-shadow:0 1px 0 rgba(120,80,30,.12)}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.brass{background:var(--coral);color:var(--coral-ink);border-color:var(--coral)}
+.btn.sm{padding:3px 8px;font-size:12px}
+.btn.on{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.wide{width:100%;padding:8px 10px;font-weight:600}
+.work{display:grid;grid-template-columns:232px minmax(0,1fr) 316px;gap:10px;min-height:0}
+.pane{border:1px solid var(--line);border-radius:8px;min-height:0;overflow:auto;
+  background:repeating-linear-gradient(90deg,var(--grain) 0 1px,transparent 1px 7px),linear-gradient(180deg,var(--panel),color-mix(in srgb,var(--panel) 88%,#b98a50));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 1px 2px rgba(90,60,20,.12)}
+.sec{padding:12px 12px 4px}
+.sec+.sec{border-top:1px solid var(--line)}
+.sec>h3{font-family:var(--f-mono);font-size:10.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 8px;display:flex;align-items:center;gap:6px}
+.sec>h3 .r{margin-left:auto;letter-spacing:0;text-transform:none}
+.seg{display:flex;border:1px solid var(--line);border-radius:999px;background:var(--raised);overflow:hidden}
+.seg button{flex:1;border:0;background:none;padding:4px 6px;font-size:12px;cursor:pointer;white-space:nowrap}
+.seg button.on{background:var(--accent);color:var(--accent-ink)}
+.seg.depth button.on[data-d="1"]{background:var(--coral);color:var(--coral-ink)}
+.seedrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-top:8px}
+.seedrow input{background:var(--raised);border:1px solid var(--line);border-radius:var(--r);padding:5px 8px;font-family:var(--f-mono);font-size:12.5px;min-width:0;text-transform:uppercase}
+.seedrow input.bad{border-color:var(--bad)}
+.note{color:var(--muted);font-size:12px;line-height:1.5;margin:6px 0 8px}
+.chart{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}
+.kc{border:1px solid var(--line);background:linear-gradient(180deg,color-mix(in srgb,var(--sea1) 55%,var(--raised)),color-mix(in srgb,var(--sea2) 40%,var(--raised)));border-radius:6px;padding:4px 2px 3px;cursor:pointer;display:grid;justify-items:center;gap:1px}
+.kc canvas{width:58px;height:50px;display:block}
+.kc b{font-family:var(--f-mono);font-size:11px;font-weight:600}
+.kc.fog{cursor:default;opacity:.55;background:var(--raised)}
+.kc.fog b{color:var(--muted)}
+.kc:not(.fog):hover{border-color:var(--accent)}
+.kc.fresh{animation:fresh 1.2s ease-in-out 3;border-color:var(--coral)}
+@keyframes fresh{50%{box-shadow:0 0 0 4px var(--brass-soft),0 0 14px var(--coral)}}
+.log{display:grid;gap:3px;margin-bottom:10px;font-family:var(--f-mono);font-size:11.5px;font-variant-numeric:tabular-nums}
+.log button{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:baseline;border:1px solid transparent;background:none;border-radius:5px;padding:3px 5px;cursor:pointer;text-align:left}
+.log button:hover{background:var(--accent-soft);border-color:var(--line)}
+.log .s{color:var(--muted)} .log .ok{color:var(--good)} .log .meh{color:var(--warn)}
+.mlog{display:grid;gap:3px;font-family:var(--f-mono);font-size:11.5px;margin-bottom:10px}
+.mlog .ok{color:var(--good)} .mlog .meh{color:var(--warn)} .mlog .r3{color:var(--accent)}
+#hints{display:grid;gap:8px;margin-bottom:10px}
+#hints .hint{background:var(--raised);border:1px solid var(--line);border-radius:7px;padding:7px 9px;font-size:12.5px;line-height:1.5}
+#hints .hint .kind{display:block;margin-bottom:2px;color:var(--coral)}
+#hints a{color:var(--accent)}
+#hints .btn{justify-self:start}
+#hints .cost{font-family:var(--f-mono);font-size:11px;color:var(--coral);margin-left:4px}
+.inv{display:grid;gap:5px;margin:6px 0 2px}
+.inv>div{background:color-mix(in srgb,var(--sea1) 30%,var(--raised));border:1px solid var(--line);border-radius:6px;padding:5px 8px}
+.inv .kind{display:block;font-size:9.5px}
+.inv b{font-family:var(--f-mono);font-weight:500;font-size:12px;word-break:break-word} .mlog .s{color:var(--muted);font-family:var(--f-ui);font-size:12px;line-height:1.45}
+/* stage: water set in a wooden dock frame */
+#stage{position:relative;border:7px solid var(--frame);border-radius:10px;overflow:hidden;min-height:0;touch-action:none;background:var(--sea2);
+  box-shadow:inset 0 0 0 1px var(--frame-dk),0 0 0 1px var(--frame-dk),0 2px 6px rgba(90,60,20,.18)}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:default}
+#cv.grab{cursor:grab} #cv.grabbing{cursor:grabbing}
+.hud{position:absolute;left:10px;bottom:9px;font-family:var(--f-mono);font-size:11px;color:var(--ink);display:flex;gap:12px;pointer-events:none;font-variant-numeric:tabular-nums;flex-wrap:wrap;background:color-mix(in srgb,var(--raised) 82%,transparent);border:1px solid var(--line);border-radius:999px;padding:3px 11px}
+.hud b{font-weight:600}
+.vtog{position:absolute;left:10px;top:10px;right:10px;display:flex;gap:4px;flex-wrap:wrap;pointer-events:none}
+.vtog>*{pointer-events:auto}
+.vtog .sp{flex:1}
+.chip{border:1px solid var(--line);background:var(--raised);border-radius:999px;padding:2px 10px;font-size:11.5px;cursor:pointer;white-space:nowrap}
+.chip.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+#depth{position:absolute;right:10px;bottom:8px;width:320px;box-shadow:0 2px 6px rgba(8,74,92,.2)}
+#depth button{padding:6px 6px;font-weight:600}
+.banner{position:absolute;left:50%;top:44px;transform:translateX(-50%);background:var(--raised);border:1px solid var(--line);border-radius:999px;padding:5px 14px;font-size:12.5px;color:var(--ink);pointer-events:none;opacity:0;transition:opacity .4s;white-space:nowrap;box-shadow:0 2px 8px rgba(8,74,92,.18)}
+.banner.show{opacity:1}
+/* inspector */
+.kind{font-family:var(--f-mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-family:var(--f-mono);font-size:12px;font-variant-numeric:tabular-nums;margin:0 0 8px}
+.kv dt{color:var(--muted)} .kv dd{margin:0;text-align:right}
+.pd{font-family:var(--f-mono);font-size:11px;line-height:1.55;background:var(--raised);border:1px solid var(--line);border-radius:6px;padding:6px 8px;max-height:104px;overflow:auto;word-break:break-word;margin-bottom:10px}
+/* live PD code chips */
+.pdhead{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:4px}
+#pdCount{font-family:var(--f-mono);font-size:10.5px;color:var(--muted)}
+.pdlegend{display:flex;gap:10px;font-family:var(--f-mono);font-size:10px;color:var(--muted);margin-bottom:5px}
+.lg::before{content:'';display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.lg.u::before{background:var(--pd-u)} .lg.o::before{background:var(--pd-o)} .lg.c::before{background:var(--coral)} .lg.n::before{background:var(--gold);box-shadow:0 0 4px var(--coral)}
+.pd.pdlive{display:flex;flex-wrap:wrap;gap:4px;max-height:168px;padding:6px;background:repeating-linear-gradient(0deg,transparent 0 21px,var(--grain) 21px 22px),var(--raised)}
+.xc{display:inline-flex;align-items:baseline;font-family:var(--f-mono);font-size:11.5px;line-height:1.5;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:0 6px;cursor:default;transition:border-color .2s,transform .2s;color:var(--muted)}
+.xc:hover{border-color:var(--accent);transform:translateY(-1px)}
+.xc .xx{color:var(--ink);font-weight:600;margin-right:1px}
+.xc b{font-weight:600;padding:0 1px;border-radius:3px}
+.xc b.u{color:var(--pd-u)} .xc b.o{color:var(--pd-o)}
+.xc sup{font-size:9px;margin-left:2px}
+.xc b.chg{animation:pdchg 1.9s ease-out}
+@keyframes pdchg{0%{background:var(--coral);color:#fff;box-shadow:0 0 0 2px var(--coral)}60%{background:color-mix(in srgb,var(--coral) 30%,transparent)}100%{background:transparent}}
+.xc.new{animation:pdnew 2.2s ease-out}
+@keyframes pdnew{0%{background:var(--gold);border-color:var(--coral);box-shadow:0 0 12px var(--coral);transform:scale(1.08)}100%{}}
+.pdempty{font-family:var(--f-mono);font-size:11.5px;color:var(--muted)}
+/* tour extras */
+.tsvg{width:100%;height:auto;max-height:84px;background:linear-gradient(160deg,color-mix(in srgb,var(--sea1) 55%,var(--raised)),color-mix(in srgb,var(--sea2) 35%,var(--raised)));border-radius:8px;border:1px solid var(--line)}
+.tsvg path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.tsvg .halo{stroke:color-mix(in srgb,var(--sea1) 60%,var(--raised));stroke-width:11}
+.tsvg .rdk{stroke:var(--rope-dk);stroke-width:7.4}
+.tsvg .rbd{stroke:var(--rope);stroke-width:4.6}
+.tsvg .arr{stroke:var(--muted);stroke-width:2}
+.tdots{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.tdots i{width:6px;height:6px;border-radius:50%;background:var(--line)}
+.tdots i.past{background:color-mix(in srgb,var(--coral) 45%,var(--line))}
+.tdots i.on{background:var(--coral);width:16px;border-radius:3px}
+.tdots i.gap{margin-left:7px}
+kbd{font-family:var(--f-mono);font-size:11px;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:var(--raised)}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:12px;color:var(--muted);align-items:center;margin-bottom:10px}
+.keys kbd{justify-self:start;white-space:nowrap}
+.helmtxt{font-size:12.5px;line-height:1.5;margin:8px 0 10px}
+.helmtxt b{color:var(--ink)}
+/* modals */
+.modal{position:fixed;inset:0;z-index:40;background:rgba(10,60,72,.38);display:grid;place-items:center;padding:16px;backdrop-filter:blur(2px)}
+.modal .box{width:min(560px,100%);max-height:calc(100vh - 32px);overflow:auto;background:var(--raised);border:1px solid var(--line);border-radius:10px;padding:18px;display:grid;gap:10px;box-shadow:0 12px 40px rgba(10,60,72,.3)}
+.modal h3{margin:0;font-size:17px;text-wrap:balance}
+.modal p{margin:0;font-size:13px;line-height:1.55}
+.modal .acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:4px}
+.big{display:flex;align-items:center;gap:14px}
+.big canvas{width:110px;height:96px;flex:none;border-radius:8px;background:linear-gradient(160deg,var(--sea1),var(--sea2))}
+.knotname{font-size:20px;font-weight:600}
+.knotname small{font-family:var(--f-mono);font-size:13px;color:var(--muted);margin-left:6px;font-weight:500}
+.score{display:grid;grid-template-columns:1fr auto;gap:3px 16px;font-family:var(--f-mono);font-size:12.5px;font-variant-numeric:tabular-nums;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:8px 0}
+.score .t{font-weight:600;font-size:14px;border-top:1px dashed var(--line);padding-top:4px}
+.score span:nth-child(even){text-align:right}
+.bosun{background:var(--brass-soft);border-radius:7px;padding:9px 11px;font-size:12.5px;line-height:1.5}
+.bosun b{font-family:var(--f-mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--coral);display:block;margin-bottom:2px}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--raised);padding:8px 14px;border-radius:6px;font-size:12.5px;z-index:60;pointer-events:none;opacity:0;transition:opacity .25s;max-width:min(520px,calc(100vw - 32px));text-align:center;line-height:1.4}
+#toast.show{opacity:1}
+/* tour */
+#tour{position:fixed;inset:0;z-index:50;pointer-events:none}
+#tour .spot{position:fixed;border-radius:10px;box-shadow:0 0 0 9999px rgba(10,50,60,.45);border:2px solid var(--coral);transition:all .35s ease;pointer-events:none}
+#tour .tcard{position:fixed;width:min(380px,calc(100vw - 32px));background:var(--raised);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:grid;gap:8px;pointer-events:auto;box-shadow:0 10px 30px rgba(10,50,60,.3);transition:left .35s,top .35s}
+#tour .tcard h4{margin:0;font-size:15px}
+#tour .tcard p{margin:0;font-size:12.8px;line-height:1.55}
+#tour .tcard .kind{color:var(--coral)}
+#tour .tnav{display:flex;align-items:center;gap:6px;margin-top:2px}
+#tour .tnav .dots{margin-right:auto;font-family:var(--f-mono);font-size:11px;color:var(--muted)}
+@media (max-width:980px){
+  body{overflow:auto}
+  .app{height:auto;min-height:100%}
+  .work{grid-template-columns:1fr;grid-template-rows:auto 64vh auto}
+  #left{order:3} #stage{order:1} #insp{order:2}
+  #depth{left:10px;right:10px;width:auto;bottom:44px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand"><h1>Knot <span>Lagoon</span></h1><small>untangle the rope, find the knot</small></div>
+    <div class="tb">
+      <button class="btn" id="bTour">Tour</button>
+      <button class="btn" id="bWhy">Why knots?</button>
+      <span class="sep"></span>
+      <button class="btn" id="bUndo" title="Undo (Ctrl+Z)">↶ Undo</button>
+      <button class="btn" id="bRedo" title="Redo (Ctrl+Y)">↷ Redo</button>
+      <span class="sep"></span>
+      <button class="btn" id="bSound" title="Soft surf sound">Surf: off</button>
+      <button class="btn" id="bTheme" title="Day / night">Day / Night</button>
+    </div>
+  </header>
+  <main class="work">
+    <aside class="pane" id="left">
+      <section class="sec" id="voyage">
+        <h3>Voyage</h3>
+        <div class="seg" id="sea">
+          <button data-s="C" title="Short scrambles, smaller knots">Calm</button>
+          <button data-s="B" class="on" title="Medium scrambles, all knots">Breezy</button>
+          <button data-s="S" title="Long scrambles, bigger knots">Squall</button>
+        </div>
+        <div class="seedrow">
+          <input id="seed" spellcheck="false" autocomplete="off" aria-label="Seed" title="Seed: sea letter and a number, e.g. B-40311">
+          <button class="btn primary" id="bSail">Sail</button>
+        </div>
+        <p class="note">Every seed is its own tangle. Type one to replay it or share it.</p>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px">
+          <button class="btn" id="bNew">New voyage</button>
+          <button class="btn" id="bRetry">Retry</button>
+        </div>
+      </section>
+      <section class="sec" id="chartSec">
+        <h3>Knot chart <span class="r" id="chartCount"></span></h3>
+        <div class="chart" id="chart"></div>
+        <button class="btn sm" id="bPractice" style="width:100%;margin-bottom:10px" title="A tangled line that is secretly no knot at all">Practice: the slack line</button>
+      </section>
+      <section class="sec">
+        <h3>Harbour log</h3>
+        <div class="log" id="log"></div>
+      </section>
+    </aside>
+    <section id="stage">
+      <canvas id="cv"></canvas>
+      <div class="vtog">
+        <button class="chip on" id="cFloats" title="Show the floats on the rope (F)">Floats</button>
+        <span class="sp"></span>
+        <button class="chip" id="cFit" title="Re-centre the view">Re-centre</button>
+      </div>
+      <div class="banner" id="banner"></div>
+      <div class="seg depth" id="depth" title="Depth of the rope you pull">
+        <button data-d="a" title="The rope goes over or under depending on whether it’s on top where you grab it (A)">Auto</button>
+        <button data-d="1" title="Always lift over (1)">▲ Over</button>
+        <button data-d="0" title="Never cross: push against other rope (2)">≈ Surface</button>
+        <button data-d="-1" title="Always sink under (3)">▼ Under</button>
+      </div>
+      <div class="hud"><span>Crossings <b id="hN">0</b></span><span>Start <b id="hS">0</b></span><span>Moves <b id="hM">0</b></span><span>Seed <b id="hSeed">–</b></span><span id="hBest"></span></div>
+    </section>
+    <aside class="pane" id="insp">
+      <section class="sec" id="helmSec">
+        <h3>Helm</h3>
+        <div class="seg depth" id="helmDepth">
+          <button data-d="a">Auto</button><button data-d="1">▲ Over</button><button data-d="0">≈ Surface</button><button data-d="-1">▼ Under</button>
+        </div>
+        <div class="helmtxt">Just drag a float. On <b>Auto</b>, rope that’s on top where you grab it lifts and rides <b>over</b> whatever it meets; rope that’s underneath sinks <b>under</b>. Drag with the <b>right button</b> to go the other way. Push a kink’s loop into its own crossing to untwist it.</div>
+        <div class="keys">
+          <span>left-drag</span><span>pull; depth chosen for you</span>
+          <span>right-drag</span><span>pull the other way (over ↔ under)</span>
+          <span>red ring</span><span>where the rope is caught</span>
+          <kbd>Ctrl Z</kbd><span>undo a pull &nbsp;<kbd>Ctrl Y</kbd> redo</span>
+        </div>
+      </section>
+      <section class="sec">
+        <h3>Moves this voyage</h3>
+        <div class="mlog" id="mlog"></div>
+      </section>
+      <section class="sec" id="hintSec">
+        <h3>Bosun’s hints <span class="r" id="hintPen"></span></h3>
+        <div id="hints"></div>
+      </section>
+      <section class="sec" id="anchorSec">
+        <h3>Finish</h3>
+        <p class="note" style="margin-top:0">When you believe no drawing of this knot could use fewer crossings, drop anchor. Right gets the full score; too early scores less.</p>
+        <button class="btn brass wide" id="bDone">⚓ Drop anchor</button>
+        <div style="height:10px"></div>
+      </section>
+      <section class="sec" id="logSec">
+        <h3>Logbook</h3>
+        <dl class="kv"><dt>Crossings now</dt><dd id="lN">–</dd><dt>Writhe</dt><dd id="lW">–</dd><dt>Regions (n + 2)</dt><dd id="lF">–</dd></dl>
+        <div class="pdhead"><span class="kind">PD code · live</span><span id="pdCount"></span></div>
+        <div class="pdlegend"><span class="lg u">under</span><span class="lg o">over</span><span class="lg c">changed</span><span class="lg n">new</span></div>
+        <div class="pd pdlive" id="lPD">–</div>
+      </section>
+    </aside>
+  </main>
+</div>
+
+<div class="modal" id="mResult" hidden><div class="box" id="resBox"></div></div>
+<div class="modal" id="mKnot" hidden><div class="box" id="knotBox"></div></div>
+<div class="modal" id="mWelcome" hidden><div class="box">
+  <div class="kind">Welcome to the lagoon</div>
+  <h3>Knot Lagoon</h3>
+  <p>Someone has left a rope in a tangle on the lagoon. Somewhere inside each tangle is a real knot. Pull the rope by its floats, lifting it over or sinking it under other rope, until every crossing that isn’t really needed is gone. Then drop anchor.</p>
+  <p>You'll only ever use the three moves mathematicians use, and by the end of a few dozen voyages you'll know why some knots simply won't come undone.</p>
+  <div class="acts"><button class="btn" id="wSkip">Just sail</button><button class="btn primary" id="wTour">Take the tour</button></div>
+</div></div>
+<div id="tour" hidden><div class="spot"></div><div class="tcard"></div></div>
+<div id="toast"></div>
+
+<script>
+'use strict';
+/* =====================================================================
+   KNOT ENGINE
+   ---------------------------------------------------------------------
+   Everything topological lives here: the planar-diagram (PD) model,
+   the regions (faces) of a diagram, Reidemeister moves R1 and R2,
+   puzzle scrambling, an invariant used for self-checks, and the layout
+   engine that turns pure combinatorics into a drawing.
+   ===================================================================== */
+
+/* ---------- Seeded PRNG ------------------------------------------------
+   mulberry32: a 32-bit state generator. Tiny, fast and deterministic, so
+   a typed seed always rebuilds exactly the same tangle.                  */
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function hashStr(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
+
+/* ---------- Diagram model ----------------------------------------------
+   A diagram D is a PD code with stable ids, plus drawing positions.
+
+   D.X[cid] = [e0,e1,e2,e3]  edge ids meeting crossing cid, listed
+              COUNTER-CLOCKWISE. Slot 0 is the incoming under-strand,
+              slot 2 the outgoing under-strand, slots 1 and 3 the
+              over-strand. This is exactly the Knot Atlas convention
+              X[i,j,k,l]; the canonical PD code is read straight off it.
+   D.E[eid] = {a, b, pts}    an oriented arc from port a to port b, where
+              port = cid*4 + slot. pts = ids of the drawing points that
+              shape this arc between its two crossings (in a→b order).
+   D.C      = [[pid...]]     crossing-free closed loops (the bare unknot).
+   D.pos[vid] = [x,y]        position of every crossing and point.
+   D.nid    = next free id (crossings and points share one id space).
+
+   Keeping ids stable across moves is what lets the drawing animate
+   smoothly: anything that survives a move keeps its id and position.  */
+function newDiagram(){return {X:{},E:{},C:[],pos:{},nid:1};}
+function nCross(D){return Object.keys(D.X).length;}
+function setPort(D,port,eid){D.X[port>>2][port&3]=eid;}
+function cloneD(D){
+  const o={X:{},E:{},C:D.C.map(c=>c.slice()),pos:{},nid:D.nid};
+  for(const k in D.X)o.X[k]=D.X[k].slice();
+  for(const k in D.E){const e=D.E[k];o.E[k]={a:e.a,b:e.b,pts:e.pts.slice()};}
+  for(const k in D.pos)o.pos[k]=D.pos[k].slice();
+  return o;
+}
+
+/* ---------- PD import ---------------------------------------------------
+   Input: [[i,j,k,l],...] with arc labels 1..2n numbered along the
+   orientation. Under-strand always runs i→k. The over-strand runs j→l
+   when l follows j in the numbering, otherwise l→j. That tells us which
+   end of every labelled arc is its tail (a) and which its head (b).     */
+function fromPD(pd,overInGiven){   // overInGiven[i]: 1 or 3 when known from geometry (needed when n=1)
+  const D=newDiagram();
+  if(!pd.length){D.C.push([]);return D;}
+  const n2=pd.length*2, next=m=>(m%n2)+1, arc={};
+  const get=m=>arc[m]||(arc[m]={a:-1,b:-1,pts:[]});
+  for(const x of pd){
+    const c=D.nid++; D.X[c]=[0,0,0,0];
+    const overIn = overInGiven ? overInGiven[pd.indexOf(x)] : (next(x[1])===x[3] ? 1 : 3);   // which over-slot is incoming
+    for(let s=0;s<4;s++){
+      const m=x[s], incoming=(s===0||s===overIn);
+      if(incoming)get(m).b=c*4+s; else get(m).a=c*4+s;
+    }
+  }
+  const lab2id={};
+  for(const m in arc){const id=D.nid++;lab2id[m]=id;D.E[id]=arc[m];}
+  for(const m in arc){const e=arc[m];setPort(D,e.a,lab2id[m]);setPort(D,e.b,lab2id[m]);}
+  D.lab=lab2id;
+  return D;
+}
+
+/* ---------- PD export (canonical relabelling) ---------------------------
+   Walk each component along its orientation and number arcs 1,2,3...
+   The X entries are then the slot lists rewritten with those numbers.   */
+function toPD(D){
+  const lab={};let k=1;
+  const ids=Object.keys(D.E).map(Number).sort((a,b)=>a-b);
+  for(const s of ids){
+    if(lab[s])continue;
+    let eid=s;
+    do{lab[eid]=k++;const e=D.E[eid];eid=D.X[e.b>>2][((e.b&3)+2)&3];}while(eid!==s);
+  }
+  return Object.keys(D.X).map(Number).sort((a,b)=>a-b).map(c=>D.X[c].map(e=>lab[e]));
+}
+
+/* ---------- Regions (faces) from the rotation system --------------------
+   Because slots are stored counter-clockwise, the diagram's regions can
+   be traced with no geometry at all. A half-edge h = eid*2+d walks arc
+   eid forwards (d=0) or backwards (d=1) and keeps its region on the
+   LEFT. Arriving at a crossing through slot s, the region stays on the
+   left only if we leave through slot s-1 (i.e. s+3 mod 4): turn left.
+   Following that rule until we return traces one region's boundary.
+   A connected diagram with n crossings always has n+2 regions (Euler),
+   which the tests use to prove every move keeps the diagram planar.     */
+function heEnd(D,h){const e=D.E[h>>1];return (h&1)?e.a:e.b;}
+function heStart(D,h){const e=D.E[h>>1];return (h&1)?e.b:e.a;}
+function faces(D){
+  const seen=new Set(),F=[];
+  for(const k in D.E){for(let d=0;d<2;d++){
+    const h0=(+k)*2+d; if(seen.has(h0))continue;
+    const f=[];let h=h0,guard=0;
+    do{
+      seen.add(h);f.push(h);
+      const p=heEnd(D,h),c=p>>2,s=((p&3)+3)&3,np=c*4+s,ne=D.X[c][s];
+      h=ne*2+(D.E[ne].a===np?0:1);
+      if(++guard>100000)throw new Error('face walk runaway');
+    }while(h!==h0);
+    F.push(f);
+  }}
+  return F;
+}
+
+/* ---------- What can be done in a region? -------------------------------
+   R1 (untwist): a 1-sided region is a kink — always removable.
+   R2 (slide):   a 2-sided region between two different crossings is
+                 removable only if the SAME strand is on top at both
+                 corners. If it is over at one and under at the other the
+                 strands are woven; pulling them apart would need to pass
+                 rope through rope, so the move is illegal.               */
+function classifyFace(D,f){
+  if(f.length===1){
+    const e=D.E[f[0]>>1];
+    if((e.a>>2)===(e.b>>2))return {kind:'R1',ok:true,c:e.a>>2,eid:f[0]>>1};
+    return {kind:'none',sides:1};
+  }
+  if(f.length===2){
+    const [h1,h2]=f;
+    if((h1>>1)===(h2>>1))return {kind:'none',sides:2};
+    const s1=heStart(D,h1),t1=heEnd(D,h1);
+    const c1=s1>>2,c2=t1>>2;
+    if(c1===c2)return {kind:'none',sides:2};
+    const over1=(s1&1)===1, over2=(t1&1)===1;   // odd slot = over-strand
+    if(over1===over2)return {kind:'R2',ok:true,c1,c2,e1:h1>>1,e2:h2>>1,topEdge:over1?(h1>>1):(h2>>1)};
+    return {kind:'R2',ok:false,c1,c2,e1:h1>>1,e2:h2>>1,
+      why:'Woven: each rope is on top at one corner and underneath at the other. Pulling them apart would mean passing rope through rope.'};
+  }
+  return {kind:'none',sides:f.length};
+}
+function simplifyingMoves(D){
+  const out=[];const F=faces(D);
+  F.forEach((f,i)=>{const c=classifyFace(D,f);if(c.ok)out.push({face:i,...c});});
+  return out;
+}
+
+/* ---------- R1 removal ---------------------------------------------------
+   Crossing c carries a loop arc L joining two adjacent slots. Delete c and
+   L, and splice the arc coming in with the arc going out. The crossing's
+   position becomes an ordinary shaping point so the rope doesn't jump.  */
+function removeR1(D,c){
+  const X=D.X[c];
+  let L=null;
+  for(let s=0;s<4;s++){const e=D.E[X[s]];if((e.a>>2)===c&&(e.b>>2)===c&&(((e.a&3)-(e.b&3)+4)&3)%2===1){L=X[s];break;}}
+  if(L==null)return false;
+  let ein=null,eout=null;
+  for(let s=0;s<4;s++){const id=X[s];if(id===L)continue;const e=D.E[id];
+    if(e.b===c*4+s)ein=id; if(e.a===c*4+s)eout=id;}
+  const Ein=D.E[ein],Eout=D.E[eout];
+  delete D.E[L];delete D.X[c];
+  if(ein===eout){                       // whole diagram was this one kink
+    delete D.E[ein];D.C.push([c,...Ein.pts]);return true;
+  }
+  const ne={a:Ein.a,b:Eout.b,pts:[...Ein.pts,c,...Eout.pts]};
+  delete D.E[eout];D.E[ein]=ne;
+  setPort(D,ne.a,ein);setPort(D,ne.b,ein);
+  return true;
+}
+
+/* ---------- Generic crossing deletion (used by R2 removal) -------------
+   Mark crossings for deletion, then rebuild every arc by walking each
+   strand forward from a surviving crossing: whenever the walk reaches a
+   deleted crossing it simply passes straight through it (slot s → s+2)
+   and keeps going until it reaches a surviving crossing. Strands that
+   never meet a survivor become crossing-free loops. Positions of deleted
+   crossings are kept as shaping points (a second visit gets a copy).   */
+function deleteCrossings(D,del){
+  const NE={},used=new Set(),seen=new Set();
+  const pt=dc=>{if(!seen.has(dc)){seen.add(dc);return dc;}const id=D.nid++;D.pos[id]=D.pos[dc]?D.pos[dc].slice():undefined;if(!D.pos[id])delete D.pos[id];return id;};
+  for(const k in D.X){const c=+k;if(del.has(c))continue;
+    for(let s=0;s<4;s++){
+      const p=c*4+s,eid=D.X[c][s],e=D.E[eid];if(e.a!==p)continue;
+      let cur=e;const pts=e.pts.slice(),ids=[eid];
+      while(del.has(cur.b>>2)){
+        const dc=cur.b>>2,ds=cur.b&3;pts.push(pt(dc));
+        const ne=D.X[dc][(ds+2)&3];cur=D.E[ne];ids.push(ne);pts.push(...cur.pts);
+      }
+      NE[eid]={a:p,b:cur.b,pts};ids.forEach(u=>used.add(u));
+    }}
+  for(const k in D.E){
+    if(used.has(+k))continue;
+    const start=+k;let eid=start;const pts=[];
+    do{used.add(eid);const cur=D.E[eid];pts.push(...cur.pts);const dc=cur.b>>2,ds=cur.b&3;pts.push(pt(dc));eid=D.X[dc][(ds+2)&3];}while(eid!==start);
+    D.C.push(pts);
+  }
+  for(const c of del)delete D.X[c];
+  D.E=NE;
+  for(const k in NE){setPort(D,NE[k].a,+k);setPort(D,NE[k].b,+k);}
+}
+function removeR2(D,c1,c2){deleteCrossings(D,new Set([c1,c2]));return true;}
+
+/* ---------- Inserting crossings along an arc ----------------------------
+   splitEdge cuts arc eid at a list of new crossing passes (in the arc's
+   own direction). Each pass enters a crossing at inPort and leaves at
+   outPort. The existing shaping points are split around the new middle
+   section, which gets fresh points of its own.                          */
+function freshPts(D,k){const a=[];for(let i=0;i<k;i++)a.push(D.nid++);return a;}
+function splitEdge(D,eid,passes,midPts=3){
+  const e=D.E[eid];const m=Math.floor(e.pts.length/2);
+  const before=e.pts.slice(0,m),after=e.pts.slice(m);
+  const pieces=[];let pa=e.a,pp=before;
+  for(const ps of passes){pieces.push({a:pa,b:ps.inPort,pts:pp});pa=ps.outPort;pp=freshPts(D,midPts);}
+  pieces.push({a:pa,b:e.b,pts:after});
+  delete D.E[eid];
+  pieces.forEach((pc,i)=>{const id=i===0?eid:D.nid++;D.E[id]=pc;setPort(D,pc.a,id);setPort(D,pc.b,id);});
+}
+
+/* ---------- R1 creation --------------------------------------------------
+   Add a kink to arc h's region side. Travelling along the arc, the region
+   of half-edge h is on our left when d=0, on our right when d=1.
+   Derivation (slots counter-clockwise, slot 0 = south): enter the new
+   crossing at slot s, leave at s+2, loop back into slot t, leave at t+2.
+   The loop joins slots s+2 and t, so they must be neighbours; t = s+3
+   tucks the loop into the left side, t = s+1 into the right side.
+   Under-first: s=0. Over-first: the second pass must be the under one,
+   so t=0 and s = 1 (left) or 3 (right).                                 */
+function addR1(D,h,overFirst){
+  const eid=h>>1,left=(h&1)===0,c=D.nid++;D.X[c]=[0,0,0,0];
+  let s,t;
+  if(overFirst){t=0;s=left?1:3;}else{s=0;t=left?3:1;}
+  splitEdge(D,eid,[{inPort:c*4+s,outPort:c*4+((s+2)&3)},{inPort:c*4+t,outPort:c*4+((t+2)&3)}],3);
+  return c;
+}
+/* Kink on a crossing-free loop (only needed for the bare unknot). */
+function addR1Circle(D,ci,left,overFirst){
+  const loop=D.C.splice(ci,1)[0],c=D.nid++;D.X[c]=[0,0,0,0];
+  let s,t;if(overFirst){t=0;s=left?1:3;}else{s=0;t=left?3:1;}
+  const L1=D.nid++,L2=D.nid++;
+  D.E[L1]={a:c*4+((s+2)&3),b:c*4+t,pts:freshPts(D,3)};
+  D.E[L2]={a:c*4+((t+2)&3),b:c*4+s,pts:loop};
+  setPort(D,D.E[L1].a,L1);setPort(D,D.E[L1].b,L1);setPort(D,D.E[L2].a,L2);setPort(D,D.E[L2].b,L2);
+  return c;
+}
+
+/* ---------- R2 creation --------------------------------------------------
+   Push a finger of strand 1 (half-edge h1) across region f and over/under
+   strand 2 (half-edge h2), both on f's boundary. Picture h2 running east
+   with f to its north, h1 running west with f to its south. The finger
+   dips south, crossing strand 2 first at P (east) then at Q (west).
+   Reading each new crossing's four ports counter-clockwise from east:
+     P: [2 out, 1 in, 2 in, 1 out]     Q: [2 out, 1 out, 2 in, 1 in]
+   ("in/out" along the half-edge's walking direction). The lists are then
+   rotated so the under-strand's true incoming port lands in slot 0.
+   Strand 1 meets P then Q; strand 2 meets Q then P.                     */
+function addR2(D,h1,h2,oneOver){
+  const e1=h1>>1,d1=h1&1,e2=h2>>1,d2=h2&1;
+  if(e1===e2)return null;
+  const P=D.nid++,Q=D.nid++;
+  const LP=['2o','1i','2i','1o'],LQ=['2o','1o','2i','1i'];
+  const under=oneOver?'2':'1',dU=under==='1'?d1:d2;
+  const uIn=under+(dU?'o':'i');                 // true incoming port of under-strand
+  const assign=(cid,L)=>{D.X[cid]=[0,0,0,0];const k=L.indexOf(uIn),m={};L.forEach((lab,j)=>{m[lab]=cid*4+((j-k+4)&3);});return m;};
+  const mP=assign(P,LP),mQ=assign(Q,LQ);
+  const pass=(m,s,d)=>({inPort:m[s+(d?'o':'i')],outPort:m[s+(d?'i':'o')]});
+  splitEdge(D,e1,(d1?[mQ,mP]:[mP,mQ]).map(m=>pass(m,'1',d1)),3);
+  splitEdge(D,e2,(d2?[mP,mQ]:[mQ,mP]).map(m=>pass(m,'2',d2)),3);
+  return [P,Q];
+}
+
+/* ---------- Crossing sign and writhe -------------------------------------
+   With the under-strand running south→north (slot 0→2), the crossing is
+   positive (right-handed) when the over-strand runs west→east, i.e. it
+   enters at slot 3.                                                      */
+function crossingSign(D,c){return D.E[D.X[c][3]].b===c*4+3?1:-1;}
+
+/* ---------- Determinant via Fox colouring matrix ------------------------
+   Cut the knot at every under-pass into "over-arcs". At each crossing the
+   colouring rule is 2·(over) − (under in) − (under out) = 0. Deleting one
+   row and column and taking |det| gives the knot determinant, an
+   invariant the tests use to prove moves never change the knot.        */
+function determinant(D){
+  const n=nCross(D);if(n===0)return 1;
+  const ids=Object.keys(D.E).map(Number),par={};ids.forEach(i=>par[i]=i);
+  const find=x=>par[x]===x?x:(par[x]=find(par[x]));
+  for(const k in D.X){const X=D.X[k];par[find(X[1])]=find(X[3]);}
+  const roots=[...new Set(ids.map(find))],ri={};roots.forEach((r,i)=>ri[r]=i);
+  const cs=Object.keys(D.X);const m=cs.map(()=>new Array(roots.length).fill(0));
+  cs.forEach((k,i)=>{const X=D.X[k];m[i][ri[find(X[1])]]+=2;m[i][ri[find(X[0])]]-=1;m[i][ri[find(X[2])]]-=1;});
+  const N=Math.min(cs.length,roots.length)-1;const A=[];for(let i=0;i<N;i++)A.push(m[i].slice(0,N).map(Number));
+  let det=1;                                   // fraction-free Gaussian elimination would be exact; floats are fine at this size
+  for(let i=0;i<N;i++){let p=i;for(let r=i+1;r<N;r++)if(Math.abs(A[r][i])>Math.abs(A[p][i]))p=r;
+    if(Math.abs(A[p][i])<1e-9)return 0;if(p!==i){[A[p],A[i]]=[A[i],A[p]];det=-det;}
+    det*=A[i][i];for(let r=i+1;r<N;r++){const f=A[r][i]/A[i][i];for(let c=i;c<N;c++)A[r][c]-=f*A[i][c];}}
+  return Math.round(Math.abs(det));
+}
+
+/* ---------- Jones polynomial via the Kauffman bracket --------------------
+   Sum over all 2^n ways to smooth the crossings. At X[a,b,c,d] the
+   A-smoothing joins (a,b)&(c,d), the B-smoothing joins (a,d)&(b,c).
+   <K> = Σ A^(#A−#B) · δ^(loops−1), δ = −A²−A⁻². Then
+   V(t) = (−A³)^(−writhe)·<K> with A = t^(−1/4). Returned as {power:coef}.
+   (Used by the self-tests now; Phase 2's invariant reveal reuses it.) */
+function jones(D){
+  const cs=Object.keys(D.X).map(Number),n=cs.length;
+  if(n===0)return {0:1};
+  const ids=Object.keys(D.E).map(Number),idx={};ids.forEach((e,i)=>idx[e]=i);
+  const add=(P,e,c)=>{P[e]=(P[e]||0)+c;if(!P[e])delete P[e];};
+  const mul=(P,Q)=>{const R={};for(const a in P)for(const b in Q)add(R,+a+ +b,P[a]*Q[b]);return R;};
+  const delta={2:-1,'-2':-1};const dpow=[{0:1}];for(let i=1;i<=n+1;i++)dpow.push(mul(dpow[i-1],delta));
+  const br={};
+  for(let st=0;st<(1<<n);st++){
+    const par=ids.map((_,i)=>i),find=x=>par[x]===x?x:(par[x]=find(par[x])),un=(a,b)=>{par[find(idx[a])]=find(idx[b]);};
+    let nA=0;
+    cs.forEach((c,i)=>{const [a,b,cc,d]=D.X[c];if(st>>i&1){un(a,d);un(b,cc);}else{nA++;un(a,b);un(cc,d);}});
+    const loops=new Set(ids.map((_,i)=>find(i))).size;
+    const t=dpow[loops-1];for(const e in t)add(br,+e+(nA-(n-nA)),t[e]);
+  }
+  let w=0;cs.forEach(c=>w+=crossingSign(D,c));
+  const sgn=(w%2===0)?1:-1;const V={};
+  for(const e in br){const ae=+e-3*w;add(V,-ae/4,br[e]*sgn);}
+  return V;
+}
+
+/* ---------- Alternating test ---------------------------------------------
+   Walking along the knot, passes must go over, under, over, under...     */
+function isAlternating(D){
+  for(const k in D.E){const e=D.E[k];if(((e.a&1))===((e.b&1)))return false;}
+  return nCross(D)>0;
+}
+
+/* ---------- Knot library -------------------------------------------------
+   The Rolfsen table through seven crossings, plus three two-component
+   links. Each entry is a reduced alternating diagram (Tait conjectured,
+   and Kauffman, Murasugi and Thistlethwaite proved in 1987, that such a
+   diagram has the fewest crossings possible). Codes marked "built" were
+   generated from Conway notation as the plat closure of a 4-strand braid
+   and read off with deriveDiagram; every entry was checked to be planar,
+   reduced and alternating with the knot's known determinant (and the
+   7-crossing knots all have different determinants, so that pins each
+   one down) and known Alexander polynomial. overIn gives the incoming
+   over-slot of each crossing, needed for links.                         */
+const LIB=[
+ {id:'3_1',label:'3₁',name:'Trefoil',alias:'the overhand knot',c:3,pd:[[1,5,2,4],[3,1,4,6],[5,3,6,2]]},
+ {id:'4_1',label:'4₁',name:'Figure-eight knot',alias:'the figure-eight stopper',c:4,pd:[[4,2,5,1],[8,6,1,5],[6,3,7,4],[2,7,3,8]]},
+ {id:'5_1',label:'5₁',name:'Cinquefoil',alias:'the pentafoil, or (2,5) torus knot',c:5,pd:[[1,6,2,7],[3,8,4,9],[5,10,6,1],[7,2,8,3],[9,4,10,5]]},
+ {id:'5_2',label:'5₂',name:'Three-twist knot',alias:'a twist knot with three half-twists',c:5,pd:[[1,4,2,5],[3,8,4,9],[5,10,6,1],[9,6,10,7],[7,2,8,3]]},
+ {id:'6_1',label:'6₁',name:'Stevedore knot',alias:'named for the dockworker’s stopper',c:6,pd:[[1,4,2,5],[7,10,8,11],[3,9,4,8],[9,3,10,2],[5,12,6,1],[11,6,12,7]]},
+ {id:'6_2',label:'6₂',name:'Miller Institute knot',alias:'the emblem of Berkeley’s Miller Institute',c:6,pd:[[1,4,2,5],[5,10,6,11],[3,9,4,8],[9,3,10,2],[7,12,8,1],[11,6,12,7]]},
+ {id:'6_3',label:'6₃',name:'Six-three',alias:'an amphichiral six-crossing knot',c:6,pd:[[4,2,5,1],[8,4,9,3],[12,9,1,10],[10,5,11,6],[6,11,7,12],[2,8,3,7]]},
+ {id:'7_1',label:'7₁',name:'Septafoil',alias:'the (2,7) torus knot',c:7,pd:[[1,9,2,8],[3,11,4,10],[5,13,6,12],[7,1,8,14],[9,3,10,2],[11,5,12,4],[13,7,14,6]]},
+ {id:'7_2',label:'7₂',name:'Five-twist knot',alias:'a twist knot with five half-twists',c:7,pd:[[14,8,1,7],[8,2,9,1],[2,14,3,13],[12,4,13,3],[4,12,5,11],[10,6,11,5],[6,10,7,9]],overIn:[3,3,3,3,3,3,3]},   // built: C(5,2)
+ {id:'7_3',label:'7₃',name:'Seven-three',alias:'a seven-crossing knot, C(4,3)',c:7,pd:[[6,2,7,1],[10,4,11,3],[14,8,1,7],[8,14,9,13],[12,6,13,5],[2,10,3,9],[4,12,5,11]]},
+ {id:'7_4',label:'7₄',name:'Endless knot',alias:'the knot of the Buddhist endless-knot emblem',c:7,pd:[[14,8,1,7],[10,2,11,1],[2,10,3,9],[8,4,9,3],[4,14,5,13],[12,6,13,5],[6,12,7,11]],overIn:[3,3,3,3,3,3,3]},   // built: C(3,1,3)
+ {id:'7_5',label:'7₅',name:'Seven-five',alias:'a seven-crossing knot, C(3,2,2)',c:7,pd:[[14,5,1,6],[4,1,5,2],[2,9,3,10],[10,3,11,4],[6,11,7,12],[12,7,13,8],[8,13,9,14]],overIn:[1,1,1,1,1,1,1]},   // built: C(3,2,2)
+ {id:'7_6',label:'7₆',name:'Seven-six',alias:'a seven-crossing knot, C(2,2,1,2)',c:7,pd:[[1,4,2,5],[3,8,4,9],[5,12,6,13],[9,1,10,14],[13,11,14,10],[11,6,12,7],[7,2,8,3]]},
+ {id:'7_7',label:'7₇',name:'Seven-seven',alias:'a seven-crossing knot, C(2,1,1,1,2)',c:7,pd:[[1,4,2,5],[5,10,6,11],[3,9,4,8],[9,3,10,2],[11,14,12,1],[7,13,8,12],[13,7,14,6]]},
+ // two-component links (all built from Conway notation)
+ {id:'L2a1',label:'2²₁',name:'Hopf link',alias:'two rings linked once',c:2,link:true,pd:[[2,4,1,3],[4,2,3,1]],overIn:[3,3]},
+ {id:'L4a1',label:'4²₁',name:'Solomon’s link',alias:'two rings linked twice',c:4,link:true,pd:[[4,8,1,7],[6,2,7,1],[2,6,3,5],[8,4,5,3]],overIn:[3,3,3,3]},
+ {id:'L5a1',label:'5²₁',name:'Whitehead link',alias:'linked, with linking number zero',c:5,link:true,pd:[[6,3,1,4],[8,1,9,2],[2,9,3,10],[4,8,5,7],[10,6,7,5]],overIn:[1,1,1,3,3]},
+];
+const UNKNOT={id:'0_1',label:'0₁',name:'Unknot',alias:'a slack line with no knot at all',c:0,pd:[]};
+const pdOf=k=>fromPD(k.pd,k.overIn);
+
+
+/* ---------- Polynomials in t (dense integer arrays, index = power) ---------- */
+const pTrim=a=>{let n=a.length;while(n>1&&a[n-1]===0)n--;return a.slice(0,n);};
+const pAdd=(a,b)=>{const r=new Array(Math.max(a.length,b.length)).fill(0);a.forEach((v,i)=>r[i]+=v);b.forEach((v,i)=>r[i]+=v);return pTrim(r);};
+const pNeg=a=>a.map(v=>-v);
+const pMul=(a,b)=>{const r=new Array(a.length+b.length-1).fill(0);a.forEach((x,i)=>{if(x)b.forEach((y,j)=>r[i+j]+=x*y);});return pTrim(r);};
+const pZero=a=>a.length===1&&a[0]===0;
+/* exact division (the remainder is zero by construction in Bareiss) */
+function pDiv(a,b){a=pTrim(a.slice());b=pTrim(b);if(pZero(a))return [0];
+  const q=new Array(Math.max(1,a.length-b.length+1)).fill(0),lb=b[b.length-1];
+  for(let i=a.length-b.length;i>=0;i--){const c=a[i+b.length-1]/lb;q[i]=c;if(c)for(let j=0;j<b.length;j++)a[i+j]-=c*b[j];}
+  return pTrim(q.map(Math.round));}
+
+/* ---------- Alexander polynomial via Fox calculus ----------
+   Wirtinger presentation: one generator per over-arc, one relation per
+   crossing. Fox-differentiating each relation and sending every
+   generator to t gives a row of the Alexander matrix. For a crossing
+   with over-arc k, under-strand entering on arc i and leaving on arc j:
+     right-handed  (x_k x_i x_k⁻¹ = x_j):   k: 1−t,  i: t,  j: −1
+     left-handed   (x_k⁻¹ x_i x_k = x_j), multiplied through by t:
+                                           k: t−1,  i: 1,  j: −t
+   Delete one row and one column; the determinant (fraction-free
+   Bareiss elimination over ℤ[t]) is Δ(t) up to a unit ±tᵐ, which we
+   normalise to be symmetric with positive Δ(1) (or leading term, for
+   links where Δ(1)=0).                                                  */
+function alexander(D){
+  const cs=Object.keys(D.X).map(Number);if(!cs.length)return {0:1};
+  const ids=Object.keys(D.E).map(Number),par={};ids.forEach(i=>par[i]=i);
+  const find=x=>par[x]===x?x:(par[x]=find(par[x]));
+  for(const c of cs)par[find(D.X[c][1])]=find(D.X[c][3]);
+  const roots=[...new Set(ids.map(find))],ri={};roots.forEach((r,i)=>ri[r]=i);
+  const N=roots.length,M=cs.map(()=>Array.from({length:N},()=>[0]));
+  cs.forEach((c,r)=>{const X=D.X[c],k=ri[find(X[1])],i=ri[find(X[0])],j=ri[find(X[2])],s=crossingSign(D,c);
+    const put=(col,p)=>{M[r][col]=pAdd(M[r][col],p);};
+    if(s>0){put(k,[1,-1]);put(i,[0,1]);put(j,[-1]);}else{put(k,[-1,1]);put(i,[1]);put(j,[0,-1]);}});
+  const n=Math.min(cs.length,N)-1;if(n<=0)return {0:1};
+  const A=M.slice(0,n).map(row=>row.slice(0,n));
+  let prev=[1],sign=1;
+  for(let k=0;k<n;k++){
+    let p=k;while(p<n&&pZero(A[p][k]))p++;if(p===n)return {0:0};
+    if(p!==k){[A[p],A[k]]=[A[k],A[p]];sign=-sign;}
+    for(let i=k+1;i<n;i++){for(let j=k+1;j<n;j++)A[i][j]=pDiv(pAdd(pMul(A[i][j],A[k][k]),pNeg(pMul(A[i][k],A[k][j]))),prev);A[i][k]=[0];}
+    prev=A[k][k];
+  }
+  let d=A[n-1][n-1].map(v=>v*sign);
+  let lo=0;while(lo<d.length&&d[lo]===0)lo++;d=d.slice(lo);
+  const at1=d.reduce((a,b)=>a+b,0),lead=d[d.length-1];if((at1!==0?at1:lead)<0)d=d.map(v=>-v);
+  const out={},sh=(d.length-1)/2;d.forEach((v,i)=>{if(v)out[i-sh]=v;});return out;
+}
+/* Greedily strip kinks and slides off a copy of the diagram (R1/R2 never
+   change an invariant) so the 2ⁿ-state bracket stays cheap.           */
+function simplifiedCopy(D){const E=cloneD(D);for(let g=0;g<400;g++){const m=simplifyingMoves(E);if(!m.length)break;const mv=m[0];if(mv.kind==='R1')removeR1(E,mv.c);else removeR2(E,mv.c1,mv.c2);}return E;}
+/* Lower bound from the Kauffman bracket: span⟨D⟩ ≤ 4·(crossings) for any
+   diagram, and the span is an invariant, so every diagram of the knot
+   needs at least span/4 = span of V(t) crossings.                      */
+function polySpan(P){const e=Object.keys(P).map(Number);return e.length?Math.max(...e)-Math.min(...e):0;}
+const SUP={'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
+function fmtPoly(P,v='t'){
+  const e=Object.keys(P).map(Number).sort((a,b)=>a-b);if(!e.length)return '0';
+  const pw=x=>{if(x===0)return '';if(x===1)return v;if(Number.isInteger(x))return v+String(x).split('').map(c=>SUP[c]).join('');const n=Math.round(x*2);return v+(n<0?'⁻':'')+String(Math.abs(n)).split('').map(c=>SUP[c]).join('')+'ᐟ²';};
+  return e.map((x,i)=>{const c=P[x],a=Math.abs(c),body=(a===1&&x!==0?'':a)+pw(x);return (i===0?(c<0?'−':''):(c<0?' − ':' + '))+body;}).join('');
+}
+/* =====================================================================
+   LAYOUT ENGINE
+   ---------------------------------------------------------------------
+   Turns a PD code into a drawing, and keeps the drawing honest.
+
+   1. Tutte embedding. Every arc is subdivided into shaping points. Each
+      region gets an inset "ring" of scaffold vertices plus a centre, so
+      the whole thing becomes a triangulated disk once the outer region's
+      centre is removed. Pin the outer ring on a circle and put every
+      other vertex at the average of its neighbours (solved by successive
+      over-relaxation). Tutte's theorem guarantees a planar drawing with
+      no crossings except the real ones, and the ring trick keeps kinks
+      from collapsing onto their crossing.
+   2. Orientation. Slots are stored counter-clockwise; if the solve came
+      out mirrored we flip x so over/under handedness is drawn correctly.
+   3. Alignment. After a move, the new drawing is rotated/scaled onto the
+      old one (2-D Procrustes) so surviving rope stays where it was.
+   4. Relaxation. Springs, bending stiffness, and repulsion tidy the rope.
+      Every single vertex step is checked: a step is refused if any rope
+      segment would cross another, or if a vertex would be swept across
+      by a moving segment. That is what keeps topology fixed while things
+      move — including when the player drags a float.
+   ===================================================================== */
+
+/* Make sure every arc has enough shaping points to bend (3 for loops). */
+function ensurePts(D){
+  for(const k in D.E){const e=D.E[k];const min=((e.a>>2)===(e.b>>2))?4:2;
+    while(e.pts.length<min){const m=Math.floor(e.pts.length/2);e.pts.splice(m,0,D.nid++);}}
+  for(const c of D.C)while(c.length<8)c.push(D.nid++);
+}
+
+/* Vertex sequence around a region, in walking order. */
+function faceVerts(D,f){
+  const out=[];
+  for(const h of f){const e=D.E[h>>1],d=h&1;out.push(((d?e.b:e.a))>>2);
+    if(d){for(let i=e.pts.length-1;i>=0;i--)out.push(e.pts[i]);}else out.push(...e.pts);}
+  return out;
+}
+
+/* The rope as chains of vertex ids, one per arc (plus closed loops). */
+function chains(D){
+  const out=[];
+  for(const k in D.E){const e=D.E[k];out.push({eid:+k,v:[e.a>>2,...e.pts,e.b>>2],closed:false});}
+  D.C.forEach((c,i)=>out.push({ci:i,v:c.slice(),closed:true}));
+  return out;
+}
+
+/* ---------- Tutte embedding with ring scaffold ---------- */
+function tutte(D,outerFace,F){
+  const idx=new Map(),P=[],adj=[];
+  const node=()=>{P.push([0,0]);adj.push([]);return P.length-1;};
+  const vtx=v=>{if(!idx.has(+v))idx.set(+v,node());return idx.get(+v);};
+  const link=(a,b)=>{adj[a].push(b);adj[b].push(a);};
+  for(const ch of chains(D))for(let i=0;i+1<ch.v.length;i++)link(vtx(ch.v[i]),vtx(ch.v[i+1]));
+  const fixed=new Set();let ring=null;
+  F.forEach((f,fi)=>{
+    const seq=faceVerts(D,f).map(vtx),m=seq.length,w=seq.map(()=>node());
+    const z=fi===outerFace?-1:node();
+    for(let i=0;i<m;i++){const j=(i+1)%m;link(w[i],seq[i]);link(w[i],seq[j]);link(w[i],w[j]);if(z>=0)link(w[i],z);}
+    if(fi===outerFace)ring=w;
+  });
+  const R=Math.sqrt(idx.size)*0.9;
+  ring.forEach((r,i)=>{const a=2*Math.PI*i/ring.length;P[r]=[R*Math.cos(a),R*Math.sin(a)];fixed.add(r);});
+  // Solve the barycentric (Laplace) equations L·x = b for the free vertices
+  // by conjugate gradients. Nested fingers shrink geometrically in a Tutte
+  // drawing, so we solve to near machine precision rather than "close enough".
+  const free=[],fi=new Int32Array(P.length).fill(-1);
+  for(let i=0;i<P.length;i++)if(!fixed.has(i)){fi[i]=free.length;free.push(i);}
+  const N=free.length;
+  for(let dim=0;dim<2;dim++){
+    const b=new Float64Array(N),x=new Float64Array(N);
+    for(let r=0;r<N;r++){const i=free[r];for(const j of adj[i])if(fi[j]<0)b[r]+=P[j][dim];}
+    const Ax=(v,out)=>{for(let r=0;r<N;r++){const i=free[r];let s=adj[i].length*v[r];for(const j of adj[i]){const c=fi[j];if(c>=0)s-=v[c];}out[r]=s;}};
+    const r_=new Float64Array(N),p=new Float64Array(N),Ap=new Float64Array(N);
+    Ax(x,Ap);let rr=0;for(let k=0;k<N;k++){r_[k]=b[k]-Ap[k];p[k]=r_[k];rr+=r_[k]*r_[k];}
+    const bb=b.reduce((a,v)=>a+v*v,0)||1;
+    for(let it=0;it<5*N&&rr>1e-30*bb;it++){
+      Ax(p,Ap);let pAp=0;for(let k=0;k<N;k++)pAp+=p[k]*Ap[k];const al=rr/pAp;let rn=0;
+      for(let k=0;k<N;k++){x[k]+=al*p[k];r_[k]-=al*Ap[k];rn+=r_[k]*r_[k];}
+      const be=rn/rr;rr=rn;for(let k=0;k<N;k++)p[k]=r_[k]+be*p[k];
+    }
+    for(let r=0;r<N;r++)P[free[r]][dim]=x[r];
+  }
+  const out={};for(const [v,i] of idx)out[v]=P[i];return out;
+}
+
+/* Do a crossing's four neighbours appear counter-clockwise on screen in
+   slot order? (Screen y points down, so angles use −dy.) Returns +1/−1. */
+function crossingTurn(D,pos,c){
+  const P=pos[c],ang=[];
+  for(let s=0;s<4;s++){const e=D.E[D.X[c][s]],p=c*4+s;const nb=(e.a===p)?(e.pts[0]):(e.pts[e.pts.length-1]);const q=pos[nb];ang.push(Math.atan2(-(q[1]-P[1]),q[0]-P[0]));}
+  let wind=0;for(let s=0;s<4;s++){let d=ang[(s+1)%4]-ang[s];while(d<=0)d+=2*Math.PI;wind+=d;}
+  return Math.abs(wind-2*Math.PI)<1e-6?1:-1;   // CCW order winds exactly once
+}
+/* 2-D Procrustes: best rotation+scale+shift taking p onto q (no reflection). */
+function procrustes(pairs){
+  let mp=[0,0],mq=[0,0];for(const [p,q] of pairs){mp[0]+=p[0];mp[1]+=p[1];mq[0]+=q[0];mq[1]+=q[1];}
+  const n=pairs.length;mp=[mp[0]/n,mp[1]/n];mq=[mq[0]/n,mq[1]/n];
+  let a=0,b=0,pp=0;for(const [p,q] of pairs){const px=p[0]-mp[0],py=p[1]-mp[1],qx=q[0]-mq[0],qy=q[1]-mq[1];a+=px*qx+py*qy;b+=px*qy-py*qx;pp+=px*px+py*py;}
+  const s=pp>0?Math.hypot(a,b)/pp:1,cs=Math.cos(Math.atan2(b,a))*s,sn=Math.sin(Math.atan2(b,a))*s;
+  return p=>{const x=p[0]-mp[0],y=p[1]-mp[1];return [cs*x-sn*y+mq[0],sn*x+cs*y+mq[1]];};
+}
+
+/* Full layout after any change of topology.
+   outerKeys: [{pid,d}] points that sat on the old outer region boundary,
+   used to keep the same region outermost. anchors: old positions.        */
+function layoutDiagram(D,outerKeys,anchors){
+  ensurePts(D);
+  if(nCross(D)===0){
+    for(const c of D.C){const n=c.length,R=n/(2*Math.PI)*1.0;
+      const have=c.filter(v=>D.pos[v]);let cx=0,cy=0;have.forEach(v=>{cx+=D.pos[v][0];cy+=D.pos[v][1];});if(have.length){cx/=have.length;cy/=have.length;}
+      c.forEach((v,i)=>{const a=2*Math.PI*i/n;D.pos[v]=[cx+R*Math.cos(a),cy-R*Math.sin(a)];});}
+    gcPos(D);return;
+  }
+  const F=faces(D);
+  // which region stays outside?
+  let outer=-1;
+  if(outerKeys&&outerKeys.length){
+    const where={};for(const k in D.E)D.E[k].pts.forEach(p=>where[p]=+k);
+    const heFace={};F.forEach((f,i)=>f.forEach(h=>heFace[h]=i));
+    for(const {pid,d} of outerKeys){if(where[pid]!=null){outer=heFace[where[pid]*2+d];break;}}
+  }
+  if(outer<0){
+    // No history: choose the region with the smallest "depth" in the dual
+    // graph (fewest regions to cross to reach any other). Tutte drawings
+    // shrink with nesting depth, so a central outer region looks best.
+    const heFace={};F.forEach((f,i)=>f.forEach(h=>heFace[h]=i));
+    const adj=F.map(f=>[...new Set(f.map(h=>heFace[h^1]))]);
+    let best=1e9;
+    F.forEach((f,i)=>{const dist=new Array(F.length).fill(-1);dist[i]=0;const q=[i];
+      while(q.length){const u=q.shift();for(const w of adj[u])if(dist[w]<0){dist[w]=dist[u]+1;q.push(w);}}
+      const ecc=Math.max(...dist)*1000-faceVerts(D,f).length;if(ecc<best){best=ecc;outer=i;}});
+  }
+  let pos=tutte(D,outer,F);
+  const c0=+Object.keys(D.X)[0];
+  if(crossingTurn(D,pos,c0)<0)for(const v in pos)pos[v][0]=-pos[v][0];
+  if(anchors){
+    const pairs=[];for(const v in pos)if(anchors[v])pairs.push([pos[v],anchors[v]]);
+    if(pairs.length>=3){const T=procrustes(pairs);for(const v in pos)pos[v]=T(pos[v]);}
+  }
+  for(const v in pos)D.pos[v]=pos[v];
+  gcPos(D);
+}
+function gcPos(D){
+  const live=new Set();for(const k in D.X)live.add(+k);for(const k in D.E)D.E[k].pts.forEach(p=>live.add(p));D.C.forEach(c=>c.forEach(p=>live.add(p)));
+  for(const k in D.pos)if(!live.has(+k))delete D.pos[k];
+}
+function outerKeysOf(D,F,outer){
+  const ks=[];for(const h of F[outer]){const e=D.E[h>>1];for(const p of e.pts)ks.push({pid:p,d:h&1});}
+  return ks;
+}
+
+/* ---------- Geometry helpers ---------- */
+function orient(a,b,c){return (b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);}
+function segX(a,b,c,d){ // proper or touching intersection of ab and cd
+  const o1=orient(a,b,c),o2=orient(a,b,d),o3=orient(c,d,a),o4=orient(c,d,b);
+  return ((o1>0)!==(o2>0)||o1===0||o2===0)&&((o3>0)!==(o4>0)||o3===0||o4===0)&&
+    Math.max(Math.min(a[0],b[0]),Math.min(c[0],d[0]))<=Math.min(Math.max(a[0],b[0]),Math.max(c[0],d[0]))&&
+    Math.max(Math.min(a[1],b[1]),Math.min(c[1],d[1]))<=Math.min(Math.max(a[1],b[1]),Math.max(c[1],d[1]));
+}
+function inTri(p,a,b,c){const d1=orient(a,b,p),d2=orient(b,c,p),d3=orient(c,a,p);
+  return (d1>=0&&d2>=0&&d3>=0)||(d1<=0&&d2<=0&&d3<=0);}
+function segDist(p,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy;let t=L?((p[0]-a[0])*dx+(p[1]-a[1])*dy)/L:0;t=Math.max(0,Math.min(1,t));
+  const x=a[0]+t*dx-p[0],y=a[1]+t*dy-p[1];return [Math.hypot(x,y),t];}
+
+/* ---------- Geometry graph for relaxation ---------- */
+function buildGeom(D){
+  const G={D,vs:[],nb:{},segs:[],cross:new Set(Object.keys(D.X).map(Number)),opp:{}};
+  const addN=(a,b)=>{(G.nb[a]||(G.nb[a]=[])).push(b);(G.nb[b]||(G.nb[b]=[])).push(a);};
+  for(const ch of chains(D)){const v=ch.v;const L=ch.closed?v.length:v.length-1;
+    for(let i=0;i<L;i++){const a=v[i],b=v[(i+1)%v.length];G.segs.push([a,b]);addN(a,b);}}
+  G.vs=Object.keys(G.nb).map(Number);
+  G.segOf={};G.segs.forEach((s,i)=>{(G.segOf[s[0]]||(G.segOf[s[0]]=[])).push(i);(G.segOf[s[1]]||(G.segOf[s[1]]=[])).push(i);});
+  // straight-through partners at crossings: neighbour on slot s pairs with slot s+2
+  for(const k in D.X){const c=+k,nbs=[];for(let s=0;s<4;s++){const e=D.E[D.X[c][s]],p=c*4+s;nbs.push(e.a===p?e.pts[0]:e.pts[e.pts.length-1]);}G.opp[c]=nbs;}
+  return G;
+}
+
+/* Is it safe to move vertex i to q? (see header, step 4) */
+function canMove(G,i,q){
+  const pos=G.D.pos,old=pos[i],nbs=G.nb[i];
+  for(const j of nbs){const pj=pos[j];
+    for(const s of G.segs){const u=s[0],v=s[1];if(u===i||v===i||u===j||v===j)continue;
+      if(segX(pj,q,pos[u],pos[v]))return false;}
+    for(const k of G.vs){if(k===i||k===j)continue;if(inTri(pos[k],pj,old,q))return false;}
+  }
+  return true;
+}
+
+/* One relaxation sweep. opts: {pin:Set, anchors, ka, step} */
+function relaxStep(G,opts={}){
+  const D=G.D,pos=D.pos,pin=opts.pin||new Set(),an=opts.anchors,ka=opts.ka||0;
+  const vs=G.vs;let moved=0;
+  for(const i of vs){
+    if(pin.has(i))continue;const p=pos[i];let fx=0,fy=0;
+    // springs along the rope, rest length 0.7: a gentle tension that reels in slack
+    for(const j of G.nb[i]){const q=pos[j],dx=q[0]-p[0],dy=q[1]-p[1],L=Math.hypot(dx,dy)||1e-6,f=0.45*(L-0.7)/L;fx+=dx*f;fy+=dy*f;}
+    // bending stiffness: points slide toward the line through their neighbours
+    if(G.cross.has(i)){const o=G.opp[i];let mx=0,my=0;for(const j of o){mx+=pos[j][0];my+=pos[j][1];}fx+=0.35*(mx/4-p[0]);fy+=0.35*(my/4-p[1]);}
+    else{const nb=G.nb[i];if(nb.length===2){const a=pos[nb[0]],b=pos[nb[1]];fx+=0.3*((a[0]+b[0])/2-p[0]);fy+=0.3*((a[1]+b[1])/2-p[1]);}}
+    // vertex-vertex repulsion
+    for(const j of vs){if(j===i)continue;const q=pos[j],dx=p[0]-q[0],dy=p[1]-q[1],d2=dx*dx+dy*dy;if(d2>6.25||d2===0)continue;const d=Math.sqrt(d2),f=0.09*(1/d2-1/6.25);fx+=dx/d*f;fy+=dy/d*f;}
+    // keep rope off other rope
+    for(const s of G.segs){const u=s[0],v=s[1];if(u===i||v===i)continue;const [d,t]=segDist(p,pos[u],pos[v]);if(d<1.1&&d>1e-6){const cx=pos[u][0]+t*(pos[v][0]-pos[u][0]),cy=pos[u][1]+t*(pos[v][1]-pos[u][1]);const f=0.22*(1.1-d)/d;fx+=(p[0]-cx)*f;fy+=(p[1]-cy)*f;}}
+    if(an&&an[i]){fx+=ka*(an[i][0]-p[0]);fy+=ka*(an[i][1]-p[1]);}
+    let m=Math.hypot(fx,fy),cap=opts.step||0.14;if(m<1e-5)continue;const sc=Math.min(1,cap/m)*0.9;
+    let q=[p[0]+fx*sc,p[1]+fy*sc];
+    for(let tries=0;tries<3;tries++){if(canMove(G,i,q)){pos[i]=q;moved++;break;}q=[(q[0]+p[0])/2,(q[1]+p[1])/2];}
+  }
+  return moved;
+}
+
+/* Adaptive resampling: split long segments, merge crowded points.
+   Splitting at a midpoint is always safe; a merge is checked first.     */
+function resample(G){
+  const D=G.D,pos=D.pos;let changed=false;
+  const fix=(arr,closed,a,b)=>{ // arr: point ids; a,b: end crossings (null when closed)
+    const full=closed?arr:[a,...arr,b];
+    for(let i=0;i+1<full.length;i++){const p=pos[full[i]],q=pos[full[i+1]];if(Math.hypot(q[0]-p[0],q[1]-p[1])>1.7){
+      const id=D.nid++;pos[id]=[(p[0]+q[0])/2,(p[1]+q[1])/2];const ai=closed?i+1:i;arr.splice(ai,0,id);changed=true;return true;}}
+    const min=closed?8:(a===b?4:2);
+    if(arr.length>min){for(let i=0;i<arr.length;i++){
+      const pv=closed?arr[(i-1+arr.length)%arr.length]:(i===0?a:arr[i-1]),nx=closed?arr[(i+1)%arr.length]:(i===arr.length-1?b:arr[i+1]);
+      const P=pos[pv],C=pos[arr[i]],N=pos[nx];
+      if(Math.hypot(C[0]-P[0],C[1]-P[1])<0.8&&Math.hypot(N[0]-C[0],N[1]-C[1])<0.8){
+        let ok=true;for(const s of G.segs){const u=s[0],v=s[1];if(!pos[u]||!pos[v]||[u,v].some(x=>x===pv||x===nx||x===arr[i]))continue;if(segX(P,N,pos[u],pos[v])){ok=false;break;}}
+        if(ok)for(const k of G.vs){if(k===pv||k===nx||k===arr[i]||!pos[k])continue;if(inTri(pos[k],P,C,N)){ok=false;break;}}
+        if(ok){delete pos[arr[i]];arr.splice(i,1);changed=true;return true;}
+      }}}
+    return false;
+  };
+  for(const k in D.E){const e=D.E[k];fix(e.pts,false,e.a>>2,e.b>>2);}
+  for(const c of D.C)fix(c,true,null,null);
+  return changed;
+}
+
+/* Run n relaxation sweeps synchronously (used right after a move). */
+function relaxN(D,n,opts={}){
+  let G=buildGeom(D);
+  for(let k=0;k<n;k++){
+    const ka=opts.anchors?(opts.ka||0.35)*(1-k/n):0;
+    relaxStep(G,{...opts,ka});
+    if(k%8===7&&resample(G))G=buildGeom(D);
+  }
+  return G;
+}
+/* Self-check: does any pair of non-adjacent rope segments cross? */
+function hasBadIntersections(D){
+  const G=buildGeom(D),pos=D.pos;
+  for(let a=0;a<G.segs.length;a++)for(let b=a+1;b<G.segs.length;b++){const s=G.segs[a],t=G.segs[b];
+    if(s[0]===t[0]||s[0]===t[1]||s[1]===t[0]||s[1]===t[1])continue;if(segX(pos[s[0]],pos[s[1]],pos[t[0]],pos[t[1]]))return [s,t];}
+  return false;
+}
+
+/* =====================================================================
+   ROPE PHYSICS — the rope as a real object in three dimensions
+   ---------------------------------------------------------------------
+   Once a puzzle is generated, the rope is a closed chain of floats, each
+   with x, y (on the water) and z (height: + above the surface, − below).
+   The knot diagram is simply what you see looking straight down.
+
+   The PD code is never edited by hand any more: it is READ OFF the rope
+   every frame (deriveDiagram). Wherever two rope segments cross in the
+   top-down view, the higher one is "over". Sort those crossings along
+   the rope, number the arcs between them, and you have the PD code.
+
+   One rule keeps the knot honest: rope can never pass through rope.
+   Moving a float sweeps a thin triangle between its old position, its new
+   position, and each neighbour. If any other piece of rope pierces that
+   triangle, the step is refused. (This is the classic "Δ-move" test:
+   polygonal knots related by such steps are exactly the same knot, and
+   seen from above those steps are exactly Reidemeister moves.)
+
+   Two kinds of motion:
+   • The HAND (floats you are pulling) obeys only that rule, so it can rise
+     over another rope or sink under it, creating, removing or sliding
+     crossings: R2 and R3 happen naturally, and R1 when a kink pops.
+   • Everything else just RELAXES (tension, stiffness, spacing) and is also
+     forbidden to change the top-down picture, so the rope never quietly
+     solves itself.
+   ===================================================================== */
+const ROPE_EPS=0.22;      // minimum height gap where two ropes cross
+
+/* Walk every component of a PD-with-geometry diagram (from the layout
+   engine) listing crossing visits (flagged over/under) and shaping points. */
+function strandSeqs(D){
+  const out=[],seen=new Set();
+  for(const k of Object.keys(D.E).map(Number).sort((a,b)=>a-b)){
+    if(seen.has(k))continue;const seq=[];let eid=k;
+    do{seen.add(eid);const e=D.E[eid];seq.push({v:e.a>>2,eid,cross:true,under:(e.a&1)===0});
+      for(const p of e.pts)seq.push({v:p,eid});eid=D.X[e.b>>2][((e.b&3)+2)&3];}while(eid!==k);
+    out.push(seq);
+  }
+  D.C.forEach((c,ci)=>out.push(c.map(v=>({v,eid:-1-ci}))));
+  return out;
+}
+
+/* ---------- Building a 3-D rope from a laid-out diagram ----------
+   Over-passes become floats lifted to z=+0.7; the under-strand gets no
+   float at the crossing and its neighbours dip to z=−0.5, so the two
+   strands are well separated in height exactly where they cross.        */
+function ropeFromDiagram(D){
+  const comps=[];
+  for(const seq of strandSeqs(D)){
+    const L=[];let dipNext=false;
+    for(const it of seq){
+      const p=D.pos[it.v];
+      if(it.cross&&it.under){if(L.length)L[L.length-1].z=-0.5;dipNext=true;continue;}
+      L.push({x:p[0],y:p[1],z:it.cross?0.7:(dipNext?-0.5:0)});dipNext=false;
+    }
+    if(dipNext&&L.length)L[0].z=-0.5;
+    comps.push(L);
+  }
+  const R={comps};linkRope(R);return R;
+}
+function cloneRope(R){const o={comps:R.comps.map(L=>L.map(p=>({x:p.x,y:p.y,z:p.z})))};linkRope(o);return o;}
+/* prev/next links and the flat segment list (segments hold live refs). */
+function linkRope(R){
+  R.segs=[];R.pts=[];
+  R.comps.forEach((L,ci)=>{const n=L.length;L.forEach((p,i)=>{p.prev=L[(i-1+n)%n];p.next=L[(i+1)%n];p.ci=ci;p.i=i;R.pts.push(p);R.segs.push([p,p.next]);});});
+}
+
+/* ---------- Geometry primitives ---------- */
+/* Proper intersection of segments ab and cd seen from above; returns the
+   fractions along each (t on ab, u on cd) or null. */
+function inter2(a,b,c,d){
+  const rx=b.x-a.x,ry=b.y-a.y,sx=d.x-c.x,sy=d.y-c.y,den=rx*sy-ry*sx;
+  if(Math.abs(den)<1e-12)return null;
+  const qx=c.x-a.x,qy=c.y-a.y,t=(qx*sy-qy*sx)/den,u=(qx*ry-qy*rx)/den;
+  return (t>=0&&t<1&&u>=0&&u<1)?{t,u}:null;
+}
+/* Does segment a→b pierce triangle (A,B,C) in 3-D? (Möller–Trumbore) */
+function segTri(a,b,A,B,C){
+  const e1x=B.x-A.x,e1y=B.y-A.y,e1z=B.z-A.z,e2x=C.x-A.x,e2y=C.y-A.y,e2z=C.z-A.z;
+  const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z;
+  const px=dy*e2z-dz*e2y,py=dz*e2x-dx*e2z,pz=dx*e2y-dy*e2x,det=e1x*px+e1y*py+e1z*pz;
+  if(Math.abs(det)<1e-12)return false;
+  const inv=1/det,tx=a.x-A.x,ty=a.y-A.y,tz=a.z-A.z,u=(tx*px+ty*py+tz*pz)*inv;if(u<-1e-9||u>1+1e-9)return false;
+  const qx=ty*e1z-tz*e1y,qy=tz*e1x-tx*e1z,qz=tx*e1y-ty*e1x,v=(dx*qx+dy*qy+dz*qz)*inv;if(v<-1e-9||u+v>1+1e-9)return false;
+  const t=(e2x*qx+e2y*qy+e2z*qz)*inv;return t>=-1e-9&&t<=1+1e-9;
+}
+function inTri2(p,a,b,c){const o=(u,v,w)=>(v.x-u.x)*(w.y-u.y)-(v.y-u.y)*(w.x-u.x);
+  const d1=o(a,b,p),d2=o(b,c,p),d3=o(c,a,p);return (d1>0&&d2>0&&d3>0)||(d1<0&&d2<0&&d3<0);}
+const boxApart=(a,b,c,d,e,pad)=>Math.max(a.x,b.x,c.x)+pad<Math.min(d.x,e.x)||Math.min(a.x,b.x,c.x)-pad>Math.max(d.x,e.x)||Math.max(a.y,b.y,c.y)+pad<Math.min(d.y,e.y)||Math.min(a.y,b.y,c.y)-pad>Math.max(d.y,e.y);
+
+/* ---------- The one rule ----------
+   May float p move to q?  free=true for the hand (any honest 3-D motion);
+   free=false for relaxation, which must also keep the top-down picture's
+   crossings exactly as they are.                                        */
+function moveOK(R,p,q,free){
+  const nbs=[p.prev,p.next];
+  for(const j of nbs){
+    for(const s of R.segs){
+      const a=s[0],b=s[1];if(a===p||b===p||a===j||b===j)continue;
+      if(boxApart(j,p,q,a,b,.05))continue;
+      if(segTri(a,b,j,p,q))return false;                     // rope through rope
+      const it=inter2(j,q,a,b);
+      if(it){const z1=j.z+(q.z-j.z)*it.t,z2=a.z+(b.z-a.z)*it.u;if(Math.abs(z1-z2)<ROPE_EPS)return false;}
+    }
+  }
+  if(!free){
+    const P=p.prev,N=p.next;
+    for(const s of R.segs){const a=s[0],b=s[1];if(a===p||b===p)continue;
+      if(boxApart(P,p,q,a,b,.05)&&boxApart(N,p,q,a,b,.05))continue;
+      const before=(a!==P&&b!==P&&inter2(P,p,a,b)?1:0)+(a!==N&&b!==N&&inter2(p,N,a,b)?1:0);
+      const after=(a!==P&&b!==P&&inter2(P,q,a,b)?1:0)+(a!==N&&b!==N&&inter2(q,N,a,b)?1:0);
+      if(before!==after)return false;
+    }
+    for(const k of R.pts){if(k===p||k===P||k===N)continue;if(inTri2(k,P,p,q)||inTri2(k,N,p,q))return false;}
+  }
+  return true;
+}
+
+/* ---------- Reading the diagram off the rope ----------
+   1. Find every top-down crossing of two non-adjacent segments.
+   2. The segment higher at that point is the over-strand.
+   3. Sort crossing passes along each component; the arc between pass k
+      and pass k+1 gets label k+1.
+   4. Each crossing lists its four arcs counter-clockwise starting from
+      the incoming under-arc (screen y points down, so "counter-clockwise"
+      is measured with y flipped).                                        */
+function deriveDiagram(R){
+  const X=[],segs=R.segs;
+  for(let i=0;i<segs.length;i++){const a=segs[i][0],b=segs[i][1];
+    const x0=Math.min(a.x,b.x),x1=Math.max(a.x,b.x),y0=Math.min(a.y,b.y),y1=Math.max(a.y,b.y);
+    for(let j=i+1;j<segs.length;j++){const c=segs[j][0],d=segs[j][1];
+      if(c===b||d===a||c===a||d===b)continue;
+      if(Math.max(c.x,d.x)<x0||Math.min(c.x,d.x)>x1||Math.max(c.y,d.y)<y0||Math.min(c.y,d.y)>y1)continue;
+      const it=inter2(a,b,c,d);if(!it)continue;
+      const za=a.z+(b.z-a.z)*it.t,zc=c.z+(d.z-c.z)*it.u;
+      const A={p:a,t:it.t,dx:b.x-a.x,dy:b.y-a.y},C={p:c,t:it.u,dx:d.x-c.x,dy:d.y-c.y};
+      X.push({x:a.x+(b.x-a.x)*it.t,y:a.y+(b.y-a.y)*it.t,over:za>zc?A:C,under:za>zc?C:A});
+    }}
+  // passes along each component
+  const passes=R.comps.map(()=>[]);
+  X.forEach((x,k)=>{for(const role of ['over','under']){const s=x[role];passes[s.p.ci].push({par:s.p.i+s.t,k,role});}});
+  let base=0;const lab={};   // lab[k+role] = {in,out}
+  const arcs={};             // label → {ci, from:{i,t}, to:{i,t}}
+  passes.forEach((ev,ci)=>{
+    ev.sort((a,b)=>a.par-b.par);const m=ev.length;
+    ev.forEach((e,j)=>{lab[e.k+e.role]={in:j===0?base+m:base+j,out:base+j+1};arcs[base+j+1]={ci,from:e.par,to:ev[(j+1)%m].par,fk:e.k,tk:ev[(j+1)%m].k};});
+    base+=m;
+  });
+  const pd=[],overIn=[];
+  X.forEach((x,k)=>{
+    const u=lab[k+'under'],o=lab[k+'over'];
+    // −u (incoming under) then the next arc counter-clockwise
+    const ax=-x.under.dx,ay=x.under.dy,ox=x.over.dx,oy=-x.over.dy;   // y flipped
+    const outFirst=(ax*oy-ay*ox)>0;
+    pd.push(outFirst?[u.in,o.out,u.out,o.in]:[u.in,o.in,u.out,o.out]);
+    overIn.push(outFirst?3:1);
+  });
+  return {X,pd,overIn,arcs,n:X.length};
+}
+
+/* Points of one arc (from pass to pass), in rope order, for drawing regions. */
+function arcPolyline(R,arc){
+  const L=R.comps[arc.ci],n=L.length,out=[];
+  const at=par=>{const i=Math.floor(par)%n,t=par-Math.floor(par),a=L[i],b=L[(i+1)%n];return {x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t};};
+  out.push(at(arc.from));
+  let i=Math.floor(arc.from)+1,end=arc.to<=arc.from?arc.to+n:arc.to;
+  for(;i<=end;i++)out.push(L[i%n]);
+  out.push(at(arc.to));
+  return out;
+}
+
+/* ---------- Relaxation ----------
+   Tension (rest length 0.7), bending stiffness, spacing from other rope
+   (only rope at about the same height pushes; rope passing over or under,
+   or rope in your hand, doesn't),
+   and a gentle buoyancy pulling height back toward the surface. Every
+   step goes through moveOK(..., free=false).                              */
+function relaxRope(R,opts={}){
+  const pin=opts.pin||new Set(),pts=R.pts;let moved=0;
+  for(const p of pts){
+    if(pin.has(p))continue;
+    const P=p.prev,N=p.next;let fx=0,fy=0;
+    for(const q of [P,N]){const dx=q.x-p.x,dy=q.y-p.y,L=Math.hypot(dx,dy)||1e-6,f=0.42*(L-0.7)/L;fx+=dx*f;fy+=dy*f;}
+    fx+=0.3*((P.x+N.x)/2-p.x);fy+=0.3*((P.y+N.y)/2-p.y);
+    for(const q of pts){if(q===p||q===P||q===N||pin.has(q)||Math.abs(q.z-p.z)>0.6)continue;const dx=p.x-q.x,dy=p.y-q.y,d2=dx*dx+dy*dy;if(d2>4||d2<1e-9)continue;const d=Math.sqrt(d2),f=0.08*(1/d2-0.25);fx+=dx/d*f;fy+=dy/d*f;}
+    for(const s of R.segs){const a=s[0],b=s[1];if(a===p||b===p||pin.has(a)||pin.has(b)||Math.abs((a.z+b.z)/2-p.z)>0.6)continue;
+      const sx=b.x-a.x,sy=b.y-a.y,L2=sx*sx+sy*sy;let t=L2?((p.x-a.x)*sx+(p.y-a.y)*sy)/L2:0;t=Math.max(0,Math.min(1,t));
+      const cx=a.x+t*sx,cy=a.y+t*sy,dx=p.x-cx,dy=p.y-cy,d=Math.hypot(dx,dy);if(d<0.85&&d>1e-6){const f=0.2*(0.85-d)/d;fx+=dx*f;fy+=dy*f;}}
+    const zt=0.5*(P.z+N.z)*0.9,fz=0.25*(zt-p.z);
+    const m=Math.hypot(fx,fy),cap=0.12,sc=m>cap?cap/m:1;
+    const cands=[{x:p.x+fx*sc,y:p.y+fy*sc,z:p.z+fz},{x:p.x+fx*sc,y:p.y+fy*sc,z:p.z},{x:p.x,y:p.y,z:p.z+fz}];
+    for(const q of cands){if(Math.abs(q.x-p.x)+Math.abs(q.y-p.y)+Math.abs(q.z-p.z)<1e-5)break;if(moveOK(R,p,q,false)){p.x=q.x;p.y=q.y;p.z=q.z;moved++;break;}}
+  }
+  return moved;
+}
+
+/* Keep floats evenly spaced: split long segments (always safe: the new
+   float sits on the old segment) and merge crowded ones (checked).      */
+function resampleRope(R,pin){
+  let changed=false;
+  for(const L of R.comps){
+    for(let i=0;i<L.length;i++){const a=L[i],b=L[(i+1)%L.length];
+      if(Math.hypot(b.x-a.x,b.y-a.y)>1.35){L.splice(i+1,0,{x:(a.x+b.x)/2,y:(a.y+b.y)/2,z:(a.z+b.z)/2});changed=true;linkRope(R);i++;}}
+    if(L.length<=10)continue;
+    // never merge away L[0]: PD labels count from it, so keeping it keeps labels steady
+    for(let i=1;i<L.length&&L.length>10;i++){const p=L[i];if(pin&&pin.has(p))continue;const P=p.prev,N=p.next;
+      if(Math.hypot(p.x-P.x,p.y-P.y)<0.42&&Math.hypot(N.x-p.x,N.y-p.y)<0.42){
+        const q={x:(P.x+N.x)/2,y:(P.y+N.y)/2,z:(P.z+N.z)/2};
+        if(moveOK(R,p,q,false)){L.splice(i,1);linkRope(R);changed=true;}}}
+  }
+  return changed;
+}
+
+/* ---------- R1 by pulling tight ----------
+   A kink is a 1-sided region. When the rope is pulled so the kink's loop
+   is tiny, the kink pops: its loop floats are removed and the rope joins
+   up straight. Topologically that is exactly R1, which is always legal. */
+function popTightKinks(R,dg,maxLen,hand,cursor){
+  let popped=0;
+  for(const k in dg.arcs){
+    const a=dg.arcs[k];
+    if(a.fk!==a.tk)continue;              // a loop arc starts and ends at the same crossing
+    const L=R.comps[a.ci],n=L.length,pl=arcPolyline(R,a);
+    let len=0;for(let i=1;i<pl.length;i++)len+=Math.hypot(pl[i].x-pl[i-1].x,pl[i].y-pl[i-1].y);
+    // pops when pulled tight, or when the held loop is pushed into its own crossing
+    const i0=Math.floor(a.from),i1=Math.floor(a.to<=a.from?a.to+n:a.to);
+    const rm=[];for(let i=i0+1;i<=i1;i++)rm.push(L[i%n]);
+    const X=dg.X[a.fk];
+    const pushed=hand&&rm.includes(hand)&&cursor&&Math.hypot(cursor.x-X.x,cursor.y-X.y)<0.75;
+    if(len>maxLen&&!pushed)continue;
+    if(rm.length>=n-3)continue;
+    const keep=L.filter(p=>!rm.includes(p));
+    // Only a genuine local kink may pop: the loop must enclose no other rope,
+    // and the straight join must not cross any rope at all.
+    const A=L[i0%n],B=L[(i1+1)%n];let ok=true;
+    for(const s of R.segs){const c=s[0],d=s[1];if(rm.includes(c)||rm.includes(d)||c===A||d===A||c===B||d===B)continue;
+      if(inter2(A,B,c,d)){ok=false;break;}}
+    if(ok){const poly=[A,...rm,B];
+      for(const q of R.pts){if(rm.includes(q)||q===A||q===B)continue;
+        let w=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const pi=poly[i],pj=poly[j];if((pi.y>q.y)!==(pj.y>q.y)&&q.x<(pj.x-pi.x)*(q.y-pi.y)/(pj.y-pi.y)+pi.x)w=!w;}
+        if(w){ok=false;break;}}}
+    if(!ok)continue;
+    R.comps[a.ci]=keep;linkRope(R);popped++;return popped;   // one at a time; the caller re-derives
+  }
+  return popped;
+}
+
+/* ---------- The hand: towing an inextensible rope ----------
+   Rope doesn't stretch. Pulling float p works like towing a real line:
+
+   1. LIFT / SINK (Over or Under mode). An arch of rope centred on your
+      hand rises (or dips): ideal height = ±H·(1 − hops/ARCH). Floats move
+      vertically, one at a time, only if nothing lies over them (under
+      them, when sinking). A float that can't go any further is PINNED,
+      and the arch is tapered down to every pin (at most SLOPE per link),
+      the way real rope bends down to slip under whatever holds it. That
+      taper is what lets a pinned stretch slide along beneath the other
+      rope instead of being forced up through it.
+   2. TOW. The held float steps toward the pointer. Walking outward along
+      the rope both ways, each float follows the one before it just far
+      enough that the link between them is no longer than it was (or
+      TOW_L, if it was shorter). Slack is used first; the walk stops at
+      the first link that didn't need to move.
+   3. ALL OR NOTHING. Every float's step goes through the 3-D rule. If any
+      float in the towed chain can't move, the whole step is rolled back
+      and the hand is snagged right there. The rope never tears or grows. */
+const TOW_L=0.75,ARCH=13,HAND_H=2.2,SLOPE=0.3;
+function handSides(p){
+  const A=[p],B=[p];let a=p,b=p;
+  for(let h=1;h<=ARCH;h++){a=a.prev;b=b.next;if(a===b||a===p||A.includes(b)||B.includes(a))break;A.push(a);B.push(b);}
+  return [A,B];
+}
+function handMembers(p){const [A,B]=handSides(p);const out=A.map((m,h)=>[m,h]);B.forEach((m,h)=>{if(h)out.push([m,h]);});return out;}
+function liftArch(R,p,depth){
+  const sides=handSides(p),want=h=>HAND_H*Math.max(0,1-h/ARCH);
+  const u=m=>m.z*depth;                                 // height in the chosen direction
+  const nudge=(m,du)=>{const q={x:m.x,y:m.y,z:m.z+du*depth};if(moveOK(R,m,q,true)){m.z=q.z;return true;}return false;};
+  // find pins: floats short of their ideal height that can't rise any more
+  const pinned=sides.map(side=>side.map((m,h)=>u(m)<want(h)-.05&&!moveOK(R,m,{x:m.x,y:m.y,z:m.z+.06*depth},true)));
+  const caps=sides.map((side,si)=>side.map((m,h)=>{let c=want(h);side.forEach((q,j)=>{if(pinned[si][j])c=Math.min(c,u(q)+SLOPE*Math.abs(h-j));});return c;}));
+  const capP=Math.min(caps[0][0],caps[1][0]);caps[0][0]=caps[1][0]=capP;
+  let zBlock=pinned[0][0]||pinned[1][0];
+  sides.forEach((side,si)=>side.forEach((m,h)=>{
+    if(si===1&&h===0)return;
+    const du=Math.max(-.35,Math.min(.35,caps[si][h]-u(m)));
+    if(Math.abs(du)>1e-3)nudge(m,du);
+  }));
+  return zBlock;
+}
+/* st is per-pull state kept by the caller: rest lengths of links (set the
+   first time a link is towed, so stretch can never ratchet) and a frame
+   counter for lift-before-move. */
+function handStep(R,p,target,depth,st={}){
+  let snag=false,moved=false,zBlock=false,snagAt=null;
+  st.rest=st.rest||{prev:new WeakMap(),next:new WeakMap()};st.frames=(st.frames||0)+1;
+  if(depth!==0)zBlock=liftArch(R,p,depth);
+  // lift before move: let the rope rise (or sink) clear before it travels
+  if(depth!==0&&!zBlock&&st.frames<14&&Math.abs(p.z)<HAND_H*.55)return {snag,moved:true,zBlock,snagAt};
+  const n=R.comps[p.ci].length;
+  // one attempt: move the held float by (sx,sy) and tow the rope; all or nothing
+  const attempt=(sx,sy)=>{
+    const journal=[];let fail=null;
+    const tryMove=(m,q)=>{if(!moveOK(R,m,q,true)){fail=m;return false;}journal.push([m,m.x,m.y]);m.x=q.x;m.y=q.y;return true;};
+    let ok=tryMove(p,{x:p.x+sx,y:p.y+sy,z:p.z});
+    for(const dir of ['prev','next']){
+      if(!ok)break;let a=p,b=p[dir],h=1;const rest=st.rest[dir];
+      while(b!==p&&h<n/2){
+        const d=Math.hypot(b.x-a.x,b.y-a.y);
+        let lim=rest.get(b);if(lim==null){lim=Math.max(TOW_L,d-Math.hypot(sx,sy));rest.set(b,lim);}
+        if(d<=lim+1e-9)break;
+        const k=(d-lim)/d;
+        if(!tryMove(b,{x:b.x+(a.x-b.x)*k,y:b.y+(a.y-b.y)*k,z:b.z})){
+          // a little give: a link may stretch up to 30 % past its rest length
+          if(d<=lim*1.3){fail=null;break;}
+          ok=false;break;
+        }
+        a=b;b=b[dir];h++;
+      }
+    }
+    if(!ok){for(let i=journal.length-1;i>=0;i--){const [m,x,y]=journal[i];m.x=x;m.y=y;}snagAt=fail;}
+    return ok;
+  };
+  for(let sub=0;sub<3;sub++){
+    const dx=target.x-p.x,dy=target.y-p.y,L=Math.hypot(dx,dy);if(L<1e-3)break;
+    const ux=dx/L,uy=dy/L;let done=false;
+    // straight at the pointer first; if blocked, slide around the obstacle
+    for(const scale of [1,.5])for(const ang of [0,.45,-.45,.9,-.9]){
+      if(done)break;const stp=Math.min(L,.11)*scale,c=Math.cos(ang),s_=Math.sin(ang);
+      if(attempt((ux*c-uy*s_)*stp,(ux*s_+uy*c)*stp))done=true;
+    }
+    if(!done){snag=true;break;}
+    moved=true;
+  }
+  return {snag,moved,zBlock,snagAt};
+}
+
+/* =====================================================================
+   GAME
+   ===================================================================== */
+const $=s=>document.querySelector(s);
+const SUB={'0':'₀','1':'₁','2':'₂','3':'₃','4':'₄','5':'₅','6':'₆','7':'₇','8':'₈','9':'₉'};
+const knotLabel=id=>{const k=LIB.find(x=>x.id===id)||(id==='0_1'?UNKNOT:null);return k?k.label:id;};
+
+/* ---------- Safe storage (best scores, chart, log) ----------
+   Keys keep the game's working title, so progress saved before the rename
+   to Knot Lagoon carries over. */
+const store={
+  get(k,d){try{const v=localStorage.getItem('knotUntangler.'+k);return v==null?d:JSON.parse(v);}catch(e){return d;}},
+  set(k,v){try{localStorage.setItem('knotUntangler.'+k,JSON.stringify(v));}catch(e){}}
+};
+
+/* ---------- Knot notes shown after a voyage ---------- */
+const FACTS={
+ '0_1':'No knot at all. However wild the tangle looked, every crossing could be taken away. Telling a tangled unknot from a real knot is surprisingly hard. Wolfgang Haken found the first guaranteed method in 1961, and how quickly it can be done is still an active research question.',
+ '3_1':'The simplest true knot. Tie an overhand knot in a line and splice the two ends together, and this is what you get. It is chiral: the left-handed and right-handed trefoils can never be turned into one another, however you push the rope around.',
+ '4_1':'The only knot with four crossings, and the figure-eight stopper sailors tie at the end of a sheet. Unlike the trefoil it can be deformed into its own mirror image. Its complement in space is the smallest-volume hyperbolic knot complement there is.',
+ '5_1':'A torus knot: it lies on the surface of a doughnut, winding twice around one way and five times around the other. All of its crossings twist the same direction, like a two-strand braid closed into a ring.',
+ '5_2':'A twist knot: take a loop, give it three half-twists, and hook the ends through each other. It is the simplest knot that is neither a torus knot nor the figure-eight.',
+ '6_1':'Named after the stevedore stopper knot used on the docks. Mathematicians prize it for being slice: it bounds a smooth disk if you are allowed to use a fourth dimension.',
+ '6_2':'Adopted as the emblem of the Miller Institute for Basic Research in Science at UC Berkeley. Like the trefoil it is chiral; its mirror image is a different knot.',
+ '6_3':'One of the few small knots that is amphichiral: it can be deformed into its own mirror image, like the figure-eight. One crossing switch unties it.',
+ '7_1':'The (2,7) torus knot: seven half-twists of two strands, closed into a ring. Every crossing twists the same way, and it takes three crossing switches to untie it, more than any other knot in this chart.',
+ '7_2':'A twist knot: a loop with five half-twists, hooked through itself. Like every twist knot, a single crossing switch unties it.',
+ '7_3':'A two-bridge knot whose drawing is a row of four twists beside a row of three. It is chiral, and two crossing switches are needed to untie it.',
+ '7_4':'Known as the endless knot, after the interlaced emblem in Buddhist art. Proving that it needs two crossing switches to untie, not one, took until the 1980s.',
+ '7_5':'A seven-crossing two-bridge knot built from twists of three, two and two. It needs two crossing switches to untie.',
+ '7_6':'A seven-crossing two-bridge knot with twists of two, two, one and two. A single crossing switch unties it.',
+ '7_7':'The last of the seven-crossing knots in Rolfsen’s table. Despite its seven crossings, a single crossing switch unties it.',
+ 'L2a1':'The simplest link: two rings, each passing once through the other. Its linking number is ±1, and it appears throughout geometry, from the Hopf fibration of the 3-sphere to chain links.',
+ 'L4a1':'Two rings that wind around each other twice, with linking number ±2. As Solomon’s knot it has been a decorative motif since antiquity, in Roman mosaics and medieval carvings.',
+ 'L5a1':'A genuinely linked pair whose linking number is zero: counting signed crossings between the two rings gives nothing, yet they can’t be pulled apart. The space around it can be built from a single regular ideal octahedron in hyperbolic geometry.'
+};
+const BOSUN=[
+ 'Reidemeister proved in 1927 that two diagrams show the same knot exactly when one can be turned into the other by his three moves plus wiggling. So any quantity those moves can’t change is a knot invariant.',
+ 'Crossing number is the fewest crossings any diagram of a knot can have. Easy to define, and in general maddeningly hard to compute.',
+ 'Two ropes that are woven (each on top once) can’t be slid apart: lifting one snags on the other. Lots of weaving is why alternating knots are so stubborn.',
+ 'Tricolouring: paint each over-arc red, green or blue so every crossing shows one colour or all three, using at least two colours. The trefoil can be tricoloured; the unknot can’t. That alone proves the trefoil is truly knotted.',
+ 'The determinant of the trefoil is 3 and of the figure-eight is 5. No sequence of moves can ever change those numbers, so those two knots are different.',
+ 'Sometimes a tangle has to get worse before it gets better: some drawings of the unknot can only be simplified by first adding crossings.',
+ 'P. G. Tait, Thomas Kirkman and Charles Little tabulated knots by hand in the 1870s–1890s, inspired by Kelvin’s idea that atoms might be knotted vortices.',
+ 'Every knot splits into prime knots in exactly one way (Schubert, 1949), much as whole numbers factor into primes.',
+ 'Unknotting number: how many crossing switches turn a knot into no knot. The trefoil needs one; the cinquefoil needs two.',
+ 'In 1998 Hoste, Thistlethwaite and Weeks tabulated every prime knot with up to 16 crossings: more than 1.7 million of them.',
+ 'An R2 slide always removes crossings in pairs, and an R1 untwist removes one. R3, dragging a rope across someone else’s crossing, changes the picture but never the count.',
+ 'Every knot in this chart has an alternating drawing: along the rope, crossings go over, under, over, under. For alternating knots, a reduced alternating drawing is already as small as possible.',
+ 'A link has more than one rope. Their linking number counts signed crossings between different ropes, divided by two. It never changes, but zero doesn’t mean unlinked: see the Whitehead link.',
+ 'The Jones polynomial is computed by smoothing every crossing in both possible ways, 2ⁿ states for n crossings, and adding up the loops. Its span is a lower bound on the crossing number.',
+ 'The Alexander polynomial (1928) comes from Fox calculus on the knot group. Evaluated at t = −1 it gives the determinant.',
+ 'Every knot through seven crossings is a two-bridge knot: it can be drawn with only two maxima, and is named by a fraction p/q. Its determinant is p.'
+];
+
+/* ---------- Level generation ----------------------------------------
+   Seed "B-40311": sea state letter + number. The number seeds the PRNG
+   that picks the knot from the sea state's pool and then performs a
+   random sequence of crossing-adding Reidemeister moves (R2 finger
+   pushes and R1 kinks) on its minimal diagram. Every move is reversible,
+   so the minimal form is always reachable.                              */
+/* Pools: calm seas hold the small knots and links; squalls lean on the
+   six- and seven-crossing knots (listed twice to weight them). */
+const SEAS={C:{name:'Calm',pool:['3_1','4_1','5_1','5_2','L2a1','L4a1'],steps:4,mult:1},
+            B:{name:'Breezy',pool:['3_1','4_1','5_1','5_2','6_1','6_2','6_3','L4a1','L5a1'],steps:7,mult:1.5},
+            S:{name:'Squall',pool:['6_1','6_2','6_3','7_1','7_2','7_3','7_4','7_5','7_6','7_7','7_1','7_2','7_3','7_4','7_5','7_6','7_7','L5a1'],steps:11,mult:2.2},
+            P:{name:'Practice',pool:['0_1'],steps:5,mult:.6}};
+function parseSeed(str){
+  const m=String(str).trim().toUpperCase().match(/^([CBSP])\s*[-·.\s]?\s*(\d{1,7})$/);
+  if(!m)return null;return {sea:m[1],num:+m[2],key:m[1]+'-'+(+m[2])};
+}
+function scramble(D,rng,steps){
+  for(let i=0;i<steps;i++){
+    if(nCross(D)===0){addR1Circle(D,0,rng()<.5,rng()<.5);continue;}
+    const F=faces(D);
+    if(rng()<0.27){const f=F[Math.floor(rng()*F.length)];addR1(D,f[Math.floor(rng()*f.length)],rng()<.5);}
+    else{
+      const cands=F.filter(f=>new Set(f.map(h=>h>>1)).size>=2);
+      const f=cands[Math.floor(rng()*cands.length)];
+      const h1=f[Math.floor(rng()*f.length)];let h2;
+      do{h2=f[Math.floor(rng()*f.length)];}while((h2>>1)===(h1>>1));
+      addR2(D,h1,h2,rng()<.5);
+    }
+  }
+}
+function makeLevel(seed){
+  const sea=SEAS[seed.sea],rng=mulberry32(hashStr('knot'+seed.key));
+  const id=sea.pool[Math.floor(rng()*sea.pool.length)];
+  const k=id==='0_1'?UNKNOT:LIB.find(x=>x.id===id);
+  const D=pdOf(k);
+  const steps=sea.steps+Math.floor(k.c/3)+Math.floor(rng()*2);
+  scramble(D,rng,steps);
+  return {seed,knot:k,D,steps,par:k.c};
+}
+
+
+/* ---------- State ---------- */
+const S={R:null,dg:null,lvl:null,undo:[],redo:[],moves:0,startN:0,done:false,
+  hand:null,      // {p, target:{x,y}, events, snap, startN, snagT}
+  depth:'a',      // pull depth: 'a' auto, +1 over, 0 surface, −1 under
+  keyDepth:null,  // live override from Shift/Alt during a pull (optional)
+  haul:null,      // the victory animation
+  relax:0,floats:true,flash:null,tourCoves:false,hoverP:null,moveLog:[],sea:'B',fade:0};
+const curDepth=()=>S.keyDepth!=null?S.keyDepth:(S.hand?S.hand.depth:0);
+let Dg=null;      // PD diagram derived from the rope (for regions & invariants)
+function rederive(){S.dg=deriveDiagram(S.R);Dg=null;}
+function derivedD(){if(!Dg)Dg=fromPD(S.dg.pd,S.dg.overIn);return Dg;}
+
+/* ---------- Canvas & camera ---------- */
+const cv=$('#cv'),ctx=cv.getContext('2d');
+let W=0,H=0,DPR=1;
+const cam={s:40,x:0,y:0,ts:40,tx:0,ty:0,init:false};
+function resize(){const r=cv.getBoundingClientRect();DPR=Math.min(2,window.devicePixelRatio||1);W=r.width;H=r.height;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);}
+new ResizeObserver(()=>resize()).observe($('#stage'));
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let C={};
+function readColors(){for(const n of ['sea1','sea2','sea3','wave','caustic','rope','rope-dk','rope-tw','rope2','rope2-dk','rope2-tw','rope-hi','rope-sh','deep','accent','good','warn','coral','float','float-dk','ink'])C[n]=css('--'+n);causticTile=null;}
+const toS=p=>[(p.x-cam.x)*cam.s+W/2,(p.y-cam.y)*cam.s+H/2];
+const toW=(x,y)=>({x:(x-W/2)/cam.s+cam.x,y:(y-H/2)/cam.s+cam.y});
+function fitCam(instant){
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const p of S.R.pts){x0=Math.min(x0,p.x);y0=Math.min(y0,p.y);x1=Math.max(x1,p.x);y1=Math.max(y1,p.y);}
+  const pad=80;cam.ts=Math.min(64,Math.min((W-2*pad)/Math.max(1,x1-x0),(H-2*pad-50)/Math.max(1,y1-y0)));
+  cam.tx=(x0+x1)/2;cam.ty=(y0+y1)/2+18/cam.ts;
+  if(instant||!cam.init){cam.s=cam.ts;cam.x=cam.tx;cam.y=cam.ty;cam.init=true;}
+}
+
+/* ---------- The sea: turquoise gradient, drifting caustics, swaying swell ----------
+   The caustic tile is a periodic interference pattern computed once
+   (bright where two wavy sine fields nearly cancel) and drawn twice,
+   drifting in different directions, so the light seems to ripple.     */
+let causticTile=null;
+function makeCaustics(){
+  const N=256,c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d'),img=g.createImageData(N,N);
+  const col=C.caustic.match(/[\d.]+/g)||[255,255,255,1];const k=2*Math.PI/N;
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+    const a=Math.sin(3*k*x+1.7*Math.sin(2*k*y))+Math.sin(2*k*y+1.4*Math.sin(3*k*x+1))+Math.sin(k*(x+y)*2+1.3*Math.sin(k*(x-y)*2));
+    const v=Math.max(0,1-Math.abs(a)*1.6);const i=(y*N+x)*4;
+    img.data[i]=+col[0];img.data[i+1]=+col[1];img.data[i+2]=+col[2];img.data[i+3]=Math.round(255*Math.pow(v,2.2)*(+col[3]||1));}
+  g.putImageData(img,0,0);causticTile=ctx.createPattern(c,'repeat');
+}
+let tNow=0;
+function drawSea(){
+  const g=ctx.createLinearGradient(0,0,W*.3,H);g.addColorStop(0,C.sea1);g.addColorStop(.55,C.sea2);g.addColorStop(1,C.sea3);ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  if(!causticTile)makeCaustics();
+  const t=tNow/1000;
+  for(const [sx,sy,sc,al] of [[18,9,1.35,.55],[-11,14,1.0,.35]]){
+    ctx.save();ctx.globalAlpha=al;ctx.translate(Math.sin(t*.21)*20+t*sx%(256*sc),Math.cos(t*.17)*14+t*sy%(256*sc));ctx.scale(sc,sc);
+    ctx.fillStyle=causticTile;ctx.fillRect(-300,-300,W/sc+600,H/sc+600);ctx.restore();}
+  // long, slow swell lines that sway side to side
+  ctx.strokeStyle=C.wave;ctx.lineWidth=1.5;
+  for(let k=0;k<7;k++){const y0=(k+.6)*H/7,sway=Math.sin(t*.35+k*.9)*22;ctx.beginPath();
+    for(let x=-20;x<=W+20;x+=16){const y=y0+Math.sin((x+sway)/90+t*.45+k)*4+Math.sin((x-sway)/31-t*.6+k*2)*1.4;x<0?ctx.moveTo(x,y):ctx.lineTo(x,y);}
+    ctx.globalAlpha=.35+.25*Math.sin(t*.4+k);ctx.stroke();}
+  ctx.globalAlpha=1;
+}
+
+/* ---------- Spline sampling of the rope ----------
+   Centripetal Catmull–Rom through the floats (Barry–Goldman form); it
+   never overshoots into loops, so the smooth rope follows the checked
+   polyline underneath. Each sample carries its height z and its arc
+   length s (in screen pixels) along the rope; crossing passes are
+   located on the samples so they can be shaded and redrawn.            */
+function cr(p0,p1,p2,p3,t){
+  const d=(p,q)=>Math.sqrt(Math.hypot(q[0]-p[0],q[1]-p[1]))||1e-3;
+  const t1=d(p0,p1),t2=t1+d(p1,p2),t3=t2+d(p2,p3),u=t1+(t2-t1)*t;
+  const L=(A,B,a,b)=>{const w=(u-a)/(b-a);return [A[0]+(B[0]-A[0])*w,A[1]+(B[1]-A[1])*w];};
+  const A1=L(p0,p1,0,t1),A2=L(p1,p2,t1,t2),A3=L(p2,p3,t2,t3),B1=L(A1,A2,0,t2),B2=L(A2,A3,t1,t3);
+  return L(B1,B2,t1,t2);
+}
+function sampleComp(L,SP){
+  const n=L.length,pts=[],base=[];
+  for(let i=0;i<n;i++){
+    const p0=SP.get(L[(i-1+n)%n]),p1=SP.get(L[i]),p2=SP.get(L[(i+1)%n]),p3=SP.get(L[(i+2)%n]);
+    const k=Math.max(2,Math.min(14,Math.ceil(Math.hypot(p2[0]-p1[0],p2[1]-p1[1])/4)));base.push(pts.length);
+    for(let j=0;j<k;j++){const q=j?cr(p0,p1,p2,p3,j/k):p1;pts.push({x:q[0],y:q[1],z:L[i].z+(L[(i+1)%n].z-L[i].z)*j/k,s:0,shade:0});}
+  }
+  const m=pts.length;
+  // unit normals from neighbouring samples (for the highlight and lay lines)
+  for(let i=0;i<m;i++){const a=pts[(i-1+m)%m],b=pts[(i+1)%m],dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy)||1;pts[i].nx=-dy/L;pts[i].ny=dx/L;}
+  pts.push({...pts[0]});                                    // close the loop
+  for(let i=1;i<pts.length;i++)pts[i].s=pts[i-1].s+Math.hypot(pts[i].x-pts[i-1].x,pts[i].y-pts[i-1].y);
+  const at=(i,t)=>{const k=(i+1<n?base[i+1]:m)-base[i];return Math.min(m-1,base[i]+Math.round(t*k));};
+  return {pts,m,total:pts[m].s,at};
+}
+/* Sample indices within ±half arc-length of sample c, with signed distance. */
+function idxWindow(sc,c,half){
+  const P=sc.pts,m=sc.m,out=[{i:c,d:0}];
+  for(const dir of [-1,1]){let i=c,acc=0;
+    while(true){const j=(i+dir+m)%m;acc+=Math.hypot(P[j].x-P[i].x,P[j].y-P[i].y);if(acc>half||j===c)break;out.push({i:j,d:dir*acc});i=j;}}
+  return out;
+}
+let _deep=null,_deepSrc=null;
+const deepRGB=()=>{if(_deepSrc!==C.deep){_deepSrc=C.deep;const m=C.deep.match(/^#?([0-9a-f]{6})$/i);_deep=m?[0,2,4].map(i=>parseInt(m[1].substr(i,2),16)).join(','):'26,135,168';}return _deep;};
+const pathOf=(c,pts)=>{c.beginPath();c.moveTo(pts[0].x,pts[0].y);for(let i=1;i<pts.length;i++)c.lineTo(pts[i].x,pts[i].y);};
+
+/* A batch of rope stretches: dark outline, tan body, slanted lay lines of
+   the twisted strands (placed by global arc length so neighbouring
+   stretches line up exactly), a thin highlight, then height tints. Each
+   piece has a core (outlined) and an ext (core plus one sample each side)
+   used for everything else, so the body covers the outline's end edges
+   and stretches join without a seam. Batching keeps it to a few strokes. */
+function drawStrand(c,pieces,w,plain,ci=0){
+  // in a link the second rope is dyed coral so you can tell the two apart
+  const dk=ci%2?C['rope2-dk']:C['rope-dk'],body=ci%2?C.rope2:C.rope,tw=ci%2?C['rope2-tw']:C['rope-tw'];
+  c.lineJoin='round';c.lineCap='butt';
+  const many=(key)=>{c.beginPath();for(const pc of pieces){const P=pc[key];if(P.length<2)continue;c.moveTo(P[0].x,P[0].y);for(let i=1;i<P.length;i++)c.lineTo(P[i].x,P[i].y);}};
+  c.strokeStyle=dk;c.lineWidth=w+2.4;many('core');c.stroke();
+  c.strokeStyle=body;c.lineWidth=w;many('ext');c.stroke();
+  const hw=w/2;
+  if(!plain){
+    const step=Math.max(3.2,w*.62);
+    c.strokeStyle=tw;c.lineWidth=Math.max(1,w*.13);c.beginPath();
+    for(const pc of pieces){const pts=pc.ext;
+      for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy);if(!L||b.s<=a.s)continue;
+        const tx=dx/L,ty=dy/L,nx=-ty,ny=tx;
+        for(let k=Math.ceil(a.s/step);k*step<b.s;k++){const f=(k*step-a.s)/(b.s-a.s),x=a.x+dx*f,y=a.y+dy*f;
+          c.moveTo(x+nx*hw*.82-tx*hw*.55,y+ny*hw*.82-ty*hw*.55);c.lineTo(x-nx*hw*.82+tx*hw*.55,y-ny*hw*.82+ty*hw*.55);}}}
+    c.stroke();
+    c.strokeStyle=C['rope-hi'];c.lineWidth=Math.max(1,w*.16);c.beginPath();
+    for(const pc of pieces)pc.ext.forEach((p,i)=>{const x=p.x-p.nx*hw*.38,y=p.y-p.ny*hw*.38;i?c.lineTo(x,y):c.moveTo(x,y);});
+    c.stroke();
+  }
+  for(const pc of pieces){const pts=pc.ext;
+    for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],z=(a.z+b.z)/2;
+      if(z<-.35){c.strokeStyle=C.deep;c.lineWidth=w+2.4;c.globalAlpha=Math.min(.6,(-z-.35)*.38);}
+      else if(z>.6&&!plain){c.strokeStyle='rgba(255,250,235,1)';c.lineWidth=w*.5;c.globalAlpha=Math.min(.35,(z-.6)*.2);}
+      else continue;
+      c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.stroke();}}
+  c.globalAlpha=1;
+}
+
+/* Whole rope, layered so nothing ever looks cut:
+   1. Shadows on the water (further off the higher the rope rides).
+   2. Rope away from every crossing never overlaps other rope, so it is
+      drawn in one batch (sunken stretches first).
+   3. Around each crossing, the under-strand's stretch, its shade (one
+      stroke whose gradient is darkest beneath the crossing, dark navy plus
+      sea-blue) and the over-strand's stretch are drawn in height order.
+      So the under-rope passes beneath, whole, darkened and tinted blue,
+      and the rope above lands on top of it.                              */
+function renderRope(c,R,dg,SP,w,plain){
+  const sc=R.comps.map((L,ci)=>Object.assign(sampleComp(L,SP),{ci}));
+  if(!plain){
+    c.strokeStyle=C['rope-sh'];c.lineWidth=w+2;c.lineCap='round';c.lineJoin='round';
+    c.save();c.translate(2.1,3);for(const s of sc){pathOf(c,s.pts);c.stroke();}c.restore();
+    for(const s of sc){const a=s.pts;for(let i=1;i<a.length;i++){const z=(a[i].z+a[i-1].z)/2;if(z<.3)continue;const o=3+z*7;
+      c.globalAlpha=Math.max(.25,1-z*.22);c.beginPath();c.moveTo(a[i-1].x+o*.7,a[i-1].y+o);c.lineTo(a[i].x+o*.7,a[i].y+o);c.stroke();}}
+    c.globalAlpha=1;
+  }
+  const uw=w*2.3,ow=w*1.5,marks=sc.map(s=>new Uint8Array(s.m)),items=[];
+  // core reaches one sample past each end so the joining segment is always outlined;
+  // ext reaches one further so the body hides the outline's end edge
+  const piece=(s,idx)=>{const P=s.pts,m=s.m,f=idx[0],l=idx[idx.length-1],at=i=>P[((i%m)+m)%m];
+    const core=[at(f-1),...idx.map(i=>P[i]),at(l+1)];return {core,ext:[at(f-2),...core,at(l+2)],ci:s.ci};};
+  for(const x of dg.X){
+    const zo=x.over.p.z+(x.over.p.next.z-x.over.p.z)*x.over.t,zu=x.under.p.z+(x.under.p.next.z-x.under.p.z)*x.under.t;
+    const ci_o=x.over.p.ci,ci_u=x.under.p.ci,so=sc[ci_o],su=sc[ci_u];
+    const wo=idxWindow(so,so.at(x.over.p.i,x.over.t),ow).sort((a,b)=>a.d-b.d).map(o=>o.i);
+    const cu=su.at(x.under.p.i,x.under.t),wu=idxWindow(su,cu,uw).sort((a,b)=>a.d-b.d).map(o=>o.i);
+    wo.forEach(i=>marks[ci_o][i]=1);wu.forEach(i=>marks[ci_u][i]=1);
+    items.push({k:zu,pc:piece(su,wu)},{k:zu+1e-4,shade:wu.map(i=>su.pts[i]),ctr:su.pts[cu]},{k:Math.max(zo,zu+1e-3),pc:piece(so,wo)});
+  }
+  // free rope: maximal runs of samples outside every crossing window
+  const sunk=[],flat=[];
+  sc.forEach((s,ci)=>{const mk=marks[ci],m=s.m;let start=mk.indexOf(1);
+    if(start<0){const pc={core:s.pts.slice(0,m+1),ext:s.pts.slice(0,m+1),ci};(s.pts.reduce((a,p)=>a+p.z,0)/m<-.3?sunk:flat).push(pc);return;}
+    let run=[];
+    for(let q=1;q<=m;q++){const i=(start+q)%m;
+      if(!mk[i])run.push(i);
+      if((mk[i]||q===m)&&run.length){const pc=piece(s,run);const zz=run.reduce((a,j)=>a+s.pts[j].z,0)/run.length;(zz<-.3?sunk:flat).push(pc);run=[];}}
+  });
+  for(const grp of [sunk,flat])for(const ci of [0,1])drawStrand(c,grp.filter(pc=>(pc.ci%2)===ci),w,plain,ci);
+  items.sort((a,b)=>a.k-b.k);
+  c.lineCap='butt';c.lineJoin='round';
+  for(const it of items){
+    if(it.pc){drawStrand(c,[it.pc],w,plain,it.pc.ci);continue;}
+    const P=it.shade;if(P.length<2)continue;const A=P[0],B=P[P.length-1];
+    const vx=B.x-A.x,vy=B.y-A.y,L2=vx*vx+vy*vy||1,f=Math.max(.05,Math.min(.95,((it.ctr.x-A.x)*vx+(it.ctr.y-A.y)*vy)/L2));
+    const mk=(rgb,a)=>{const g=c.createLinearGradient(A.x,A.y,B.x,B.y);g.addColorStop(0,`rgba(${rgb},0)`);g.addColorStop(f,`rgba(${rgb},${a})`);g.addColorStop(1,`rgba(${rgb},0)`);return g;};
+    c.strokeStyle=mk('6,34,58',.62);c.lineWidth=w+2.4;pathOf(c,P);c.stroke();
+    c.strokeStyle=mk(deepRGB(),.55);c.lineWidth=w*.72;pathOf(c,P);c.stroke();
+  }
+}
+
+/* ---------- Regions (for the tour and for "look at the water") ----------
+   Regions come from the PD code derived off the rope; each arc of the PD
+   maps back to a stretch of rope, so a region's outline is traced along
+   the real rope.                                                        */
+function regionPolys(){
+  const D=derivedD();if(!S.dg.n)return [];
+  const lab={};for(const m in D.lab)lab[D.lab[m]]=+m;
+  const arcPts={};
+  return faces(D).map(f=>{const poly=[];
+    for(const h of f){const L=lab[h>>1];const pl=arcPts[L]||(arcPts[L]=arcPolyline(S.R,S.dg.arcs[L]).map(p=>toS(p)));if(h&1){for(let i=pl.length-1;i>=0;i--)poly.push(pl[i]);}else poly.push(...pl);}
+    return {poly,cls:classifyFace(D,f)};});
+}
+const polyArea=p=>{let a=0;for(let i=0;i<p.length;i++){const q=p[(i+1)%p.length];a+=p[i][0]*q[1]-q[0]*p[i][1];}return a/2;};
+function fillPoly(poly,color,alpha){if(poly.length<3)return;ctx.globalAlpha=alpha;ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(poly[0][0],poly[0][1]);for(const q of poly)ctx.lineTo(q[0],q[1]);ctx.closePath();ctx.fill('nonzero');ctx.globalAlpha=1;}
+
+/* ---------- Main draw ---------- */
+const RR={};      // per-frame render data
+function draw(){
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  drawSea();
+  if(!S.R)return;
+  if(!S.hand){fitCam();cam.s+=(cam.ts-cam.s)*.05;cam.x+=(cam.tx-cam.x)*.05;cam.y+=(cam.ty-cam.y)*.05;}
+  const SP=new Map();for(const p of S.R.pts)SP.set(p,toS(p));RR.SP=SP;
+  const w=Math.max(6,Math.min(15,cam.s*.3));RR.w=w;
+  // regions: shown during the tour's lesson, and after an early anchor
+  const flashing=S.flash&&performance.now()<S.flash.until;
+  RR.mark=null;
+  if(S.tourCoves||flashing){
+    const regs=regionPolys(),pulse=.22+.08*Math.sin(tNow/420);
+    let big=-1,ba=-1;regs.forEach((r,i)=>{const a=Math.abs(polyArea(r.poly));if(a>ba){ba=a;big=i;}});
+    // the hint's cove: the largest region that comes apart in one move
+    let pick=null,pa=-1;regs.forEach((r,j)=>{if(j===big||!r.cls.ok)return;const a=Math.abs(polyArea(r.poly));if(a>pa){pa=a;pick=r;}});
+    if(flashing&&pick){let cx=0,cy=0;pick.poly.forEach(q=>{cx+=q[0];cy+=q[1];});RR.mark={x:cx/pick.poly.length,y:cy/pick.poly.length,r:Math.max(16,Math.min(60,Math.sqrt(pa)*.6))};}else RR.mark=null;
+    regs.forEach((r,i)=>{if(i===big)return;const c=r.cls;
+      if(S.tourCoves){if(c.kind==='R1'||(c.kind==='R2'&&c.ok))fillPoly(r.poly,C.good,pulse);else if(c.kind==='R2')fillPoly(r.poly,C.warn,pulse);}
+      else if(r===pick){fillPoly(r.poly,'#ffe08a',.45+.18*Math.sin(tNow/160));
+        ctx.strokeStyle=C.coral;ctx.lineWidth=3;ctx.globalAlpha=.9;ctx.setLineDash([6,5]);ctx.lineDashOffset=-tNow/40;ctx.beginPath();r.poly.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.closePath();ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;}});
+  }
+  // rope
+  renderRope(ctx,S.R,S.dg,SP,w,false);
+  if(S.hoverX){const x=S.dg.X[S.hoverX.k];if(x){const q=toS(x),r=w*1.25+3*Math.sin(tNow/180);
+    ctx.strokeStyle=C.accent;ctx.lineWidth=2.5;ctx.globalAlpha=.95;ctx.beginPath();ctx.arc(q[0],q[1],r,0,7);ctx.stroke();ctx.globalAlpha=1;}}
+  if(RR.mark&&S.flash&&performance.now()<S.flash.until){const m=RR.mark,k=(tNow%1400)/1400;
+    ctx.strokeStyle=C.coral;ctx.lineWidth=3;ctx.globalAlpha=1-k;ctx.beginPath();ctx.arc(m.x,m.y,m.r*(.7+k*.8),0,7);ctx.stroke();
+    ctx.globalAlpha=.9;ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(m.x,m.y,m.r*.7,0,7);ctx.stroke();ctx.globalAlpha=1;}
+  // floats: little cork buoys strung along the rope
+  const hp=S.hand?S.hand.p:S.hoverP;
+  if(S.floats||hp){
+    const list=S.floats?S.R.pts:[hp];
+    // a float right where its rope passes under another would sit on top of it: hide it
+    const hidden=new Set();for(const x of S.dg.X){const cx=toS(x),r2=(RR.w*1.25)**2;for(const q of [x.under.p,x.under.p.next]){const sq=SP.get(q);if(sq&&(sq[0]-cx[0])**2+(sq[1]-cx[1])**2<r2)hidden.add(q);}}
+    for(const p of list){const q=SP.get(p);if(!q||(hidden.has(p)&&p!==hp))continue;const big=p===hp,r=big?6:3.1;
+      ctx.globalAlpha=p.z<-.4?.35:1;
+      ctx.fillStyle=C['float-dk'];ctx.beginPath();ctx.arc(q[0],q[1],r+1.1,0,7);ctx.fill();
+      ctx.fillStyle=C.float;ctx.beginPath();ctx.arc(q[0],q[1],r,0,7);ctx.fill();
+      if(big){ctx.fillStyle=C['float-dk'];ctx.beginPath();ctx.arc(q[0],q[1],r,-.35,.35);ctx.arc(q[0],q[1],r,Math.PI-.35,Math.PI+.35);ctx.fill();}}
+    ctx.globalAlpha=1;
+  }
+  // the hand: depth badge and snag ring
+  if(S.hand){
+    const q=SP.get(S.hand.p),d=curDepth();if(q){
+      const lab=(d>0?'▲ OVER':d<0?'▼ UNDER':'≈ SURFACE')+(S.hand.auto&&S.keyDepth==null?' · auto':''),col=d>0?C.coral:d<0?C.accent:C.ink;
+      ctx.font='600 10.5px '+css('--f-mono');const tw=ctx.measureText(lab).width+12;
+      ctx.fillStyle='rgba(255,252,244,.92)';ctx.strokeStyle=col;ctx.lineWidth=1.2;
+      const bx=q[0]+14,by=q[1]-28;ctx.beginPath();ctx.roundRect(bx,by,tw,17,8);ctx.fill();ctx.stroke();
+      ctx.fillStyle=col;ctx.textBaseline='middle';ctx.textAlign='left';ctx.fillText(lab,bx+6,by+9);
+      if(S.hand.snagT>4){const sq=(S.hand.snagAt&&SP.get(S.hand.snagAt))||q;ctx.strokeStyle=C.coral;ctx.globalAlpha=.55+.45*Math.sin(tNow/90);ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(sq[0],sq[1],13,0,7);ctx.stroke();ctx.globalAlpha=1;}
+      // a faint line from float to the pointer, like the rope is under strain
+      const tq=toS(S.hand.target);ctx.setLineDash([3,4]);ctx.strokeStyle=col;ctx.globalAlpha=.5;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(q[0],q[1]);ctx.lineTo(tq[0],tq[1]);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;
+    }
+  }
+  if(S.fade>0){ctx.fillStyle=C.sea2;ctx.globalAlpha=S.fade;ctx.fillRect(0,0,W,H);ctx.globalAlpha=1;S.fade=Math.max(0,S.fade-.06);}
+}
+
+/* ---------- Animation loop: the hand, relaxation, bookkeeping ---------- */
+let frame=0;
+function loop(t){
+  tNow=t;frame++;
+  if(S.haul)stepHaul();
+  if(S.R&&frame%6===0)renderPD();
+  if(S.R&&!S.done){
+    if(S.hand){
+      const H_=S.hand,d=curDepth();
+      H_.smooth=H_.smooth?{x:H_.smooth.x+(H_.target.x-H_.smooth.x)*.45,y:H_.smooth.y+(H_.target.y-H_.smooth.y)*.45}:{...H_.target};
+      const r=handStep(S.R,H_.p,H_.smooth,d,H_);
+      H_.snagT=r.snag?H_.snagT+1:0;if(r.snag)H_.snagAt=r.snagAt;
+      if(H_.snagT===10&&!H_.tipped){H_.tipped=true;const far=H_.snagAt&&H_.snagAt!==H_.p;
+        banner(far?'Caught at the red ring: rope there runs into other rope':d===0?'Snagged: lift ▲ (Shift) or sink ▼ (Alt) to cross that rope':d>0?'Can’t pass over: that rope is higher here':'Can’t pass under: that rope is lower here');}
+      if(r.zBlock&&!H_.ztipped&&d!==0){H_.ztipped=true;banner(d>0?'Can’t lift here: another rope lies over this spot. Grab where your rope is on top':'Can’t sink here: this spot rests on another rope. Grab where your rope is underneath');}
+      const pin=new Set(handMembers(H_.p).map(m=>m[0]));
+      relaxRope(S.R,{pin:new Set([H_.p])});
+      if(frame%8===0)resampleRope(S.R,pin);
+      rederive();
+      if(popTightKinks(S.R,S.dg,1.2,H_.p,H_.target)){rederive();}
+      if(!S.R.pts.includes(H_.p)){S.hand=null;}       // the held float was in a kink that popped
+      noteChange();
+    }else if(S.relax>0){
+      relaxRope(S.R);S.relax--;if(S.relax%10===0)resampleRope(S.R);rederive();noteChange();
+    }
+  }
+  draw();
+  requestAnimationFrame(loop);
+}
+/* When the crossing count changes, name the Reidemeister move that did it. */
+let lastN=null;
+/* R3 leaves the crossing count alone but reshapes the regions: the
+   triangle it crosses flips, and its neighbours each gain or lose a side.
+   So a change in the multiset of region sizes, with the count unchanged,
+   means a strand slipped across a crossing. (Merely sliding a crossing
+   along the rope never changes the regions.)                           */
+let lastSig=null;
+const regionSig=()=>S.dg.n?faces(derivedD()).map(f=>f.length).sort((a,b)=>a-b).join(','):'0';
+function noteChange(){
+  const n=S.dg.n;if(lastN==null){lastN=n;lastSig=regionSig();return;}
+  if(n===lastN&&S.hand){const sig=regionSig();
+    if(sig!==lastSig){if(lastSig!=null){const msg='Slipped across a crossing · R3  (±0)';banner(msg);S.moves++;S.hand.events++;S.moveLog.unshift({msg,good:null});S.moveLog=S.moveLog.slice(0,8);refreshUI();}lastSig=sig;}
+    return;}
+  if(n!==lastN){lastSig=regionSig();
+    const d=n-lastN;
+    const msg=d===-2?'Slid clear · R2  (−2)':d===-1?'Kink untwisted · R1  (−1)':d===2?'Pushed across · R2  (+2)':d===1?'Kink tied · R1  (+1)':d<0?`Pulled clear  (${d})`:`Dragged across  (+${d})`;
+    banner(msg);S.moves++;if(S.hand)S.hand.events++;
+    S.moveLog.unshift({msg,good:d<0});S.moveLog=S.moveLog.slice(0,8);
+    lastN=n;refreshUI();
+  }
+}
+
+/* ---------- Pulling the rope ---------- */
+function nearestFloat(x,y,r){let best=null,bd=r*r;for(const p of S.R.pts){const q=RR.SP&&RR.SP.get(p);if(!q)continue;const d=(q[0]-x)**2+(q[1]-y)**2;if(d<bd){bd=d;best=p;}}return best;}
+const grabR=()=>Math.max(14,(RR.w||10)+6);
+cv.addEventListener('pointerdown',e=>{
+  if(!S.R||S.done)return;const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+  const p=nearestFloat(x,y,grabR());if(!p)return;
+  let d=S.depth==='a'?autoDepth(p):S.depth;
+  if(e.button===2)d=d===0?-1:-d;                 // right-drag: the other way
+  S.hand={p,target:toW(x,y),events:0,snap:snapshot(),snagT:0,depth:d,auto:S.depth==='a'};
+  S.keyDepth=e.shiftKey?1:e.altKey?-1:null;
+  cv.setPointerCapture(e.pointerId);cv.className='grabbing';e.preventDefault();
+});
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+cv.addEventListener('pointermove',e=>{
+  if(!S.R)return;const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+  if(S.hand){S.hand.target=toW(x,y);if(e.shiftKey)S.keyDepth=1;else if(e.altKey)S.keyDepth=-1;return;}
+  S.hoverP=S.done?null:nearestFloat(x,y,grabR());cv.className=S.hoverP?'grab':'';
+});
+function release(){
+  if(!S.hand)return;const H_=S.hand;S.hand=null;S.keyDepth=null;cv.className='';
+  if(H_.events>0){S.undo.push({...H_.snap,events:H_.events});S.redo=[];}
+  S.relax=Math.max(S.relax,90);refreshUI();
+}
+cv.addEventListener('pointerup',release);cv.addEventListener('pointercancel',release);
+cv.addEventListener('pointerleave',()=>{if(!S.hand)S.hoverP=null;});
+/* Auto depth: look along the rope from the float you grabbed to the
+   nearest crossing in each direction. If your stretch is the strand on
+   top at both, it rides over what it meets; underneath at both, it
+   sinks under. If it's on top at one end and under at the other (woven),
+   the nearer crossing decides. With no crossings at all, it lifts.      */
+function autoDepth(p){
+  const ci=p.ci,n=S.R.comps[ci].length,par=p.i+.5;let F=null,B=null;
+  for(const x of S.dg.X)for(const role of ['over','under']){const s=x[role];if(s.p.ci!==ci)continue;const q=s.p.i+s.t;
+    const fw=((q-par)%n+n)%n,bk=((par-q)%n+n)%n;if(!F||fw<F.d)F={d:fw,role};if(!B||bk<B.d)B={d:bk,role};}
+  if(!F)return 1;
+  const role=F.role===B.role?F.role:(F.d<B.d?F.role:B.role);
+  return role==='over'?1:-1;
+}
+
+/* ---------- Undo / redo (whole pulls) ---------- */
+function snapshot(){return {R:cloneRope(S.R),moves:S.moves,log:S.moveLog.slice()};}
+function restore(snap){pdState.fresh=true;pdState.key='';S.R=cloneRope(snap.R);S.moves=snap.moves;S.moveLog=snap.log.slice();S.fade=.35;rederive();lastN=S.dg.n;lastSig=regionSig();S.relax=0;refreshUI();}
+function undo(){if(S.done||S.hand||!S.undo.length)return;const s=S.undo.pop();S.redo.push({...snapshot(),events:s.events});restore(s);banner('Undone');}
+function redo(){if(S.done||S.hand||!S.redo.length)return;const s=S.redo.pop();S.undo.push({...snapshot(),events:s.events});restore(s);banner('Redone');}
+
+/* ---------- Panels ---------- */
+function setDepth(d){S.depth=d;document.querySelectorAll('#depth button,#helmDepth button').forEach(b=>b.classList.toggle('on',(b.dataset.d==='a'?'a':+b.dataset.d)===d));}
+function refreshUI(){
+  if(!S.R)return;const n=S.dg.n;
+  $('#hN').textContent=n;$('#hS').textContent=S.startN;$('#hM').textContent=S.moves;
+  $('#hSeed').textContent=S.lvl?S.lvl.seed.key:'–';
+  const best=S.lvl?(store.get('best',{})[S.lvl.seed.key]):null;$('#hBest').innerHTML=best!=null?`Best <b>${best}</b>`:'';
+  $('#lN').textContent=n;
+  let w=0;S.dg.X.forEach(x=>{const ux=x.under.dx,uy=-x.under.dy,ox=x.over.dx,oy=-x.over.dy;w+=(ox*uy-oy*ux)>0?1:-1;});
+  $('#lW').textContent=(w>0?'+':'')+w;$('#lF').textContent=n?n+2:2;
+  renderPD();
+  $('#bUndo').disabled=S.done||!S.undo.length;$('#bRedo').disabled=S.done||!S.redo.length;$('#bDone').disabled=S.done;
+  $('#mlog').innerHTML=S.moveLog.length?S.moveLog.map(m=>`<div class="${m.good===null?'r3':m.good?'ok':'meh'}">${m.msg}</div>`).join(''):'<div class="s">No moves yet. Every crossing you add or remove is logged here by its Reidemeister move.</div>';
+}
+
+/* ---------- The live PD code ----------
+   Each crossing is a chip X[i,j,k,l]: i and k are the under-strand
+   (incoming, outgoing) in sea-blue, j and l the over-strand in rope
+   colour, with ± for its handedness. To show what changed, crossings are
+   matched to the previous reading by where they sit on the water
+   (nearest within ~¾ of a float spacing). A matched crossing whose
+   labels changed flashes those labels coral; an unmatched one is new
+   and arrives with a gold glow. Hovering a chip rings its crossing.     */
+const pdState={prev:[],key:'',t:0,fresh:true};
+function renderPD(force){
+  const el=$('#lPD');if(!el||!S.dg)return;const dg=S.dg,now=performance.now();
+  if(!force&&now-pdState.t<200)return;
+  const key=dg.pd.map(x=>x.join(',')).join('|');if(!force&&key===pdState.key)return;
+  pdState.t=now;pdState.key=key;
+  $('#pdCount').textContent=dg.n?`${dg.n} crossing${dg.n===1?'':'s'} · ${2*dg.n} arcs`:'';
+  if(!dg.n){el.innerHTML='<span class="pdempty">∅ · a loop with no crossings</span>';pdState.prev=[];pdState.fresh=false;return;}
+  const cur=dg.X.map((x,k)=>({k,x:x.x,y:x.y,v:dg.pd[k],sg:dg.overIn[k]===3?1:-1,isNew:false,chg:[0,0,0,0]}));
+  if(!pdState.fresh){
+    const used=new Set();
+    for(const c of cur){let best=-1,bd=.75*.75;
+      pdState.prev.forEach((q,j)=>{if(used.has(j))return;const d=(q.x-c.x)**2+(q.y-c.y)**2;if(d<bd){bd=d;best=j;}});
+      if(best<0)c.isNew=true;else{used.add(best);c.chg=c.v.map((v,s)=>v!==pdState.prev[best].v[s]?1:0);}}
+  }
+  pdState.prev=cur.map(c=>({x:c.x,y:c.y,v:c.v.slice()}));pdState.fresh=false;
+  el.innerHTML=cur.slice().sort((a,b)=>a.v[0]-b.v[0]).map(c=>{
+    const b=(s,cls)=>`<b class="${cls}${c.chg[s]?' chg':''}">${c.v[s]}</b>`;
+    return `<span class="xc${c.isNew?' new':''}" data-k="${c.k}"><span class="xx">X</span>[${b(0,'u')},${b(1,'o')},${b(2,'u')},${b(3,'o')}]<sup>${c.sg>0?'+':'−'}</sup></span>`;}).join('');
+}
+/* ---------- Starting a voyage ---------- */
+function startLevel(seed){
+  const lvl=makeLevel(seed);
+  layoutDiagram(lvl.D,null,null);relaxN(lvl.D,70);
+  S.lvl=lvl;S.R=ropeFromDiagram(lvl.D);
+  for(let i=0;i<20;i++)relaxRope(S.R);
+  rederive();lastN=S.dg.n;lastSig=regionSig();
+  S.undo=[];S.redo=[];S.moves=0;S.done=false;S.hand=null;S.moveLog=[];S.flash=null;S.relax=200;S.fade=.8;S.hints=0;
+  renderHints();
+  S.startN=S.dg.n;cam.init=false;fitCam(true);
+  pdState.fresh=true;pdState.key='';S.hoverX=null;
+  $('#seed').value=seed.key;$('#seed').classList.remove('bad');
+  if(seed.sea!=='P')S.sea=seed.sea;markSea();
+  refreshUI();banner(`${SEAS[seed.sea].name} seas · ${S.startN} crossings`);
+}
+function randomSeed(sea){return mkSeed(sea,1+Math.floor(Math.random()*99999));}
+const mkSeed=(sea,num)=>({sea,num,key:sea+'-'+num});
+function markSea(){document.querySelectorAll('#sea button').forEach(b=>b.classList.toggle('on',b.dataset.s===S.sea));}
+
+/* ---------- Dropping anchor: scoring ----------------------------------
+   base   = (100 + 20·crossing number + 10·scramble moves) × sea factor
+   minimal drawing → full base; too early → 30 % of base
+   then +10 per crossing removed, −2 per Reidemeister move used
+   then hint penalties: 15, 35, 70, 140 for hints 1–4                   */
+function dropAnchor(){
+  if(S.done||!S.lvl||S.hand)return;
+  const L=S.lvl,n=S.dg.n,par=L.par,minimal=n===par;
+  const base=Math.round((100+20*par+10*L.steps)*SEAS[L.seed.sea].mult);
+  const removed=S.startN-n;
+  const parts=[[minimal?'Anchored true (base)':'Anchored early (30 % of base)',minimal?base:Math.round(base*.3)],[`Crossings removed ${removed} × 10`,removed*10],[`Moves used ${S.moves} × −2`,-2*S.moves],[`Hints (${S.hints||0})`,-HINT_COST.slice(0,S.hints||0).reduce((a,b)=>a+b,0)]];
+  const total=Math.max(0,parts.reduce((a,p)=>a+(+p[1]),0));
+  S.done=true;S.hand=null;
+  const bests=store.get('best',{}),prev=bests[L.seed.key],isBest=prev==null||total>prev;if(isBest){bests[L.seed.key]=total;store.set('best',bests);}
+  const log=store.get('log',[]);log.unshift({k:L.seed.key,id:L.knot.id,s:total,m:minimal});store.set('log',log.slice(0,12));
+  if(minimal){const ch=store.get('chart',[]);if(!ch.includes(L.knot.id)){ch.push(L.knot.id);store.set('chart',ch);}}
+  const D=derivedD(),avail=simplifyingMoves(D),k=L.knot,alt=isAlternating(D);
+  let why;
+  if(minimal&&k.c===0)why='Every crossing is gone: there was never a knot here. A tangle can look fierce and still be the unknot.';
+  else if(minimal)why=`<b>Why it stops at ${k.c}:</b> ${alt?'your rope is now <i>reduced alternating</i>: follow it and it goes over, under, over, under, with no kinks. Tait guessed in the 1880s that such drawings always use the fewest crossings possible; it took until 1987 (Kauffman, Murasugi and Thistlethwaite, using the new Jones polynomial) to prove it. ':''}Every Reidemeister move leaves certain quantities unchanged (this ${k.link?'link':'knot'}’s determinant is ${determinant(D)}, for example), and those invariants force at least ${k.c} crossings. No pulling, however clever, can beat them.`;
+  else if(avail.length)why=`Not quite: ${avail[0].kind==='R1'?'a kink could still be untwisted':'two ropes are still just resting on each other and could be slid apart'} (it glows on the water). This ${k.link?'link':'knot'} needs only ${par} crossing${par===1?'':'s'}; you stopped at ${n}.`;
+  else why=`Not quite: nothing comes apart with a single untwist or slide, but this ${k.link?'link':'knot'} needs only ${par} crossings and you stopped at ${n}. Dragging a rope across a crossing (R3), or briefly making things worse, would open it up.`;
+  $('#resBox').innerHTML=`
+   <div class="kind">${SEAS[L.seed.sea].name} seas · seed ${L.seed.key}</div>
+   <h3>${minimal?'Anchored true.':'Anchored a little early.'}</h3>
+   <div class="big"><canvas id="resThumb" width="220" height="192"></canvas><div>
+     <div class="knotname">${k.name}<small>${k.label}</small></div>
+     <div class="note" style="margin:2px 0 0">${k.alias} · crossing number ${k.c}</div>
+     <div class="note" style="margin:4px 0 0">You finished with <b>${n}</b> crossing${n===1?'':'s'} (par ${par}) using <b>${S.moves}</b> move${S.moves===1?'':'s'}, starting from ${S.startN}.</div></div></div>
+   <p>${why}</p>
+   ${minimal?`<p>${FACTS[k.id]}</p>${k.c?`<div class="kind">Its fingerprints, computed from your rope’s PD code</div>${invariantsHTML(simplifiedCopy(D))}`:''}`:''}
+   <div class="score">${parts.map(p=>`<span>${p[0]}</span><span>${(+p[1]>0?'+':'')+p[1]}</span>`).join('')}<span class="t">Score${isBest?' · new best':''}</span><span class="t">${total}</span></div>
+   <div class="bosun"><b>Bosun’s note</b>${BOSUN[Math.floor(Math.random()*BOSUN.length)]}</div>
+   <div class="acts"><button class="btn" id="rLook">Look at the water</button><button class="btn" id="rRetry">Retry seed</button><button class="btn primary" id="rNext">Next voyage</button></div>`;
+  const show=()=>{$('#mResult').hidden=false;drawThumb($('#resThumb'),k);};
+  if(minimal){renderChart(k.id);startHaul(k,show);}else show();
+  $('#rLook').onclick=()=>{$('#mResult').hidden=true;if(!minimal&&avail.length)S.flash={until:performance.now()+7000};};
+  $('#rRetry').onclick=()=>{$('#mResult').hidden=true;startLevel(L.seed);};
+  $('#rNext').onclick=()=>{$('#mResult').hidden=true;startLevel(randomSeed(S.sea));};
+  refreshUI();renderHints();if(!minimal)renderChart();renderLog();
+}
+
+/* ---------- The victory haul ----------
+   On a correct anchor the rope is drawn smoothly into the clean minimal
+   diagram from the chart. Both ropes are resampled to the same number of
+   evenly spaced floats; the chart diagram is scaled and centred onto the
+   current rope (no rotation, so it ends exactly as the chart shows it);
+   then we choose the starting float and direction that make every float
+   travel the least, and glide each float (height included) along a
+   straight line with an ease-in-out. Crossings are re-read every frame,
+   so over/under shading stays live during the glide.                     */
+function resampleLoop(L,N){
+  const n=L.length,cum=[0];for(let i=1;i<=n;i++){const a=L[i-1],b=L[i%n];cum.push(cum[i-1]+Math.hypot(b.x-a.x,b.y-a.y));}
+  const T=cum[n],out=[];let j=0;
+  for(let k=0;k<N;k++){const s=T*k/N;while(cum[j+1]<s)j++;const a=L[j],b=L[(j+1)%n],t=(s-cum[j])/((cum[j+1]-cum[j])||1);
+    out.push({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,z:a.z+(b.z-a.z)*t});}
+  return out;
+}
+function bbox(P){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const p of P){x0=Math.min(x0,p.x);y0=Math.min(y0,p.y);x1=Math.max(x1,p.x);y1=Math.max(y1,p.y);}return {cx:(x0+x1)/2,cy:(y0+y1)/2,sz:Math.max(x1-x0,y1-y0)||1};}
+function startHaul(k,done){
+  // links have two ropes: try both pairings of current rope ↔ chart rope
+  const TRs=thumbRope(k).R.comps,cur=S.R.comps;
+  const all=[...cur.flatMap(L=>L)],tAll=TRs.flatMap(L=>L);
+  const bf=bbox(all),bt=bbox(tAll),sc=Math.max(.6,bf.sz*.82/bt.sz);
+  const place=L=>L.map(p=>({x:(p.x-bt.cx)*sc+bf.cx,y:(p.y-bt.cy)*sc+bf.cy,z:p.z}));
+  const match=(F,T)=>{const N=F.length;let best=1e18,bs=0,bd=1;
+    for(const dir of [1,-1])for(let s=0;s<N;s++){let c=0;for(let i=0;i<N;i+=3){const q=T[((s+dir*i)%N+N)%N],p=F[i];c+=(q.x-p.x)**2+(q.y-p.y)**2;}if(c<best){best=c;bs=s;bd=dir;}}
+    return {cost:best,to:F.map((_,i)=>T[((bs+bd*i)%N+N)%N])};};
+  const perms=cur.length===2&&TRs.length===2?[[0,1],[1,0]]:[cur.map((_,i)=>i)];
+  let bestP=null;
+  for(const pm of perms){let cost=0;const pairs=cur.map((L,i)=>{const T=TRs[pm[i]],N=Math.max(24,T.length);const F=resampleLoop(L,N),m=match(F,place(resampleLoop(T,N)));cost+=m.cost;return {from:F,to:m.to};});
+    if(!bestP||cost<bestP.cost)bestP={cost,pairs};}
+  S.R={comps:bestP.pairs.map(pr=>pr.from.map(p=>({...p})))};linkRope(S.R);rederive();
+  S.haul={pairs:bestP.pairs,t0:performance.now(),dur:2300,done};
+  banner('Hauling it taut…');
+}
+function stepHaul(){
+  const h=S.haul,t=Math.min(1,(performance.now()-h.t0)/h.dur),e=t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+  S.R.comps.forEach((L,ci)=>L.forEach((p,i)=>{const a=h.pairs[ci].from[i],b=h.pairs[ci].to[i];p.x=a.x+(b.x-a.x)*e;p.y=a.y+(b.y-a.y)*e;p.z=a.z+(b.z-a.z)*e;}));
+  rederive();
+  if(t>=1){S.haul=null;refreshUI();banner('Anchored true');setTimeout(h.done,1100);}
+}
+
+/* ---------- Bosun’s hints ----------
+   Four hints, taken in order, each costing more than the last:
+   1. the crossing count now, and whether a kink can be untwisted;
+   2. a cove where something comes apart easily glows on the water;
+   3. a lower bound: span of the Kauffman bracket ÷ 4 (no drawing of the
+      knot can have fewer crossings), plus determinant and tricolouring;
+   4. the name, with the Jones and Alexander polynomials.
+   Invariants are computed from the PD code read off the rope, after
+   stripping easy kinks and slides from a copy (that never changes an
+   invariant) so the 2ⁿ-state bracket stays quick.                      */
+const HINT_COST=[15,35,70,140],HINT_TITLE=['Count the crossings','Show me a cove','How low can it go?','Name it'];
+const kindWord=()=>S.lvl&&S.lvl.knot.link?'link':'knot';
+function invariantDiagram(){let D=simplifiedCopy(derivedD());if(nCross(D)>15)D=pdOf(S.lvl.knot);return D;}
+function invariantsHTML(D){if(!nCross(D))return '';const V=jones(D),A=alexander(D);
+  return `<div class="inv"><div><span class="kind">Jones V(t) · Kauffman bracket</span><b>${fmtPoly(V)}</b></div><div><span class="kind">Alexander Δ(t) · Fox calculus</span><b>${fmtPoly(A)}</b></div></div>`;}
+function showCove(){
+  const D=derivedD(),mv=S.dg.n?simplifyingMoves(D):[];
+  if(!mv.length){banner('Nothing comes apart in one move right now');return false;}
+  S.flash={until:performance.now()+8000};banner('The glowing cove comes apart easily');return true;
+}
+function takeHint(){
+  if(S.done||S.hints>=4||!S.lvl)return;
+  const i=S.hints,n=S.dg.n,kw=kindWord();let html='';
+  if(i===0){const kinks=S.dg.n?simplifyingMoves(derivedD()).filter(m=>m.kind==='R1').length:0;
+    html=`The rope has <b>${n}</b> crossing${n===1?'':'s'} right now. ${kinks?`There ${kinks===1?'is a kink':`are ${kinks} kinks`} you could untwist.`:'There are no kinks to untwist.'}`;}
+  else if(i===1){html=showCove()?'A cove where something comes apart easily is glowing gold on the water, ringed in coral. <a href="#" data-cove>Show it again</a>':'Nothing comes apart with a single untwist or slide right now. Drag a strand across a crossing (R3), or briefly make things worse. <a href="#" data-cove>Check again</a>';}
+  else if(i===2){const D=invariantDiagram(),span=polySpan(jones(D)),det=determinant(D);
+    html=span===0?`The Kauffman bracket of this rope has zero span, so nothing forces any crossings at all. This may be no knot whatsoever. Its determinant is ${det}.`:`No drawing of this ${kw} can have fewer than <b>${span}</b> crossings: a drawing’s Kauffman bracket spans at most four times its crossings, and that span never changes. You have ${n}. Its determinant is ${det}, so it ${det%3===0?'<b>can</b>':'<b>can’t</b>'} be tricoloured.`;}
+  else{const k=S.lvl.knot,D=invariantDiagram();html=`It’s the <b>${k.name}</b> (${k.label}), ${k.alias}.${invariantsHTML(D)}`;}
+  S.hintLog=(S.hints?S.hintLog:[]).concat([html]);S.hints++;renderHints();
+}
+function renderHints(){
+  const el=$('#hints');if(!el)return;const used=S.hints||0,pen=HINT_COST.slice(0,used).reduce((a,b)=>a+b,0);
+  $('#hintPen').textContent=used?`−${pen}`:'';
+  let h=(S.hintLog&&used?S.hintLog:[]).map((x,i)=>`<div class="hint"><span class="kind">${i+1} · ${HINT_TITLE[i]}</span><div>${x}</div></div>`).join('');
+  if(used<4&&!S.done)h+=`<button class="btn sm" id="bHint">Hint ${used+1}: ${HINT_TITLE[used]} <span class="cost">−${HINT_COST[used]}</span></button>`;
+  else if(!used)h+='<p class="note" style="margin:0 0 8px">No hints taken.</p>';
+  el.innerHTML=h;
+  const b=$('#bHint');if(b)b.onclick=takeHint;
+  el.querySelectorAll('[data-cove]').forEach(a=>a.onclick=e=>{e.preventDefault();showCove();});
+}
+
+/* ---------- Chart thumbnails (minimal diagrams as little ropes) ---------- */
+const thumbCache={};
+function thumbRope(k){
+  if(thumbCache[k.id])return thumbCache[k.id];
+  const D=pdOf(k);layoutDiagram(D,null,null);relaxN(D,140);const R=ropeFromDiagram(D);for(let i=0;i<30;i++)relaxRope(R);
+  thumbCache[k.id]={R,dg:deriveDiagram(R)};return thumbCache[k.id];
+}
+function drawThumb(canvas,k){
+  const {R,dg}=thumbRope(k),c=canvas.getContext('2d'),w=canvas.width,h=canvas.height;
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const p of R.pts){x0=Math.min(x0,p.x);y0=Math.min(y0,p.y);x1=Math.max(x1,p.x);y1=Math.max(y1,p.y);}
+  const s=Math.min((w*.78)/(x1-x0||1),(h*.78)/(y1-y0||1)),SP=new Map();
+  for(const p of R.pts)SP.set(p,[(p.x-(x0+x1)/2)*s+w/2,(p.y-(y0+y1)/2)*s+h/2]);
+  c.clearRect(0,0,w,h);
+  renderRope(c,R,dg,SP,Math.max(2.6,w/24),w<150);
+}
+function renderChart(fresh){
+  const found=store.get('chart',[]),el=$('#chart');el.innerHTML='';
+  LIB.forEach(k=>{const b=document.createElement('button');const f=found.includes(k.id);b.className='kc'+(f?'':' fog')+(k.id===fresh?' fresh':'');
+    b.title=f?k.name:'Not yet untangled';b.innerHTML=`<canvas width="116" height="100"></canvas><b>${f?k.label:(k.link?'?²':'?')}</b>`;el.appendChild(b);
+    if(f){setTimeout(()=>drawThumb(b.querySelector('canvas'),k),0);b.onclick=()=>showKnot(k);}
+    else{const c=b.querySelector('canvas').getContext('2d');c.fillStyle=css('--muted');c.globalAlpha=.35;c.font='600 44px '+css('--f-mono');c.textAlign='center';c.textBaseline='middle';c.fillText('?',58,52);}
+  });
+  $('#chartCount').textContent=`${found.filter(id=>LIB.some(k=>k.id===id)).length} / ${LIB.length}`;
+}
+function showKnot(k){
+  const D=pdOf(k);
+  $('#knotBox').innerHTML=`<div class="kind">${k.link?'Link':'Knot'} chart</div><div class="big"><canvas id="kThumb" width="220" height="192"></canvas><div><div class="knotname">${k.name}<small>${k.label}</small></div><div class="note" style="margin:2px 0 0">${k.alias}<br>crossing number ${k.c} · determinant ${determinant(D)}</div></div></div>
+  <p>${FACTS[k.id]}</p>${invariantsHTML(D)}<div class="kind">Minimal PD code</div><div class="pd">${k.pd.map(x=>`X[${x.join(',')}]`).join(' ')}</div>
+  <div class="acts"><button class="btn primary" id="kClose">Close</button></div>`;
+  $('#mKnot').hidden=false;drawThumb($('#kThumb'),k);$('#kClose').onclick=()=>$('#mKnot').hidden=true;
+}
+function renderLog(){
+  const log=store.get('log',[]),el=$('#log');
+  if(!log.length){el.innerHTML='<p class="note" style="margin:0 0 8px">No voyages logged yet.</p>';return;}
+  el.innerHTML='';log.slice(0,8).forEach(r=>{const b=document.createElement('button');b.innerHTML=`<span>${r.k}</span><span class="${r.m?'ok':'meh'}">${r.m?knotLabel(r.id):'early'}</span><span class="s">${r.s}</span>`;
+    b.title='Replay this seed';b.onclick=()=>{const s=parseSeed(r.k);if(s)startLevel(s);};el.appendChild(b);});
+}
+
+/* ---------- Little UI helpers ---------- */
+let toastT=0;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),3400);}
+let banT=0;function banner(m){const b=$('#banner');b.textContent=m;b.classList.add('show');clearTimeout(banT);banT=setTimeout(()=>b.classList.remove('show'),2400);}
+
+/* ---------- Surf: brown noise, low-passed, with a slow swell (WebAudio) ---------- */
+let surf=null;
+function toggleSurf(){
+  try{
+    if(surf){surf.ctx.close();surf=null;$('#bSound').textContent='Surf: off';$('#bSound').classList.remove('on');return;}
+    const ac=new (window.AudioContext||window.webkitAudioContext)();
+    const len=ac.sampleRate*4,buf=ac.createBuffer(1,len,ac.sampleRate),d=buf.getChannelData(0);let last=0;
+    for(let i=0;i<len;i++){last=(last+0.02*(Math.random()*2-1))/1.02;d[i]=last*3.2;}
+    const src=ac.createBufferSource();src.buffer=buf;src.loop=true;
+    const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=560;
+    const g=ac.createGain();g.gain.value=.16;
+    const lfo=ac.createOscillator();lfo.frequency.value=.11;const lg=ac.createGain();lg.gain.value=.12;lfo.connect(lg).connect(g.gain);
+    src.connect(lp).connect(g).connect(ac.destination);src.start();lfo.start();
+    surf={ctx:ac};$('#bSound').textContent='Surf: on';$('#bSound').classList.add('on');
+  }catch(e){toast('Sound is not available in this browser.');}
+}
+
+/* ---------- Tour ---------- */
+const WHY=[
+ {h:'Why study knots? 1 · Atoms made of knots',p:'In 1867 Lord Kelvin, watching Peter Guthrie Tait’s smoke rings, proposed that atoms were knotted vortices in the ether, with each element a different knot. To build a periodic table of knots, Tait spent years drawing and sorting them by crossing number. The atom theory sank, but his tables launched knot theory, and the 3₁, 4₁, 5₁… names in this game come from that line of work.'},
+ {h:'Why study knots? 2 · Life ties knots',p:'DNA in a cell is so long and so crowded that it knots and tangles. Enzymes called topoisomerases cut a strand, pass another through, and reseal it, which is a crossing change. Biologists identify which enzyme acted by the knot types left behind, using knot invariants like the ones hiding behind this game. Some proteins fold into knots too, and chemists now tie molecular knots on purpose.'},
+ {h:'Why study knots? 3 · Physics and the shape of space',p:'In 1984 Vaughan Jones found a new knot polynomial; Edward Witten then showed it falls out of quantum field theory. Both won Fields Medals in 1990. Braided paths of exotic particles are the basis of proposals for topological quantum computers. And every closed three-dimensional space can be built by cutting and regluing along a link, so knots are a way of describing the shapes a universe could take.'},
+ {h:'Why study knots? 4 · Everyday tangles',p:'Experimenters who tumbled pieces of string in a box (Raymer and Smith, 2007) found knots formed quickly and often, which is why earbud cords and garden hoses tangle. Physicists have even tied knots in vortices of water (Kleckner and Irvine, 2013) to watch them untie themselves. Their reward was a 2008 Ig Nobel Prize, for proving scientifically what anyone who has ever coiled a garden hose already suspected. The question you’re answering every voyage, “is this really knotted, and how badly?”, turns up all over science.'}
+];
+/* Little rope diagrams for the tour: each move before ⇄ after. The over
+   strand gets a halo in the card's colour so the under strand reads as
+   passing beneath, the same convention as the water. */
+const rp=(d,over)=>(over?`<path d="${d}" class="halo"/>`:'')+`<path d="${d}" class="rdk"/><path d="${d}" class="rbd"/>`;
+const pair=(L,R)=>`<svg viewBox="0 0 240 70" class="tsvg" aria-hidden="true">${L}<path d="M106 35H134M127 28L134 35L127 42M134 35" class="arr"/><g transform="translate(140,0)">${R}</g></svg>`;
+const SVG_R1=pair(rp('M5 56C25 56 50 53 62 41C72 31 66 14 52 14')+rp('M52 14C38 14 32 30 42 42C52 54 75 56 95 56',1),rp('M5 56C35 50 65 60 95 56'));
+const SVG_R2=pair(rp('M5 38L95 38')+rp('M5 14C38 14 32 62 50 62C68 62 62 14 95 14',1),rp('M5 54L95 54')+rp('M5 14C38 14 32 32 50 32C68 32 62 14 95 14',1));
+const SVG_R3=pair(rp('M15 62L85 8')+rp('M15 8L85 62',1)+rp('M5 50L95 50',1),rp('M15 62L85 8')+rp('M15 8L85 62',1)+rp('M5 20L95 20',1));
+const TOUR=[
+ {ch:'Basics',sel:null,h:'A tangle of rope on the lagoon',p:'Each voyage hands you a rope tangled into a needlessly complicated shape around a real knot. Pull it, lift it, sink it, until every crossing that isn’t truly needed is gone. Then drop anchor.'},
+ {ch:'Basics',sel:'#stage',h:'Reading the rope',p:'Wherever the rope crosses itself, one strand rides on top and the other dives beneath into darker, bluer water. That over-and-under pattern is the whole knot; everything else is just shape.'},
+ {ch:'Basics',sel:'#stage',h:'Grab any float',p:'The little red-and-white floats are handles. Press one and drag: a stretch of rope follows, and the rope never stretches. If something stops it, a red ring shows exactly where the rope is caught.'},
+ {ch:'Basics',sel:'#depth',h:'Over or under, chosen for you',p:'If the stretch you grab is the strand on top at its nearby crossings, it lifts and rides over whatever it meets; if it’s underneath, it sinks under. The badge by your hand says which. Drag with the right button to go the other way. These buttons can fix the depth if you’d rather choose.'},
+ {ch:'Moves',sel:'#stage',h:'R1 · untwist a kink',p:'A kink is a loop that crosses itself once. It never holds anything: push the loop into its own crossing and it untwists, taking one crossing with it.',svg:SVG_R1},
+ {ch:'Moves',sel:'#stage',h:'R2 · slide two ropes apart',p:'When one rope simply lies across another, so it’s on top at both crossings, lift it and pull it clear: two crossings vanish. If the ropes are woven (each on top once), the lift snags; that weave is part of the real knot.',svg:SVG_R2},
+ {ch:'Moves',sel:'#stage',h:'R3 · slip across a crossing',p:'Drag a rope over (or under) the place where two others cross. The count stays the same, but the picture rearranges, and that often opens up an R1 or R2 that wasn’t there before. Reidemeister proved in 1927 that these three moves are all you ever need.',svg:SVG_R3},
+ {ch:'Moves',sel:'#stage',h:'Where the easy wins hide',p:'Just for this lesson, the water is marked: green patches come apart in one move (a kink, or a rope lying on top at both ends); amber patches are woven and stubborn. In play they stay hidden, and spotting them is the game.',coves:true},
+ {ch:'Tools',sel:'#logSec',h:'The PD code, live',p:'Mathematicians record a knot as a planar diagram code: one X[i,j,k,l] per crossing, listing the four rope arcs around it counter-clockwise. Here the under-strand’s labels are blue and the over-strand’s are rope-coloured. As you pull, changed labels flash coral and new crossings glow gold. Hover a chip to find its crossing on the water.'},
+ {ch:'Tools',sel:'#hintSec',h:'Ask the bosun',p:'Four hints, each costing more: the crossing count and any kinks; a glowing cove that comes apart easily; a hard lower bound on the crossings from the span of the Kauffman bracket; and the knot’s name with its Jones and Alexander polynomials.'},
+ {ch:'Tools',sel:'.tb',h:'Undo, redo, and the sea',p:'Every pull that changed a crossing can be taken back. Moves cost a couple of points, so a tidy route scores best, but exploring is free. Surf adds soft waves; Day / Night changes the light.'},
+ {ch:'Tools',sel:'#anchorSec',h:'Drop anchor',p:'When you think no drawing of this knot could have fewer crossings, drop anchor. If you’re right, the rope is hauled taut into its clean form and charted. If you’re early, you score less and the water shows what you missed.'},
+ {ch:'Tools',sel:'#voyage',h:'Seeds and sea states',p:'A seed like B-40311 rebuilds exactly the same tangle, to replay or share. Calm, Breezy and Squall set how big the knots are and how badly they’re scrambled.'},
+ {ch:'Tools',sel:'#chartSec',h:'Collect the knots and links',p:'Every knot through seven crossings in Rolfsen’s table, fourteen in all, plus three links of two ropes: Hopf, Solomon and Whitehead. In a link the second rope is dyed coral. Chart them all.'},
+ ...WHY.map(w=>({ch:'Why knots?',sel:null,h:w.h.replace(/^Why study knots\? \d · /,''),p:w.p}))
+];
+let tour=null;
+function startTour(steps){tour={steps,i:0};$('#tour').hidden=false;showTour();}
+function showTour(){
+  const st=tour.steps[tour.i],spot=$('#tour .spot'),card=$('#tour .tcard');
+  S.tourCoves=!!st.coves;
+  const chs=[...new Set(tour.steps.map(s=>s.ch))],inCh=tour.steps.filter(s=>s.ch===st.ch),pos=inCh.indexOf(st)+1;
+  const dots=tour.steps.map((s,i)=>`<i class="${i===tour.i?'on':i<tour.i?'past':''}${i&&s.ch!==tour.steps[i-1].ch?' gap':''}"></i>`).join('');
+  card.innerHTML=`<div class="kind">${st.ch}${chs.length>1?` · ${pos} of ${inCh.length}`:''}</div><h4>${st.h}</h4>${st.svg||''}<p>${st.p}</p>
+   <div class="tdots">${dots}</div>
+   <div class="tnav"><span class="dots">← → to step · Esc to close</span><button class="btn sm" id="tSkip">Close</button>${tour.i?'<button class="btn sm" id="tBack">Back</button>':''}<button class="btn sm primary" id="tNext">${tour.i===tour.steps.length-1?'Set sail':'Next'}</button></div>`;
+  const el=st.sel?$(st.sel):null,cw=card.offsetWidth||380,ch=card.offsetHeight||200;
+  if(el){el.scrollIntoView({block:'nearest'});const r=el.getBoundingClientRect();Object.assign(spot.style,{left:r.left-4+'px',top:r.top-4+'px',width:r.width+8+'px',height:r.height+8+'px',opacity:1});
+    let x=r.right+14,y=r.top+10;if(x+cw>innerWidth-12)x=r.left-cw-14;if(x<12){x=Math.max(12,(innerWidth-cw)/2);y=r.top+16;}
+    card.style.left=x+'px';card.style.top=Math.max(12,Math.min(innerHeight-ch-12,y))+'px';}
+  else{Object.assign(spot.style,{left:innerWidth/2+'px',top:innerHeight/2+'px',width:'0px',height:'0px',opacity:1});card.style.left=(innerWidth-cw)/2+'px';card.style.top=(innerHeight-ch)/2+'px';}
+  $('#tSkip').onclick=endTour;$('#tNext').onclick=tourNext;
+  const bk=$('#tBack');if(bk)bk.onclick=tourBack;
+}
+function tourNext(){if(!tour)return;if(tour.i===tour.steps.length-1)endTour();else{tour.i++;showTour();}}
+function tourBack(){if(!tour||!tour.i)return;tour.i--;showTour();}
+function endTour(){$('#tour').hidden=true;tour=null;S.tourCoves=false;store.set('toured',true);}
+
+/* ---------- Wiring ---------- */
+$('#lPD').addEventListener('mouseover',e=>{const c=e.target.closest('.xc');S.hoverX=c?{k:+c.dataset.k}:null;});
+$('#lPD').addEventListener('mouseleave',()=>{S.hoverX=null;});
+$('#bUndo').onclick=undo;$('#bRedo').onclick=redo;
+$('#bDone').onclick=dropAnchor;
+$('#bTour').onclick=()=>startTour(TOUR);
+$('#bWhy').onclick=()=>startTour(WHY.map(w=>({ch:'Why study knots?',sel:null,h:w.h.replace(/^Why study knots\? \d · /,''),p:w.p})));
+$('#bSound').onclick=toggleSurf;
+$('#bTheme').onclick=()=>{const r=document.documentElement,next=r.dataset.theme==='night'?'day':'night';r.dataset.theme=next;store.set('theme',next);readColors();renderChart();};
+$('#cFloats').onclick=()=>{S.floats=!S.floats;$('#cFloats').classList.toggle('on',S.floats);};
+$('#cFit').onclick=()=>fitCam(false);
+document.querySelectorAll('#depth button,#helmDepth button').forEach(b=>b.onclick=()=>setDepth(b.dataset.d==='a'?'a':+b.dataset.d));
+document.querySelectorAll('#sea button').forEach(b=>b.onclick=()=>{S.sea=b.dataset.s;markSea();startLevel(randomSeed(S.sea));});
+$('#bSail').onclick=()=>{const s=parseSeed($('#seed').value);if(!s){$('#seed').classList.add('bad');toast('Seeds look like B-40311: C, B, S or P, then a number.');return;}startLevel(s);};
+$('#seed').addEventListener('keydown',e=>{if(e.key==='Enter')$('#bSail').click();});
+$('#bNew').onclick=()=>startLevel(randomSeed(S.sea));
+$('#bRetry').onclick=()=>{if(S.lvl)startLevel(S.lvl.seed);};
+$('#bPractice').onclick=()=>startLevel(randomSeed('P'));
+$('#wSkip').onclick=()=>{$('#mWelcome').hidden=true;store.set('toured',true);};
+$('#wTour').onclick=()=>{$('#mWelcome').hidden=true;startTour(TOUR);};
+document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m&&m.id!=='mResult')m.hidden=true;}));
+addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT')return;
+  const k=e.key.toLowerCase();
+  if(S.hand){if(e.key==='Shift')S.keyDepth=1;else if(e.key==='Alt'){S.keyDepth=-1;e.preventDefault();}}
+  if((e.ctrlKey||e.metaKey)&&k==='z'){e.preventDefault();e.shiftKey?redo():undo();}
+  else if((e.ctrlKey||e.metaKey)&&k==='y'){e.preventDefault();redo();}
+  else if(k==='escape'){if(tour)endTour();}
+  else if(tour&&(k==='arrowright'||k==='enter')){e.preventDefault();tourNext();}
+  else if(tour&&k==='arrowleft'){e.preventDefault();tourBack();}
+  else if(k==='f'){$('#cFloats').click();}
+  else if(k==='a')setDepth('a');else if(k==='1')setDepth(1);else if(k==='2')setDepth(0);else if(k==='3')setDepth(-1);
+});
+addEventListener('keyup',e=>{if(S.hand&&(e.key==='Shift'||e.key==='Alt'))S.keyDepth=null;});
+
+/* ---------- Boot ---------- */
+(function boot(){
+  const th=store.get('theme',null);if(th==='night')document.documentElement.dataset.theme='night';
+  readColors();resize();setDepth('a');
+  startLevel(mkSeed('B',1+Math.floor(Math.random()*99999)));
+  renderLog();setTimeout(renderChart,50);
+  if(!store.get('toured',false))$('#mWelcome').hidden=false;
+  requestAnimationFrame(loop);
+})();
+
+</script>
+</body>
+</html>

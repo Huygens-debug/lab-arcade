@@ -1,0 +1,2377 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Foam Cushion Sizer</title>
+<!-- ToolShelf menu header -->
+<meta name="description" content="Sizes foam cushioning for a product to survive ISTA 3A / 3B drop tests.">
+<meta name="menu:icon" content="📦">
+<meta name="menu:order" content="50">
+
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Stencil+Display:wght@700;800&family=Public+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: inputs rail on the left (product → test → foam), results on the right (readout → 3D → faces → curve → library). Stacks to one column on phones. */
+:root{
+  --bg:#ECEFED; --panel:#FFFFFF; --panel-2:#F5F7F6; --ink:#17201D; --muted:#5A6661; --line:#D3D9D6;
+  --accent:#0D6B74; --accent-ink:#FFFFFF; --accent-soft:#D9ECEE; --kraft:#B5844C; --kraft-soft:#F1E4D2;
+  --ok:#2B7A4B; --ok-soft:#DDEFE4; --warn:#9A6512; --warn-soft:#F7EAD2; --bad:#AE3328; --bad-soft:#F6DEDA;
+  --grid:#E3E8E5;
+  --f-display:"Big Shoulders Stencil Display","Big Shoulders Display",Impact,"Arial Narrow",sans-serif;
+  --f-body:"Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+  --r:10px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#101615; --panel:#182120; --panel-2:#1D2726; --ink:#E4EBE8; --muted:#95A39E; --line:#2B3735;
+  --accent:#4DB2BB; --accent-ink:#06201F; --accent-soft:#173739; --kraft:#D3A56D; --kraft-soft:#33291C;
+  --ok:#5CC28B; --ok-soft:#173326; --warn:#E3AE52; --warn-soft:#352914; --bad:#EE7666; --bad-soft:#3A1C18;
+  --grid:#24302E; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#101615; --panel:#182120; --panel-2:#1D2726; --ink:#E4EBE8; --muted:#95A39E; --line:#2B3735;
+  --accent:#4DB2BB; --accent-ink:#06201F; --accent-soft:#173739; --kraft:#D3A56D; --kraft-soft:#33291C;
+  --ok:#5CC28B; --ok-soft:#173326; --warn:#E3AE52; --warn-soft:#352914; --bad:#EE7666; --bad-soft:#3A1C18;
+  --grid:#24302E; color-scheme:dark}
+/* Colorblind-safe, higher-contrast status colors: blue = OK, amber = caution, magenta = problem */
+:root[data-cb="1"]{--ok:#005EA8;--ok-soft:#DCEAF7;--warn:#9A5800;--warn-soft:#FBE7CB;--bad:#8E1C74;--bad-soft:#F5DDEF;--line:#A3ADA9;--muted:#3C4743;--grid:#D5DBD8}
+@media (prefers-color-scheme: dark){:root[data-cb="1"]:not([data-theme="light"]){--ok:#6CB4F5;--ok-soft:#13283E;--warn:#F2AE45;--warn-soft:#3A2810;--bad:#EB94D6;--bad-soft:#3B1733;--line:#5A6763;--muted:#C3CFCB;--grid:#33403D}}
+:root[data-theme="dark"][data-cb="1"]{--ok:#6CB4F5;--ok-soft:#13283E;--warn:#F2AE45;--warn-soft:#3A2810;--bad:#EB94D6;--bad-soft:#3B1733;--line:#5A6763;--muted:#C3CFCB;--grid:#33403D}
+:root[data-cb="1"] .chip.ok::before{content:"✓ "}
+:root[data-cb="1"] .chip.warn::before{content:"! "}
+:root[data-cb="1"] .chip.bad::before{content:"✕ "}
+:root[data-cb="1"] .pad.warn .pn::after{content:" · !"}
+:root[data-cb="1"] .pad.bad .pn::after{content:" · ✕"}
+:root[data-cb="1"] .pad{border-left-width:6px}
+:root[data-cb="1"] .status .line{border-width:2px}
+*{box-sizing:border-box}
+html,body{margin:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:14px;line-height:1.45;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:18px 40px}
+.wrap{max-width:1380px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;border-bottom:2px solid var(--ink);padding-bottom:10px}
+.brand{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+h1{font-family:var(--f-display);font-weight:800;font-size:clamp(30px,4.4vw,46px);line-height:.9;margin:0;letter-spacing:.01em;text-transform:uppercase}
+.brand .sub{color:var(--muted);font-size:13px;max-width:52ch}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel)}
+.seg button{border:0;background:transparent;color:var(--muted);font:600 12px var(--f-body);padding:7px 12px;cursor:pointer;letter-spacing:.03em}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.layout{display:grid;grid-template-columns:minmax(300px,360px) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}}
+.rail{display:flex;flex-direction:column;gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.card h2{margin:0;font:700 11px var(--f-body);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:8px}
+.card h2 .step{font-family:var(--f-display);font-size:20px;letter-spacing:0;color:var(--kraft);line-height:1}
+.row{display:grid;gap:8px}
+.r3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.r2{grid-template-columns:repeat(2,minmax(0,1fr))}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:11.5px;color:var(--muted);font-weight:500;min-width:0}
+input[type=number],input[type=text],select{width:100%;font:500 14px var(--f-mono);color:var(--ink);background:var(--panel-2);border:1px solid var(--line);border-radius:7px;padding:7px 8px;min-width:0}
+select{font-family:var(--f-body);font-size:13.5px}
+input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+input:disabled{opacity:.65}
+.hint{font-size:12px;color:var(--muted);margin:0}
+.btn{font:600 12.5px var(--f-body);border-radius:7px;padding:7px 11px;cursor:pointer;border:1px solid var(--line);background:var(--panel-2);color:var(--ink)}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.ghost{background:transparent}
+.btns{display:flex;flex-wrap:wrap;gap:6px}
+.drop{border:1.5px dashed var(--line);border-radius:8px;padding:12px;text-align:center;color:var(--muted);font-size:12.5px;cursor:pointer;background:var(--panel-2)}
+.drop.over{border-color:var(--accent);background:var(--accent-soft);color:var(--ink)}
+.drop b{color:var(--ink)}
+.modelinfo{font:12px var(--f-mono);color:var(--muted);display:grid;grid-template-columns:auto 1fr;gap:2px 10px}
+.modelinfo span:nth-child(odd){color:var(--muted)}
+.modelinfo span:nth-child(even){color:var(--ink);text-align:right}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.slab{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;color:var(--muted)}
+.slab b{font:600 15px var(--f-mono);color:var(--ink);white-space:nowrap}
+.autoopt{display:flex;gap:9px;align-items:flex-start;cursor:pointer;background:var(--accent-soft);border-radius:8px;padding:8px 10px}
+.autoopt input{accent-color:var(--accent);margin:2px 0 0;width:15px;height:15px;flex:none}
+.autoopt span{display:flex;flex-direction:column;gap:1px;font-size:13px}
+.autoopt small{color:var(--muted);font-size:11.5px}
+.status .line.info{background:var(--accent-soft);border-color:var(--accent)}
+.status .info .dot{background:var(--accent)}
+.reccard,.altcard{background:var(--panel);border:1px solid var(--accent);border-radius:var(--r);padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.reccard .rhead,.altcard .rhead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+.reccard .eyebrow,.altcard .eyebrow{font:700 10.5px var(--f-body);letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+.reccard h4,.altcard h4{margin:2px 0 0;font-family:var(--f-display);font-weight:800;font-size:26px;line-height:1;text-transform:uppercase;letter-spacing:.01em;display:flex;align-items:center;gap:8px}
+.reccard h4 .swatch{width:16px;height:16px}
+.reccard ul,.altcard ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:5px;font-size:13.5px;max-width:85ch}
+.reccard .facts{display:flex;gap:18px;flex-wrap:wrap;font:12.5px var(--f-mono);color:var(--muted)}
+.reccard .facts b{color:var(--ink);font-weight:600}
+.reccard .note,.altcard .note{font-size:12.5px;color:var(--muted);margin:0;max-width:85ch}
+.altcard{border-color:var(--kraft);background:linear-gradient(0deg,var(--panel),var(--panel)) padding-box}
+.altcard .eyebrow{color:var(--kraft)}
+.altcard .opt{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;background:var(--panel-2);border-radius:8px;padding:10px 12px}
+.altcard .opt b{font-size:14px}
+.sortbtn{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:4px;font:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit;white-space:nowrap}
+.sortbtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:3px}
+.sortbtn .arr{font-size:9px;opacity:.35;width:8px;text-align:center}
+th[aria-sort] .sortbtn{color:var(--ink)}
+th[aria-sort] .sortbtn .arr{opacity:1;color:var(--accent)}
+th:not(:first-child) .sortbtn{flex-direction:row-reverse}
+tr.rec td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
+.recbadge{font:700 9.5px var(--f-body);letter-spacing:.1em;text-transform:uppercase;color:var(--accent-ink);background:var(--accent);border-radius:4px;padding:1px 5px;margin-left:6px;vertical-align:1px}
+.wsplit{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(260px,1fr);gap:12px;align-items:start}
+@media (max-width:1100px){.wsplit{grid-template-columns:minmax(0,1fr)}}
+.wviewer{min-height:360px}
+.whover{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font:600 12px var(--f-body);padding:5px 8px;border-radius:6px;transform:translate(-50%,-130%);white-space:nowrap;z-index:2}
+.heatlegend{align-items:center}
+.ramp{display:inline-flex;border-radius:3px;overflow:hidden;border:1px solid var(--line)}
+.ramp i{width:12px;height:10px;display:block}
+.wside{display:flex;flex-direction:column;gap:12px;min-width:0}
+.wlayers{display:flex;flex-direction:column;gap:10px}
+.wlayer{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.wlayer .lt{font:700 10.5px var(--f-body);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);display:flex;justify-content:space-between}
+.wlayer .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.wc{border-radius:8px;padding:6px 8px;display:flex;flex-direction:column;gap:4px;border:1px solid rgba(0,0,0,.08);color:#16201d}
+.wc .wn{font:600 11px var(--f-body);letter-spacing:.03em;opacity:.8}
+.wc .wrow{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.wc .wv{font:700 18px var(--f-mono);font-variant-numeric:tabular-nums}
+.wc button{width:26px;height:26px;border-radius:6px;border:1px solid rgba(0,0,0,.18);background:rgba(255,255,255,.7);color:#16201d;font:700 15px var(--f-mono);cursor:pointer;line-height:1;padding:0}
+.wc button:hover{background:#fff}
+.wc button:disabled{opacity:.35;cursor:default}
+.cgread{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:12.5px}
+.cgread .k{color:var(--muted)}
+.cgread .v{font-family:var(--f-mono);text-align:right}
+.cgread .h{grid-column:1/-1;font:700 10.5px var(--f-body);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.slab b.vary{font:600 12.5px var(--f-body);color:var(--accent)}
+.foamnote{font-size:12px;color:var(--muted);background:var(--panel-2);border-radius:7px;padding:8px 10px;display:flex;flex-direction:column;gap:3px}
+.foamnote .k{font-family:var(--f-mono);color:var(--ink)}
+.swatch{display:inline-block;width:10px;height:10px;border-radius:2px;border:1px solid var(--line);vertical-align:-1px;margin-right:5px}
+
+/* results */
+.main{display:flex;flex-direction:column;gap:12px;min-width:0}
+.readout{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.readout>div{padding:12px 14px;border-right:1px solid var(--line);min-width:0;display:flex;flex-direction:column;gap:2px}
+.readout>div:last-child{border-right:0}
+@media (max-width:700px){.readout{grid-template-columns:repeat(2,minmax(0,1fr))}.readout>div:nth-child(2){border-right:0}.readout>div:nth-child(-n+2){border-bottom:1px solid var(--line)}}
+.readout .lbl{font:700 10.5px var(--f-body);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.readout .big{font-family:var(--f-display);font-weight:800;font-size:clamp(26px,3vw,36px);line-height:1;letter-spacing:.01em;font-variant-numeric:tabular-nums}
+.readout .big small{font-family:var(--f-body);font-size:13px;font-weight:600;color:var(--muted);margin-left:3px}
+.readout .sm{font:12px var(--f-mono);color:var(--muted);overflow-wrap:anywhere}
+.banner{border-radius:8px;padding:9px 12px;font-size:13px;display:flex;gap:10px;align-items:flex-start}
+.banner.bad{background:var(--bad-soft);color:var(--ink);border:1px solid var(--bad)}
+.banner.warn{background:var(--warn-soft);color:var(--ink);border:1px solid var(--warn)}
+.banner.ok{background:var(--ok-soft);color:var(--ink);border:1px solid var(--ok)}
+.banner .tag{font:700 10.5px var(--f-body);letter-spacing:.1em;text-transform:uppercase;flex:none;padding-top:2px}
+.banner.bad .tag{color:var(--bad)} .banner.warn .tag{color:var(--warn)} .banner.ok .tag{color:var(--ok)}
+.split{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:12px}
+@media (max-width:1150px){.split{grid-template-columns:minmax(0,1fr)}}
+.viewer{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;min-height:340px}
+.viewer canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+.viewer canvas:active{cursor:grabbing}
+.vtools{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;gap:8px;pointer-events:none;flex-wrap:wrap}
+.vtools>*{pointer-events:auto}
+.legend{position:absolute;left:10px;bottom:10px;font-size:11.5px;color:var(--muted);display:flex;gap:12px;flex-wrap:wrap;background:color-mix(in srgb,var(--panel) 85%,transparent);padding:4px 8px;border-radius:6px}
+.vfallback{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:13px;padding:20px;text-align:center}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font:600 11px var(--f-body);letter-spacing:.04em;padding:3px 8px;border-radius:999px;border:1px solid var(--line);background:var(--panel-2);color:var(--muted);white-space:nowrap}
+.chip.ok{background:var(--ok-soft);border-color:transparent;color:var(--ok)}
+.chip.warn{background:var(--warn-soft);border-color:transparent;color:var(--warn)}
+.chip.bad{background:var(--bad-soft);border-color:transparent;color:var(--bad)}
+.chip.acc{background:var(--accent-soft);border-color:transparent;color:var(--accent)}
+.tblwrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--panel)}
+table{border-collapse:collapse;width:100%;font-size:12.5px;font-variant-numeric:tabular-nums}
+th,td{padding:7px 9px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font:700 10.5px var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);background:var(--panel-2);position:sticky;top:0}
+td{font-family:var(--f-mono)}
+th:first-child,td:first-child{text-align:left}
+td.name{font-family:var(--f-body);font-weight:600}
+td.name small{display:block;font-weight:400;color:var(--muted);font-size:11px}
+tr:last-child td{border-bottom:0}
+td .tin{width:62px;padding:3px 5px;font-size:12.5px;text-align:right}
+td.strong{font-weight:600;color:var(--ink)}
+tr.sel td{background:var(--accent-soft)}
+tr.click{cursor:pointer}
+tr.click:hover td{background:var(--panel-2)}
+tr.sel:hover td{background:var(--accent-soft)}
+.secthead{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap;margin-top:6px}
+.secthead h3{margin:0;font-family:var(--f-display);font-weight:700;font-size:22px;letter-spacing:.02em;text-transform:uppercase}
+.secthead p{margin:0;color:var(--muted);font-size:12.5px;max-width:70ch}
+.chartcard{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.chartcard svg{width:100%;height:auto;display:block}
+.chartcard .ctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+.chartcard select{width:auto}
+details.card summary{cursor:pointer;font:700 11px var(--f-body);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);list-style:none;display:flex;justify-content:space-between}
+details.card summary::after{content:"+";font-family:var(--f-mono);font-size:15px;letter-spacing:0}
+details.card[open] summary::after{content:"–"}
+.prose{max-width:78ch;font-size:13.5px;display:flex;flex-direction:column;gap:8px}
+.prose p{margin:0}
+.prose code,.mono{font-family:var(--f-mono);font-size:12.5px}
+.eq{font-family:var(--f-mono);background:var(--panel-2);border-radius:6px;padding:8px 10px;font-size:12.5px;overflow-x:auto;white-space:nowrap}
+.prose ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
+.toast{position:fixed;z-index:45;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:13px;z-index:20}
+.muted{color:var(--muted)}
+.example{font:600 10.5px var(--f-body);letter-spacing:.1em;text-transform:uppercase;color:var(--kraft);background:var(--kraft-soft);padding:2px 7px;border-radius:4px}
+/* progressive disclosure */
+details.adv{border-top:1px solid var(--line);padding-top:8px}
+details.adv>summary{cursor:pointer;list-style:none;font:600 12.5px var(--f-body);color:var(--accent);display:flex;align-items:center;gap:6px;width:max-content}
+details.adv>summary::-webkit-details-marker{display:none}
+details.adv>summary::before{content:"";width:6px;height:6px;border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;transform:rotate(-45deg);transition:transform .15s;margin-right:2px}
+details.adv[open]>summary::before{transform:rotate(45deg)}
+.advbody{display:flex;flex-direction:column;gap:10px;padding-top:10px}
+.modelbox{display:flex;flex-direction:column;gap:10px;background:var(--panel-2);border-radius:8px;padding:10px}
+.drop{padding:10px}
+/* status line */
+.status{display:flex;flex-direction:column;gap:6px}
+.status .line{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-radius:8px;padding:9px 12px;font-size:13px;border:1px solid}
+.status .line.bad{background:var(--bad-soft);border-color:var(--bad)}
+.status .line.warn{background:var(--warn-soft);border-color:var(--warn)}
+.status .line.ok{background:var(--ok-soft);border-color:var(--ok)}
+.status .dot{width:9px;height:9px;border-radius:50%;flex:none}
+.status .bad .dot{background:var(--bad)} .status .warn .dot{background:var(--warn)} .status .ok .dot{background:var(--ok)}
+.status .msg{flex:1 1 300px;min-width:0}
+.status .more{border:0;background:none;color:var(--muted);font:600 12px var(--f-body);cursor:pointer;padding:2px 0;text-decoration:underline;text-underline-offset:3px}
+.status .extra{display:flex;flex-direction:column;gap:6px}
+.status .extra .line{font-size:12.5px;padding:7px 12px}
+/* tabs */
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none;margin-top:4px}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{border:0;background:none;font:600 13px var(--f-body);color:var(--muted);padding:9px 12px 10px;cursor:pointer;border-bottom:2.5px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.pane{display:flex;flex-direction:column;gap:12px}
+.panelead{margin:0;color:var(--muted);font-size:13px;max-width:75ch}
+/* pad summary under the 3D view */
+.padstrip{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+@media (max-width:1100px){.padstrip{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.pad{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--ok);border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:1px;cursor:pointer;text-align:left;font:inherit;color:inherit;min-width:0}
+.pad:hover{border-color:var(--accent);border-left-color:inherit}
+.pad.warn{border-left-color:var(--warn)} .pad.bad{border-left-color:var(--bad)}
+.pad .pn{font:600 11px var(--f-body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pad .pt{font-family:var(--f-display);font-weight:800;font-size:24px;line-height:1.05;font-variant-numeric:tabular-nums}
+.pad .pt small{font:600 11px var(--f-body);color:var(--muted);margin-left:2px}
+.pad .pg{font:11.5px var(--f-mono);color:var(--muted)}
+.lghelp{opacity:.9}
+@media (max-width:600px){.lghelp{display:none}}
+.menu{position:relative}
+.menu>summary{list-style:none}
+.menu>summary::-webkit-details-marker{display:none}
+.hbtn{font:600 12px var(--f-body);letter-spacing:.03em;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:7px 12px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;user-select:none}
+.hbtn::after{content:"";width:5px;height:5px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg) translateY(-2px);opacity:.6}
+.menu[open]>.hbtn{border-color:var(--accent);background:var(--accent-soft)}
+.pop{position:absolute;right:0;top:calc(100% + 6px);z-index:35;width:min(320px,calc(100vw - 32px));background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 14px 40px rgba(0,0,0,.18);padding:12px;display:flex;flex-direction:column;gap:8px}
+.poph{font:700 10.5px var(--f-body);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.mitem{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:1px;padding:7px 9px;border-radius:7px;font-size:13px}
+.mitem:hover,.mitem:focus-visible{background:var(--panel-2)}
+.mitem:focus-visible{outline:2px solid var(--accent)}
+.mitem small,.mcheck small{color:var(--muted);font-size:11.5px}
+.mcheck{display:flex;gap:9px;align-items:flex-start;cursor:pointer;padding:6px 4px;font-size:13px}
+.mcheck input{accent-color:var(--accent);margin:2px 0 0;width:15px;height:15px;flex:none}
+.mcheck span{display:flex;flex-direction:column;gap:1px}
+.saverow{display:flex;gap:6px}
+.saverow input{flex:1;min-width:0}
+.dlist{display:flex;flex-direction:column;gap:4px;max-height:260px;overflow:auto}
+.ditem{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:7px;background:var(--panel-2)}
+.ditem .dn{flex:1;min-width:0;display:flex;flex-direction:column}
+.ditem .dn b{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ditem .dn small{font:11px var(--f-mono);color:var(--muted)}
+.ditem .btn{padding:4px 8px;font-size:12px}
+.dempty{font-size:12.5px;color:var(--muted);padding:4px}
+.modal{position:fixed;inset:0;z-index:60;background:rgba(8,14,13,.45);display:flex;align-items:center;justify-content:center;padding:16px}
+.mbox{background:var(--panel);color:var(--ink);border-radius:12px;border:1px solid var(--line);width:min(720px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.mbox.narrow{width:min(460px,100%)}
+.mhead{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.mhead h4{margin:0;font-family:var(--f-display);font-weight:800;font-size:24px;text-transform:uppercase;letter-spacing:.01em}
+.mbox .note{margin:0;font-size:12.5px;color:var(--muted)}
+.mbox textarea{width:100%;font:12px/1.5 var(--f-mono);background:var(--panel-2);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px;resize:vertical}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;margin:0;font-size:13px;align-items:baseline}
+.keys dt{white-space:nowrap}
+.keys dd{margin:0;color:var(--ink)}
+kbd{font:600 11.5px var(--f-mono);background:var(--panel-2);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 6px;color:var(--ink)}
+td.calc{cursor:pointer;border-radius:4px}
+td.calc:hover,td.calc:focus-visible{background:var(--accent-soft);color:var(--ink);text-decoration:underline dotted;text-underline-offset:3px;outline:none}
+td.calc:focus-visible{box-shadow:inset 0 0 0 2px var(--accent)}
+.worked{gap:12px}
+.worked .whead{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.worked .eyebrow{font:700 10.5px var(--f-body);letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+.worked h3{margin:2px 0 0;font-family:var(--f-display);font-weight:800;font-size:26px;line-height:1;text-transform:uppercase;letter-spacing:.01em}
+.worked .wface{min-width:200px}
+.eqlist{display:flex;flex-direction:column;gap:8px}
+.eqb{border:1px solid var(--line);border-radius:9px;padding:10px 12px;display:grid;grid-template-columns:minmax(150px,210px) minmax(0,1fr);gap:4px 16px;transition:background .3s,border-color .3s,box-shadow .3s;scroll-margin:90px}
+@media (max-width:760px){.eqb{grid-template-columns:minmax(0,1fr)}}
+.eqb .en{display:flex;flex-direction:column;gap:2px}
+.eqb .en b{font-size:13.5px}
+.eqb .en small{color:var(--muted);font-size:11.5px}
+.eqb .ew{display:flex;flex-direction:column;gap:3px;min-width:0}
+.eqb .sym,.eqb .num,.eqb .res{font:12.5px/1.6 var(--f-mono);overflow-x:auto;white-space:nowrap}
+.eqb .sym{color:var(--ink)}
+.eqb .num{color:var(--muted)}
+.eqb .res{color:var(--ink);font-weight:600}
+.eqb .res .out{background:var(--panel-2);border-radius:4px;padding:0 5px}
+.eqb .why{font-size:12px;color:var(--muted);white-space:normal}
+.eqb.hl{border-color:var(--accent);background:var(--accent-soft);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)}
+.eqb.hl .num{color:var(--ink)}
+.eqb .pass{color:var(--ok);font-weight:600} .eqb .fail{color:var(--bad);font-weight:600}
+.vright{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.vcheck{display:inline-flex;align-items:center;gap:6px;font:600 12px var(--f-body);color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer;user-select:none}
+.vcheck input{accent-color:var(--accent);margin:0;width:14px;height:14px}
+.tourbtn{font:600 12px var(--f-body);letter-spacing:.03em;border:1px solid var(--ink);background:transparent;color:var(--ink);border-radius:8px;padding:7px 12px;cursor:pointer}
+.tourbtn:hover{background:var(--ink);color:var(--bg)}
+.topright{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tour-spot{position:fixed;z-index:40;border-radius:12px;box-shadow:0 0 0 2px var(--accent),0 0 0 9999px rgba(8,14,13,.42);pointer-events:none;transition:top .3s ease,left .3s ease,width .3s ease,height .3s ease}
+.tour-card{position:fixed;z-index:41;width:min(380px,calc(100vw - 32px));background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:16px 16px 14px;box-shadow:0 18px 50px rgba(0,0,0,.28);display:flex;flex-direction:column;gap:8px;transition:top .3s ease,left .3s ease}
+.tour-card .grip{display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:grab;user-select:none;touch-action:none;margin:-4px -4px 0;padding:4px}
+.tour-card .grip:active{cursor:grabbing}
+.tour-card .grip .drag{font:600 10.5px var(--f-body);color:var(--muted);letter-spacing:.04em}
+.tour-card .note{font-size:12px;color:var(--muted)}
+.tour-card .count{font:700 10.5px var(--f-body);letter-spacing:.14em;text-transform:uppercase;color:var(--kraft)}
+.tour-card h4{margin:0;font-family:var(--f-display);font-weight:800;font-size:24px;line-height:1;text-transform:uppercase;letter-spacing:.01em}
+.tour-card p{margin:0;font-size:13.5px;color:var(--ink)}
+.tour-card ul{margin:0;padding-left:18px;font-size:13px;display:flex;flex-direction:column;gap:3px;color:var(--ink)}
+.tour-card .nav{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:4px}
+.tour-card .dots{display:flex;gap:4px}
+.tour-card .dots i{width:6px;height:6px;border-radius:50%;background:var(--line)}
+.tour-card .dots i.on{background:var(--accent)}
+@media (prefers-reduced-motion:reduce){.tour-spot,.tour-card{transition:none}}
+.tip{position:fixed;z-index:50;max-width:300px;background:var(--ink);color:var(--bg);font:400 12.5px/1.45 var(--f-body);padding:8px 10px;border-radius:7px;pointer-events:none;box-shadow:0 6px 20px rgba(0,0,0,.18);opacity:0;transition:opacity .12s}
+.tip.on{opacity:1}
+.tip b{font-weight:600}
+[data-tip]{cursor:help}
+label.f[data-tip],button[data-tip],select[data-tip],input[data-tip],tr[data-tip]{cursor:inherit}
+th[data-tip]{text-decoration:underline dotted color-mix(in srgb,var(--muted) 60%,transparent);text-underline-offset:3px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<div class="wrap">
+<header class="top">
+  <div class="brand">
+    <h1>Foam Cushion Sizer</h1>
+    <div class="sub">How much foam does your product need to survive ISTA 3A / 3B drops? Fill in the three steps on the left.</div>
+  </div>
+  <div class="topright" id="topTools">
+    <button class="tourbtn" id="tourBtn">Take the tour</button>
+    <details class="menu" id="designsMenu"><summary class="hbtn">Designs</summary>
+      <div class="pop" id="designsPop">
+        <span class="poph">Save this design</span>
+        <div class="saverow"><input type="text" id="dName" placeholder="Design name" aria-label="Design name"><button class="btn primary" id="dSave">Save</button></div>
+        <span class="poph">Saved in this browser</span>
+        <div id="dList" class="dlist"></div>
+      </div>
+    </details>
+    <details class="menu" id="copyMenu"><summary class="hbtn">Copy</summary>
+      <div class="pop">
+        <span class="poph">Copy to clipboard</span>
+        <button class="mitem" id="copySpec"><b>Spec summary</b><small>Plain text for an ECO, email or drawing note</small></button>
+        <button class="mitem" id="copyCsv"><b>Pads by face</b><small>CSV, pastes into Excel as a table</small></button>
+        <button class="mitem" id="copyLib"><b>Foam comparison</b><small>CSV of every foam sized for this product</small></button>
+      </div>
+    </details>
+    <details class="menu" id="displayMenu"><summary class="hbtn">Display</summary>
+      <div class="pop">
+        <span class="poph">Theme</span>
+        <div class="seg" role="group" aria-label="Theme" id="themeSeg">
+          <button data-theme-set="auto">Auto</button><button data-theme-set="light">Light</button><button data-theme-set="dark">Dark</button>
+        </div>
+        <label class="mcheck" id="cbWrap"><input type="checkbox" id="cbMode"><span><b>Colorblind-safe, high contrast</b><small>Blue / amber / magenta status colors with symbols, stronger borders, safe heat map</small></span></label>
+        <label class="mcheck" id="fracWrap"><input type="checkbox" id="fracMode"><span><b>Fractional inches</b><small>Show inch values to the nearest 1/16 (imperial only)</small></span></label>
+        <button class="mitem" id="keysBtn"><b>Keyboard shortcuts</b><small>Press ? any time</small></button>
+      </div>
+    </details>
+    <div class="seg" role="group" aria-label="Units">
+      <button id="uImp" aria-pressed="true">in · lb · psi</button>
+      <button id="uMet" aria-pressed="false">mm · kg · kPa</button>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+<aside class="rail">
+
+  <section class="card" aria-labelledby="hProd">
+    <h2 id="hProd"><span class="step">1</span>What are you packing?</h2>
+    <div class="row r3">
+      <label class="f">Length <span class="uL"></span><input type="number" id="pL" step="any" min="0"></label>
+      <label class="f">Width <span class="uL"></span><input type="number" id="pW" step="any" min="0"></label>
+      <label class="f">Height <span class="uL"></span><input type="number" id="pH" step="any" min="0"></label>
+    </div>
+    <div class="row r2">
+      <label class="f">Mass <span class="uM"></span><input type="number" id="pM" step="any" min="0"></label>
+      <label class="f">Name <span>(optional)</span><input type="text" id="pName" value=""></label>
+    </div>
+    <div class="drop" id="dropZone" tabindex="0" role="button" aria-label="Load a 3D model">
+      <b>Or drop in a 3D model</b> · STEP, STL, OBJ
+      <input type="file" id="fileIn" accept=".step,.stp,.stl,.obj" hidden>
+    </div>
+    <div id="modelBox" class="modelbox" hidden>
+      <div class="modelinfo" id="modelInfo"></div>
+      <div class="btns">
+        <button class="btn" id="rotX">Rotate X</button>
+        <button class="btn" id="rotY">Rotate Y</button>
+        <button class="btn" id="rotZ">Rotate Z</button>
+        <button class="btn ghost" id="clearModel">Remove model</button>
+      </div>
+      <details class="adv">
+        <summary>Model settings</summary>
+        <div class="advbody">
+          <label class="f">Bearing area from
+            <select id="pBear"><option value="box">Bounding-box faces</option><option value="sil">Model silhouette</option></select>
+          </label>
+          <div class="row r2">
+            <label class="f">File units (STL / OBJ)
+              <select id="mUnits"><option value="mm">millimeters</option><option value="in">inches</option><option value="cm">centimeters</option><option value="m">meters</option></select>
+            </label>
+            <label class="f">Density (g/cm³)<input type="number" id="mRho" step="any" min="0" value="1.20"></label>
+          </div>
+          <button class="btn" id="useRho">Set mass from volume × density</button>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="hTest">
+    <h2 id="hTest"><span class="step">2</span>How fragile, which test?</h2>
+    <label class="f">Product fragility
+      <select id="fragPreset">
+        <option value="20">Extremely fragile · 15–25 G · precision optics</option>
+        <option value="35">Very delicate · 25–40 G · benchtop analyzers</option>
+        <option value="50" selected>Delicate · 40–60 G · lab instruments</option>
+        <option value="70">Moderately delicate · 60–85 G · electronics</option>
+        <option value="100">Moderately rugged · 85–115 G · appliances</option>
+        <option value="custom">Custom (from shock test)</option>
+      </select>
+    </label>
+    <label class="f">Test procedure
+      <select id="tStd"><option value="3A">ISTA 3A · parcel, up to 150 lb</option><option value="3B">ISTA 3B · LTL freight, up to 200 lb</option></select>
+    </label>
+    <details class="adv" id="testAdv">
+      <summary>More settings</summary>
+      <div class="advbody">
+        <div class="row r2">
+          <label class="f">Critical acceleration (G)<input type="number" id="fragG" step="1" min="5" value="50"></label>
+          <label class="f">Design margin (%)<input type="number" id="margin" step="5" min="0" max="60" value="15"></label>
+        </div>
+        <label class="f">DIM divisor <span id="dimUnit">(in³/lb)</span><input type="number" id="dimDiv" step="1" min="50"></label>
+        <label class="f">Package type
+          <select id="tType"><option value="auto">Auto-classify</option><option value="standard">Standard</option><option value="small">Small</option><option value="flat">Flat</option><option value="elongated">Elongated</option></select>
+        </label>
+      </div>
+    </details>
+    <p class="hint" id="testHint"></p>
+  </section>
+
+  <section class="card" aria-labelledby="hFoam">
+    <h2 id="hFoam"><span class="step">3</span>Choose a foam</h2>
+    <label class="f">Foam<select id="foamSel"></select></label>
+    <label class="autoopt" id="autoOptWrap"><input type="checkbox" id="autoOpt" checked> <span><b>Keep cut-outs optimized</b><small>Contact area re-tunes as weight, size or foam change</small></span></label>
+    <div>
+      <div class="slab"><span>Contact area removed</span><b id="remOut">0%</b></div>
+      <input type="range" id="remAll" min="0" max="90" step="1" value="0" aria-label="Foam contact area removed on all faces">
+    </div>
+    <div class="btns">
+      <button class="btn primary" id="optBtn">Optimize cut-outs</button>
+      <button class="btn" id="recBtn">Recommend a foam</button>
+      <button class="btn ghost" id="remReset">Full-face pads</button>
+    </div>
+    <details class="adv" id="foamAdv">
+      <summary>More settings</summary>
+      <div class="advbody">
+        <div class="foamnote" id="foamNote"></div>
+        <div id="customBox" hidden>
+          <p class="hint">One point from your supplier's multiple-impact cushion curve: the lowest point for a given drop height and thickness.</p>
+          <div class="row r2">
+            <label class="f">Curve drop height <span class="uL"></span><input type="number" id="cH" step="any"></label>
+            <label class="f">Curve thickness <span class="uL"></span><input type="number" id="cT" step="any"></label>
+            <label class="f">Min-G static load <span class="uP"></span><input type="number" id="cS" step="any"></label>
+            <label class="f">Min G on curve<input type="number" id="cG" step="any"></label>
+            <label class="f">Density <span class="uD"></span><input type="number" id="cD" step="any"></label>
+            <label class="f">Creep limit <span class="uP"></span><input type="number" id="cC" step="any"></label>
+          </div>
+        </div>
+        <label class="f">Fit allowance per side <span class="uL"></span><input type="number" id="fitAllow" step="any" min="0"></label>
+        <div class="row r2">
+          <label class="f">Round thickness to<select id="stock"></select></label>
+          <label class="f">Carton board
+            <select id="board"><option value="sw">Single wall (32 ECT)</option><option value="dw">Double wall (48 ECT)</option><option value="none">No outer carton</option></select>
+          </label>
+        </div>
+      </div>
+    </details>
+  </section>
+</aside>
+
+<main class="main">
+  <div class="readout" id="readout"></div>
+  <div id="status" class="status"></div>
+  <section class="reccard" id="recCard" hidden aria-live="polite"></section>
+
+  <nav class="tabs" role="tablist" aria-label="Results">
+    <button role="tab" id="tab-overview" data-tab="overview" aria-controls="pane-overview">Overview</button>
+    <button role="tab" id="tab-weight" data-tab="weight" aria-controls="pane-weight">Weight balance</button>
+    <button role="tab" id="tab-faces" data-tab="faces" aria-controls="pane-faces">Pads by face</button>
+    <button role="tab" id="tab-compare" data-tab="compare" aria-controls="pane-compare">Compare foams</button>
+    <button role="tab" id="tab-curve" data-tab="curve" aria-controls="pane-curve">Cushion curve</button>
+    <button role="tab" id="tab-ref" data-tab="ref" aria-controls="pane-ref">Reference</button>
+  </nav>
+
+  <section class="pane" id="pane-overview" role="tabpanel" aria-labelledby="tab-overview">
+    <div class="viewer" id="viewer">
+      <canvas id="gl" aria-label="3D view of the product in its foam pads and carton"></canvas>
+      <div class="vfallback" id="vfallback" hidden>3D preview unavailable in this browser. The calculations are unaffected.</div>
+      <div class="vtools">
+        <div class="chips" id="vChips"></div>
+        <div class="vright">
+          <button class="btn" id="vReset">Reset view</button>
+          <label class="vcheck" id="translucentWrap"><input type="checkbox" id="translucent"> Translucent foam</label>
+          <div class="seg" role="group" aria-label="View">
+            <button id="vAsm" aria-pressed="true">Assembled</button>
+            <button id="vExp" aria-pressed="false">Exploded</button>
+          </div>
+        </div>
+      </div>
+      <div class="legend"><span><i class="swatch" style="background:#8b98a8"></i>Product</span><span><i class="swatch" id="lgFoam"></i>Foam</span><span><i class="swatch" style="background:#b5844c"></i>Carton</span><span><i class="swatch" style="background:#d0412f;border-radius:50%"></i>CG</span><span class="lghelp">Drag to orbit · right-drag to pan · scroll to zoom at cursor · double-click to reset</span></div>
+    </div>
+    <div class="padstrip" id="padStrip" aria-label="Pad thickness by face"></div>
+    <section class="altcard" id="altCard" hidden></section>
+  </section>
+
+  <section class="pane" id="pane-weight" role="tabpanel" aria-labelledby="tab-weight" hidden>
+    <p class="panelead">Shift the product's mass toward any corner. The heat map shows relative density across the product; with a CAD model loaded it is painted on the part's own surface, and only the solid carries mass. Pads are re-sized for the off-center load as you go.</p>
+    <div class="wsplit">
+      <div class="viewer wviewer" id="wViewer">
+        <canvas id="wgl" aria-label="Weight distribution heat map on the product"></canvas>
+        <div class="vfallback" id="wfallback" hidden>3D preview unavailable in this browser. Use the corner grid to set weights.</div>
+        <div class="whover" id="wHover" hidden></div>
+        <div class="vtools"><div class="chips"><span class="chip" id="wChip">Box model</span></div><button class="btn" id="wReset">Reset view</button></div>
+        <div class="legend heatlegend">
+          <span>Lighter</span><span class="ramp" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span>Heavier</span>
+          <span class="lghelp">Click a corner dot to add weight · Shift-click or right-click to remove · Drag to orbit · Scroll to zoom</span>
+        </div>
+      </div>
+      <div class="wside">
+        <div class="wlayers" id="wGrid"></div>
+        <div class="btns" id="wPresets">
+          <button class="btn" data-preset="uniform">Uniform</button>
+          <button class="btn" data-preset="bottom">Bottom-heavy</button>
+          <button class="btn" data-preset="top">Top-heavy</button>
+          <button class="btn" data-preset="far">Far-end heavy</button>
+          <button class="btn" data-preset="near">Near-end heavy</button>
+        </div>
+        <div class="cgread" id="cgRead"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="pane" id="pane-faces" role="tabpanel" aria-labelledby="tab-faces" hidden>
+    <p class="panelead">Each pad is sized for a flat drop at the highest height that face sees. Type a removal % in any row to override that face. <b>Click any number</b> to see the formula behind it, worked through with this face's values.</p>
+    <div class="tblwrap"><table id="faceTbl"></table></div>
+  </section>
+
+  <section class="pane" id="pane-compare" role="tabpanel" aria-labelledby="tab-compare" hidden>
+    <p class="panelead">Every foam sized for this product at its own best cut-outs, smallest carton inside dimensions first. Click a heading to sort; click a row to use that foam.</p>
+    <div class="tblwrap"><table id="libTbl"></table></div>
+  </section>
+
+  <section class="pane" id="pane-curve" role="tabpanel" aria-labelledby="tab-curve" hidden>
+    <div class="chartcard">
+      <div class="ctl"><strong style="font-size:13px">Peak G vs static load</strong><select id="curveFace" aria-label="Face to plot"></select></div>
+      <svg id="chart" viewBox="0 0 560 330" role="img" aria-label="Peak deceleration versus static stress"></svg>
+      <p class="hint" id="chartHint"></p>
+    </div>
+  </section>
+
+  <section class="pane" id="pane-ref" role="tabpanel" aria-labelledby="tab-ref" hidden>
+  <section class="card worked" id="workedCard" aria-labelledby="workedTitle">
+    <div class="whead">
+      <div><span class="eyebrow">Worked calculation</span><h3 id="workedTitle">How each number is computed</h3></div>
+      <label class="f wface">Face<select id="eqFace"></select></label>
+    </div>
+    <p class="hint" id="workedLead"></p>
+    <div class="eqlist" id="eqList"></div>
+  </section>
+  <details class="card" open>
+    <summary>When foam is more than you need</summary>
+    <div class="prose">
+      <p>Foam earns its cost when the product is heavy enough to load it and fragile enough to need it. The tool raises a note when your product falls into one of these cases:</p>
+      <ul>
+        <li><b>Small and rugged</b> (about 2 lb or less, 85 G or more): a padded mailer, or a snug box with crumpled kraft paper, is usually enough.</li>
+        <li><b>Light and low-density</b> (about 5 lb or less and under 6 lb/ft³ overall): wrap in a bubble bag or two to three layers of ½ in large-bubble film, then float it in a box with at least 2 in of void fill (air pillows or paper) on every side. Add a layer under the bottom for the 36 in ISTA 3A drop.</li>
+        <li><b>Large but light</b> (under about 3 lb/ft³ with a long side of 18 in or more): corrugated die-cut inserts, honeycomb panels or air pillows hold it in place for less material than foam pads this size.</li>
+        <li><b>Light but very fragile</b> (design limit under about 30 G): keep foam, but use a soft grade such as PU ether, convoluted PU or 0.9 pcf PE, so the product actually compresses it.</li>
+      </ul>
+      <p>Bubble film behaves like a very soft cushion and works best below roughly 0.3 psi static load. It loses some air over time and under repeated drops, so use the large-bubble grade and an extra layer where the product sits. Confirm any of these alternatives with the same ISTA test.</p>
+    </div>
+  </details>
+  <details class="card" id="profileCard" open>
+    <summary>Drop-height profile (editable)</summary>
+    <div class="prose">
+      <p>Heights depend on packaged weight (product + foam + carton), which the tool estimates and iterates. ISTA 3A values follow the 2018 procedure as published in public summaries. <strong>ISTA 3B values are placeholders</strong> taken as a conservative assumption; check them against your licensed copy of the procedure and edit as needed. Edits are remembered in this browser.</p>
+    </div>
+    <div class="tblwrap"><table id="profTbl"></table></div>
+    <div class="btns"><button class="btn" id="profReset">Restore defaults</button></div>
+  </details>
+
+  <details class="card" open>
+    <summary>Method, assumptions and limits</summary>
+    <div class="prose">
+      <p><strong>Stress–energy method.</strong> Each foam's multiple-impact cushion curves (average of drops 2–5, room temperature) collapse onto one exponential relation between dynamic stress and energy absorbed per unit volume:</p>
+      <div class="eq">σ<sub>d</sub> = a · e<sup>b·E</sup>     σ<sub>d</sub> = G · σ<sub>s</sub>     E = σ<sub>s</sub> · h / t</div>
+      <p>where σ<sub>s</sub> = W / A is static stress, h the drop height, t the cushion thickness. Solving for the thickness that keeps peak G at the design limit G<sub>d</sub>:</p>
+      <div class="eq">t = b · σ<sub>s</sub> · h / ln( G<sub>d</sub> · σ<sub>s</sub> / a )      (valid only when G<sub>d</sub>·σ<sub>s</sub> &gt; a)</div>
+      <p>When G<sub>d</sub>·σ<sub>s</sub> ≤ a the foam is too stiff for the load: no thickness works and the face needs less contact area or a softer foam. Thickness is minimized at σ<sub>s</sub>* = e·a / G<sub>d</sub>, which is where the optimizer aims (never above the foam's creep limit).</p>
+      <p><strong>Library data are generic.</strong> The a and b coefficients are fitted to typical published cushion curves for each foam type, not to a particular supplier's grade. Use the custom entry with your supplier's curve for production decisions.</p>
+      <ul>
+        <li>Each face is sized for a flat drop at the highest height that face sees in the sequence. Edge and corner drops at the same height usually produce lower G because energy spreads over two or three faces; this makes the result conservative.</li>
+        <li>Product is treated as a rigid body of uniform density with its center of gravity at the box center. A model's CG offset is reported; large offsets load one end of a pad more than the other.</li>
+        <li>Dynamic strain is estimated as h / (η·G·t) with cushion efficiency η = 0.6. Above about 70% strain the foam is near bottoming and the exponential fit no longer holds.</li>
+        <li>Pads with cut-outs are checked against the column-stability rule: each of four pads should have a bearing area of at least (1.33·t)².</li>
+        <li>Not modeled: temperature (cushion curves stiffen in cold, soften in heat), random vibration and resonance, the 3A hazard-box drop, concentrated impacts, rotational and tip drops for flat or elongated packages, and carton compression.</li>
+        <li>Package classification (small, flat, elongated) uses the ISTA 3A 2018 definitions as summarized publicly; override it if your lab classifies differently.</li>
+      </ul>
+    </div>
+  </details>
+  </section>
+</main>
+</div>
+</div>
+<div class="toast" id="toast" hidden></div>
+<div class="modal" id="copyModal" hidden role="dialog" aria-modal="true" aria-labelledby="copyTitle">
+  <div class="mbox"><div class="mhead"><h4 id="copyTitle">Copy this text</h4><button class="btn ghost" data-close>Close</button></div>
+  <p class="note">Your browser blocked automatic copying. The text is selected; press Ctrl+C or ⌘C.</p>
+  <textarea id="copyText" rows="14" readonly></textarea></div>
+</div>
+<div class="modal" id="keysModal" hidden role="dialog" aria-modal="true" aria-labelledby="keysTitle">
+  <div class="mbox narrow"><div class="mhead"><h4 id="keysTitle">Keyboard shortcuts</h4><button class="btn ghost" data-close>Close</button></div>
+  <dl class="keys">
+    <dt><kbd>1</kbd>–<kbd>6</kbd></dt><dd>Switch tabs: Overview, Weight, Pads, Compare, Curve, Reference</dd>
+    <dt><kbd>R</kbd></dt><dd>Reset the 3D view on the current tab</dd>
+    <dt><kbd>F</kbd></dt><dd>Toggle translucent foam</dd>
+    <dt><kbd>E</kbd></dt><dd>Toggle exploded view</dd>
+    <dt><kbd>O</kbd></dt><dd>Optimize cut-outs</dd>
+    <dt><kbd>M</kbd></dt><dd>Recommend a foam</dd>
+    <dt><kbd>U</kbd></dt><dd>Switch inch / metric units</dd>
+    <dt><kbd>T</kbd></dt><dd>Cycle theme: auto, light, dark</dd>
+    <dt><kbd>C</kbd></dt><dd>Toggle colorblind-safe colors</dd>
+    <dt><kbd>?</kbd></dt><dd>Show this list</dd>
+    <dt><kbd>Esc</kbd></dt><dd>Close menus, dialogs and the tour</dd>
+  </dl>
+  <p class="note">Shortcuts are ignored while you are typing in a field.</p></div>
+</div>
+<div class="tip" id="tip" role="tooltip" hidden></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(() => {
+"use strict";
+const $ = id => document.getElementById(id);
+const E = Math.E;
+
+/* ---------- Foam library (generic multiple-impact data) ----------
+   s12: static stress (psi) at the curve minimum for h/t = 12
+   k  : G·t/h at that minimum (dimensionless)
+   From these: b = 1/(12·s12),  a = k/(e·b)                            */
+const FOAMS = [
+  {id:"pe09", fam:"Polyethylene (PE plank)", name:"LDPE plank 0.9 pcf (light)", pcf:0.9, s12:0.25, k:4.9, creep:0.28, color:"#f1f3f4", use:"Very light items; end caps and corner blocks"},
+  {id:"pe12", fam:"Polyethylene (PE plank)", name:"LDPE plank 1.2 pcf", pcf:1.2, s12:0.35, k:4.6, creep:0.40, color:"#eef0f2", use:"Light electronics, end caps for small items"},
+  {id:"pe17", fam:"Polyethylene (PE plank)", name:"LDPE plank 1.7 pcf", pcf:1.7, s12:0.50, k:4.2, creep:0.60, color:"#e9ecee", use:"General instrument packaging"},
+  {id:"pe22", fam:"Polyethylene (PE plank)", name:"LDPE plank 2.2 pcf", pcf:2.2, s12:0.70, k:4.0, creep:0.85, color:"#e4e8ea", use:"Workhorse for 5–50 lb products"},
+  {id:"esd22", fam:"Polyethylene (PE plank)", name:"Anti-static PE 2.2 pcf (pink)", pcf:2.2, s12:0.70, k:4.0, creep:0.85, color:"#f0a9c4", use:"ESD-sensitive assemblies (static dissipative)", esd:true},
+  {id:"pe40", fam:"Polyethylene (PE plank)", name:"HDPE-blend plank 4 pcf", pcf:4.0, s12:1.40, k:4.4, creep:1.80, color:"#dfe4e6", use:"Heavy products, blocking and bracing"},
+  {id:"pe60", fam:"Polyethylene (PE plank)", name:"PE plank 6 pcf", pcf:6.0, s12:2.20, k:4.8, creep:2.80, color:"#d8dee1", use:"Very heavy products, skids"},
+  {id:"pe90", fam:"Polyethylene (PE plank)", name:"PE plank 9 pcf (heavy)", pcf:9.0, s12:3.30, k:5.0, creep:4.00, color:"#d1d8db", use:"Machinery, heavy blocking and skids"},
+  {id:"xl2", fam:"Cross-linked PE (XLPE)", name:"XLPE 2 pcf", pcf:2.0, s12:0.60, k:3.9, creep:0.80, color:"#e8edf0", use:"Fine-cell, clean, Class A surfaces"},
+  {id:"xl4", fam:"Cross-linked PE (XLPE)", name:"XLPE 4 pcf", pcf:4.0, s12:1.30, k:4.1, creep:1.60, color:"#e2e8eb", use:"Precision fixtures, cleanroom inserts"},
+  {id:"xl6", fam:"Cross-linked PE (XLPE)", name:"XLPE 6 pcf", pcf:6.0, s12:2.00, k:4.3, creep:2.60, color:"#dbe2e6", use:"Heavy precision fixtures, tool cases"},
+  {id:"puconv", fam:"Polyurethane (PU)", name:"Convoluted PU 1.2 pcf (egg-crate)", pcf:1.2, s12:0.05, k:6.5, creep:0.09, color:"#6a6e72", use:"Lid and base liners for very light, delicate items"},
+  {id:"puet09", fam:"Polyurethane (PU)", name:"PU ether 0.9 pcf (soft)", pcf:0.9, s12:0.07, k:6.0, creep:0.12, color:"#66696d", use:"Lightest fragile items: sensors, glassware, optics"},
+  {id:"pues", fam:"Polyurethane (PU)", name:"PU ester 1.7 pcf", pcf:1.7, s12:0.15, k:5.0, creep:0.25, color:"#4a4d50", use:"Very light, very fragile items; drawer and case inserts"},
+  {id:"puet", fam:"Polyurethane (PU)", name:"PU ether 1.2 pcf", pcf:1.2, s12:0.12, k:5.5, creep:0.20, color:"#5a5e62", use:"Soft wrap for light, delicate parts"},
+  {id:"puesd", fam:"Polyurethane (PU)", name:"Anti-static PU ether 1.4 pcf (pink)", pcf:1.4, s12:0.13, k:5.4, creep:0.21, color:"#e892b5", use:"Light ESD-sensitive boards and modules", esd:true},
+  {id:"eps10", fam:"Expanded polystyrene (EPS)", name:"EPS 1.0 pcf (molded)", pcf:1.0, s12:1.00, k:5.6, creep:1.50, color:"#f6f6f3", use:"Molded inserts; poor after first impact", single:true},
+  {id:"eps15", fam:"Expanded polystyrene (EPS)", name:"EPS 1.5 pcf (molded)", pcf:1.5, s12:1.60, k:5.8, creep:2.40, color:"#f2f2ee", use:"Heavier molded inserts; poor after first impact", single:true},
+  {id:"eps20", fam:"Expanded polystyrene (EPS)", name:"EPS 2.0 pcf (molded)", pcf:2.0, s12:2.20, k:6.0, creep:3.20, color:"#eeeee9", use:"Heavy appliances, one-way shipments", single:true},
+  {id:"epp19", fam:"Expanded polypropylene (EPP)", name:"EPP 1.9 pcf (30 g/L)", pcf:1.9, s12:1.20, k:4.2, creep:1.50, color:"#5f6366", use:"Reusable and returnable molded packaging"},
+  {id:"epp28", fam:"Expanded polypropylene (EPP)", name:"EPP 2.8 pcf (45 g/L)", pcf:2.8, s12:2.00, k:4.3, creep:2.50, color:"#535759", use:"Heavy returnable totes, dunnage"},
+  {id:"epp37", fam:"Expanded polypropylene (EPP)", name:"EPP 3.7 pcf (60 g/L)", pcf:3.7, s12:2.80, k:4.4, creep:3.40, color:"#484b4e", use:"Heavy returnable packaging, automotive dunnage"},
+  {id:"cop16", fam:"Copolymer bead", name:"PE/PS copolymer 1.6 pcf", pcf:1.6, s12:1.00, k:4.0, creep:1.30, color:"#eceee9", use:"Molded inserts with good multi-drop recovery"},
+  {id:"custom", fam:"Custom", name:"Custom (vendor curve)", pcf:2.2, s12:0.70, k:4.0, creep:0.85, color:"#cfd9de", use:"Your supplier's cushion curve"}
+];
+const foamById = id => FOAMS.find(f => f.id === id);
+function coef(f){ const b = 1/(12*f.s12); return {a: f.k/(E*b), b}; }
+
+/* ---------- ISTA drop-height profiles (inches, lb) ---------- */
+const DEFAULT_PROFILES = {
+  "3A": {label:"ISTA 3A", limit:150, bag:24, verified:true,
+    bands:[{max:70, base:18, bottom:36}, {max:150, base:12, bottom:24}]},
+  "3B": {label:"ISTA 3B", limit:200, bag:0, verified:false,
+    bands:[{max:100, base:18, bottom:18}, {max:150, base:12, bottom:12}, {max:200, base:9, bottom:9}]}
+};
+let PROFILES = JSON.parse(JSON.stringify(DEFAULT_PROFILES));
+
+/* ---------- Units ---------- */
+const IN2MM = 25.4, LB2KG = 0.45359237, PSI2KPA = 6.894757, PCF2KGM3 = 16.01846;
+let metric = false;
+const L_out = v => metric ? v*IN2MM : v;
+const L_in  = v => metric ? v/IN2MM : v;
+const M_out = v => metric ? v*LB2KG : v;
+const M_in  = v => metric ? v/LB2KG : v;
+const P_out = v => metric ? v*PSI2KPA : v;
+const P_in  = v => metric ? v/PSI2KPA : v;
+const D_out = v => metric ? v*PCF2KGM3 : v;
+const D_in  = v => metric ? v/PCF2KGM3 : v;
+const uL = () => metric ? "mm" : "in";
+const uM = () => metric ? "kg" : "lb";
+const uP = () => metric ? "kPa" : "psi";
+const uA = () => metric ? "cm²" : "in²";
+const A_out = v => metric ? v*6.4516 : v;
+function fmt(v, d){ if (!isFinite(v)) return "—"; return v.toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d}); }
+function fracIn(v){
+  const neg = v < 0; let n = Math.round(Math.abs(v)*16); const w = Math.floor(n/16); let r = n % 16, d = 16;
+  if (!r) return (neg?"−":"") + w;
+  while (r % 2 === 0){ r /= 2; d /= 2; }
+  return (neg?"−":"") + (w ? w + "-" : "") + r + "/" + d;
+}
+const fL = (v,d) => (!metric && typeof S !== "undefined" && S.frac && isFinite(v)) ? fracIn(v) : fmt(L_out(v), d ?? (metric?0:2));
+const fM = (v,d) => fmt(M_out(v), d ?? (metric?2:1));
+const fP = (v,d) => fmt(P_out(v), d ?? (metric?1:2));
+
+const STOCK = {
+  imp: [{v:"0.25",label:"¼ in steps",step:0.25},{v:"0.5",label:"½ in steps",step:0.5},{v:"0",label:"No rounding",step:0}],
+  met: [{v:"5mm",label:"5 mm steps",step:5/IN2MM},{v:"10mm",label:"10 mm steps",step:10/IN2MM},{v:"0",label:"No rounding",step:0}]
+};
+
+/* ---------- State ---------- */
+const FACES = [
+  {id:3, name:"Bottom", axis:2, sign:-1},
+  {id:1, name:"Top", axis:2, sign:1},
+  {id:2, name:"Right side", axis:1, sign:1},
+  {id:4, name:"Left side", axis:1, sign:-1},
+  {id:5, name:"Near end", axis:0, sign:-1},
+  {id:6, name:"Far end", axis:0, sign:1}
+];
+const S = {
+  name:"Benchtop spectrometer (example)", L:14, W:10, H:7, M:18,
+  bear:"box", std:"3A", type:"auto", fragG:50, margin:15,
+  foam:"pe22", stock:"0.25", board:"sw", remAll:0, rem:{1:0,2:0,3:0,4:0,5:0,6:0},
+  custom:{h:24, t:2, s:0.7, g:48, pcf:2.2, creep:0.85}, curveFace:3, exploded:false, translucent:false, tab:"overview", autoOpt:true, libSort:{k:"vol", dir:1}, recOpen:false, wc:[1,1,1,1,1,1,1,1], eqFace:3, eqKey:null, theme:"auto", cb:false, frac:false, fit:0, dimDiv:139
+};
+let model = null; // {pos: Float32Array (inches, centered), dims:[L,W,H], vol, area, cg:[x,y,z], sil:[ax,ay,az], name}
+let modelUnits = "mm";
+let rawModel = null; // {pos in file units, name, isStep}
+
+/* persistence (per-viewer convenience) */
+function save(){ try{ localStorage.setItem("fcs-state", JSON.stringify({S, metric, PROFILES})); }catch(e){} }
+function load(){ try{ const j = JSON.parse(localStorage.getItem("fcs-state")||"null"); if(j){ Object.assign(S, j.S||{}); metric=!!j.metric; if(j.PROFILES) PROFILES=j.PROFILES; } }catch(e){} }
+
+/* ---------- Physics ---------- */
+function activeFoam(id){
+  const f = foamById(id || S.foam);
+  if (f.id !== "custom") return f;
+  const c = S.custom;
+  // fit: optimum stress s* = t/(b h) -> b ; Gmin = a e b h / t -> k = Gmin t/h
+  const b = c.t/(c.s*c.h), k = c.g*c.t/c.h;
+  return Object.assign({}, f, {s12: 1/(12*b), k, pcf:c.pcf, creep:c.creep});
+}
+function Gof(f, s, h, t){ const {a,b} = coef(f); return a*Math.exp(b*s*h/t)/s; }
+function tReq(f, s, h, Gd){ const {a,b} = coef(f); const x = Gd*s/a; return x <= 1.0001 ? Infinity : b*s*h/Math.log(x); }
+function sOpt(f, Gd){ const {a} = coef(f); return Math.min(E*a/Gd, f.creep); }
+function stockStep(){ const all = [...STOCK.imp, ...STOCK.met]; const o = all.find(x => x.v === S.stock); return o ? o.step : 0; }
+function roundUp(t){ const st = stockStep(); if (!isFinite(t)) return t; if (!st) return t; return Math.max(st, Math.ceil(t/st - 1e-6)*st); }
+
+function bearingAreas(){
+  const L=S.L, W=S.W, H=S.H;
+  const box = [W*H, L*H, L*W];  // perpendicular to x, y, z
+  if (S.bear === "sil" && model && model.sil) return model.sil.slice();
+  return box;
+}
+function classify(d, wt){
+  const s = [...d].sort((x,y)=>x-y), vol = d[0]*d[1]*d[2];
+  const elong = s[2] >= 36 && s[1] <= 0.2*s[2];
+  const flat = s[0] <= 8 && s[1] >= 4*s[0] && vol >= 836;
+  const small = wt <= 10 && s[2] <= 14 && vol <= 427;
+  if (elong) return "elongated";
+  if (flat) return "flat";
+  if (small) return "small";
+  return "standard";
+}
+function heightsFor(wt, type){
+  const P = PROFILES[S.std];
+  const band = P.bands.find(b => wt <= b.max) || null;
+  if (!band) return {over:true, base:NaN, bottom:NaN, band:null, P};
+  let base = band.base, bottom = band.bottom;
+  if (type === "small" && P.bag) { base = Math.max(base, P.bag); bottom = Math.max(bottom, P.bag); }
+  return {over:false, base, bottom, band, P};
+}
+
+function boardWeight(){ return S.board === "dw" ? 0.18 : S.board === "sw" ? 0.11 : 0; }
+function boardThk(){ return S.board === "dw" ? 0.27 : S.board === "sw" ? 0.16 : 0; }
+
+/* Size every face for one foam. remMode: "user" uses S.rem; "opt" optimizes. */
+/* ---------- Weight distribution ----------
+   Eight corner weights define a trilinear density field over the product envelope.
+   Corner index bits: 1 = far end (+L), 2 = right side (+W), 4 = top (+H).            */
+const CORNER_NAMES = i => `${i&4?"Top":"Bottom"} · ${i&2?"right":"left"} · ${i&1?"far":"near"}`;
+function densAt(sx, sy, sz, w){   // s in 0..1 along L, W, H
+  let d = 0;
+  for (let i=0;i<8;i++) d += w[i] * ((i&1)?sx:1-sx) * ((i&2)?sy:1-sy) * ((i&4)?sz:1-sz);
+  return d;
+}
+function cornerWeights(){ const w = (S.wc && S.wc.length===8) ? S.wc : [1,1,1,1,1,1,1,1]; return w.some(v=>v>0) ? w : [1,1,1,1,1,1,1,1]; }
+let cgCache = {key:"", cg:[0,0,0]};
+function productCG(){
+  const w = cornerWeights(), P = [S.L, S.W, S.H];
+  const key = w.join(",") + "|" + P.map(v=>v.toFixed(4)).join(",") + "|" + (model ? model.pos.length + ":" + model.rev : "box");
+  if (cgCache.key === key) return cgCache.cg;
+  let M = 0, mx = 0, my = 0, mz = 0;
+  if (model && model.pos){
+    // signed tetrahedra from the envelope center: mass = volume x density at the tet centroid
+    const p = model.pos, d = model.dims;
+    for (let i=0;i<p.length;i+=9){
+      const ax=p[i],ay=p[i+1],az=p[i+2], bx=p[i+3],by=p[i+4],bz=p[i+5], cx=p[i+6],cy=p[i+7],cz=p[i+8];
+      const v = (ax*(by*cz-bz*cy) - ay*(bx*cz-bz*cx) + az*(bx*cy-by*cx))/6;
+      const gx=(ax+bx+cx)/4, gy=(ay+by+cy)/4, gz=(az+bz+cz)/4;
+      const rho = densAt(gx/d[0]+0.5, gy/d[1]+0.5, gz/d[2]+0.5, w);
+      M += v*rho; mx += v*rho*gx; my += v*rho*gy; mz += v*rho*gz;
+    }
+  } else {
+    const N = 10;
+    for (let i=0;i<N;i++) for (let j=0;j<N;j++) for (let k=0;k<N;k++){
+      const sx=(i+.5)/N, sy=(j+.5)/N, sz=(k+.5)/N, rho = densAt(sx,sy,sz,w);
+      M += rho; mx += rho*(sx-.5)*P[0]; my += rho*(sy-.5)*P[1]; mz += rho*(sz-.5)*P[2];
+    }
+  }
+  const cg = Math.abs(M) > 1e-12 ? [mx/M, my/M, mz/M] : [0,0,0];
+  cgCache = {key, cg};
+  return cg;
+}
+/* Load concentration on a face from an off-center CG (rigid body, linear pressure).
+   Full pad: peak = 1 + 6(|eu|/a + |ev|/b).  Four corner pads at (±u0, ±v0): peak = 1 + |eu|/u0 + |ev|/v0. */
+function skew(r, a, b, eu, ev){
+  let q;
+  if (r < 0.02) q = 6*(eu/a + ev/b);
+  else { const f = Math.sqrt(1-r), u0 = a/2*(1-f/2), v0 = b/2*(1-f/2); q = eu/u0 + ev/v0; }
+  return [1+q, Math.max(0.05, 1-q)];
+}
+
+function solve(foamId, remMode){
+  const f = activeFoam(foamId);
+  const Gd = S.fragG * (1 - S.margin/100);
+  const areas = bearingAreas();
+  const W = S.M;
+  const cg = productCG();
+  let pkgWt = W*1.15, res = null;
+  for (let iter=0; iter<6; iter++){
+    const dims0 = [S.L, S.W, S.H];
+    const typeGuess = S.type === "auto" ? classify(res ? res.outer : dims0.map(x=>x+4), pkgWt) : S.type;
+    const H = heightsFor(pkgWt, typeGuess);
+    const P = [S.L, S.W, S.H];
+    const faces = FACES.map(fc => {
+      const A = areas[fc.axis];
+      const h = H.over ? (PROFILES[S.std].bands.at(-1).base) : (fc.id === 3 ? H.bottom : H.base);
+      const [u, v] = [0,1,2].filter(i=>i!==fc.axis), a = P[u], b = P[v], eu = Math.abs(cg[u]), ev = Math.abs(cg[v]);
+      let r;
+      if (remMode === "opt"){
+        // search whole-percent cut-outs for the thinnest pad whose most heavily loaded region stays under the creep limit
+        let best = null, bestAny = null;
+        for (let k=0; k<=90; k++){
+          const rr = k/100, sm = W/(A*(1-rr)) * skew(rr, a, b, eu, ev)[0], tt = tReq(f, sm, h, Gd);
+          if (!bestAny || tt < bestAny.t - 1e-9) bestAny = {r:rr, t:tt};
+          if (sm <= f.creep && (!best || tt < best.t - 1e-9)) best = {r:rr, t:tt};
+        }
+        r = (best && isFinite(best.t) ? best : bestAny).r;
+      } else r = (S.rem[fc.id] ?? 0)/100;
+      const Ac = A*(1-r), s = W/Ac;
+      const [kMax, kMin] = skew(r, a, b, eu, ev), sMax = s*kMax, sMin = s*kMin;
+      const t = tReq(f, sMax, h, Gd);
+      const ts = roundUp(t);
+      const G = isFinite(ts) ? Gof(f, sMax, h, ts) : NaN;
+      const Glight = isFinite(ts) ? Gof(f, sMin, h, ts) : NaN;
+      const strain = isFinite(ts) ? h/(0.6*G*ts) : NaN;
+      const flags = [];
+      if (!isFinite(t)) flags.push({c:"bad", t:"Too stiff"});
+      if (sMax > f.creep) flags.push({c:"warn", t:"Creep"});
+      if (isFinite(ts) && strain > 0.7) flags.push({c:"warn", t:"Bottoming"});
+      if (sMax < f.s12/4 || sMax > f.s12*4) flags.push({c:"warn", t:"Off curve"});
+      if (r > 0.02 && isFinite(ts) && Ac/4 < Math.pow(1.33*ts,2)) flags.push({c:"warn", t:"Buckling"});
+      if (kMax > 1.05 && isFinite(Glight) && Glight > Gd*1.25) flags.push({c:"warn", t:"Light side"});
+      if (!flags.length) flags.push({c:"ok", t:"OK"});
+      return {...fc, A, r, Ac, s, sMax, sMin, kMax, h, t, ts, G, Glight, strain, flags};
+    });
+    const tf = id => { const v = faces.find(x=>x.id===id).ts; return isFinite(v) ? v : 0; };
+    const fit = 2*(S.fit||0);
+    const inner = [S.L + tf(5) + tf(6) + fit, S.W + tf(2) + tf(4) + fit, S.H + tf(1) + tf(3) + fit];
+    const bt = boardThk();
+    const outer = inner.map(x => x + 2*bt);
+    const foamVol = faces.reduce((acc,x)=> acc + (isFinite(x.ts) ? x.Ac*x.ts : 0), 0);
+    const foamWt = foamVol/1728 * f.pcf;
+    const cartonWt = boardWeight() * 1.25 * 2*(outer[0]*outer[1]+outer[0]*outer[2]+outer[1]*outer[2])/144;
+    const newWt = W + foamWt + cartonWt;
+    const type = S.type === "auto" ? classify(outer, newWt) : S.type;
+    res = {f, Gd, faces, inner, outer, foamVol, foamWt, cartonWt, pkgWt:newWt, type, H: heightsFor(newWt, type)};
+    const feasible = faces.every(x=>isFinite(x.ts));
+    if (!feasible) { res.pkgWt = newWt; break; }
+    if (Math.abs(newWt - pkgWt) < 0.01) break;
+    pkgWt = newWt;
+  }
+  res.worst = Math.max(...res.faces.map(x=>x.ts));
+  res.cg = cg;
+  res.feasible = res.faces.every(x=>isFinite(x.ts));
+  return res;
+}
+
+/* ---------- UI wiring ---------- */
+function fillFoamSelect(){
+  const sel = $("foamSel"); sel.innerHTML = "";
+  const fams = [...new Set(FOAMS.map(f=>f.fam))];
+  fams.forEach(fam => {
+    const g = document.createElement("optgroup"); g.label = fam;
+    FOAMS.filter(f=>f.fam===fam).forEach(f => { const o = document.createElement("option"); o.value=f.id; o.textContent=f.name; g.appendChild(o); });
+    sel.appendChild(g);
+  });
+  sel.value = S.foam;
+}
+function fillStock(){
+  const sel = $("stock"), list = metric ? STOCK.met : STOCK.imp;
+  sel.innerHTML = list.map(o=>`<option value="${o.v}">${o.label}</option>`).join("");
+  if (!list.some(o=>o.v===S.stock)) S.stock = list[0].v;
+  sel.value = S.stock;
+}
+function writeInputs(){
+  $("pName").value = S.name;
+  const d = metric?1:3;
+  $("pL").value = +L_out(S.L).toFixed(d); $("pW").value = +L_out(S.W).toFixed(d); $("pH").value = +L_out(S.H).toFixed(d);
+  $("pM").value = +M_out(S.M).toFixed(metric?3:2);
+  ["pL","pW","pH"].forEach(id => $(id).disabled = !!model);
+  $("pBear").value = S.bear; $("pBear").querySelector('option[value="sil"]').disabled = !model;
+  $("tStd").value = S.std; $("tType").value = S.type;
+  $("fragG").value = S.fragG; $("margin").value = S.margin;
+  const pre = $("fragPreset"); pre.value = [...pre.options].some(o=>o.value==String(S.fragG)) ? String(S.fragG) : "custom";
+  $("foamSel").value = S.foam; $("board").value = S.board;
+  syncRemSlider();
+  $("translucent").checked = !!S.translucent;
+  $("dimDiv").value = metric ? Math.round(S.dimDiv*16.387064/0.45359237) : S.dimDiv;
+  $("dimUnit").textContent = metric ? "(cm³/kg)" : "(in³/lb)";
+  $("fitAllow").value = +L_out(S.fit||0).toFixed(metric?1:4);
+  $("cbMode").checked = !!S.cb; $("fracMode").checked = !!S.frac; $("fracMode").disabled = metric;
+  document.querySelectorAll("#themeSeg [data-theme-set]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.themeSet === (S.theme||"auto"))));
+  const c = S.custom;
+  $("cH").value = +L_out(c.h).toFixed(metric?0:2); $("cT").value = +L_out(c.t).toFixed(metric?0:2);
+  $("cS").value = +P_out(c.s).toFixed(2); $("cG").value = c.g; $("cD").value = +D_out(c.pcf).toFixed(1); $("cC").value = +P_out(c.creep).toFixed(2);
+  document.querySelectorAll(".uL").forEach(e=>e.textContent=`(${uL()})`);
+  document.querySelectorAll(".uM").forEach(e=>e.textContent=`(${uM()})`);
+  document.querySelectorAll(".uP").forEach(e=>e.textContent=`(${uP()})`);
+  document.querySelectorAll(".uD").forEach(e=>e.textContent=metric?"(kg/m³)":"(pcf)");
+  $("uImp").setAttribute("aria-pressed", String(!metric)); $("uMet").setAttribute("aria-pressed", String(metric));
+}
+function syncRemSlider(){
+  const v = FACES.map(f => S.rem[f.id] ?? 0), same = v.every(x => x === v[0]);
+  const avg = Math.round(v.reduce((a,b)=>a+b,0)/v.length);
+  $("remAll").value = same ? v[0] : avg;
+  $("remOut").textContent = same ? v[0] + "%" : `per face · avg ${avg}%`;
+  $("remOut").classList.toggle("vary", !same);
+}
+function num(id, conv){ const v = parseFloat($(id).value); return isFinite(v) ? (conv ? conv(v) : v) : null; }
+
+function bind(){
+  $("pName").addEventListener("input", e => { S.name = e.target.value; save(); });
+  [["pL","L"],["pW","W"],["pH","H"]].forEach(([id,k]) => $(id).addEventListener("input", () => { const v = num(id, L_in); if (v>0){ S[k]=v; update(); } }));
+  $("pM").addEventListener("input", () => { const v = num("pM", M_in); if (v>0){ S.M=v; update(); } });
+  $("pBear").addEventListener("change", e => { S.bear = e.target.value; update(); });
+  $("tStd").addEventListener("change", e => { S.std = e.target.value; update(); });
+  $("tType").addEventListener("change", e => { S.type = e.target.value; update(); });
+  $("fragPreset").addEventListener("change", e => { if (e.target.value !== "custom"){ S.fragG = +e.target.value; $("fragG").value = S.fragG; } update(); });
+  $("fragG").addEventListener("input", () => { const v = num("fragG"); if (v>=5){ S.fragG=v; const pre=$("fragPreset"); pre.value=[...pre.options].some(o=>o.value==String(v))?String(v):"custom"; update(); } });
+  $("margin").addEventListener("input", () => { const v = num("margin"); if (v!==null && v>=0 && v<90){ S.margin=v; update(); } });
+  $("foamSel").addEventListener("change", e => { S.foam = e.target.value; update(); });
+  $("stock").addEventListener("change", e => { S.stock = e.target.value; update(); });
+  $("board").addEventListener("change", e => { S.board = e.target.value; update(); });
+  $("remAll").addEventListener("input", e => { S.autoOpt = false; S.remAll = +e.target.value; FACES.forEach(f=>S.rem[f.id]=S.remAll); update(); });
+  $("autoOpt").addEventListener("change", e => { S.autoOpt = e.target.checked; if (S.autoOpt) toast("Cut-outs will stay optimized as inputs change"); update(); });
+  $("optBtn").addEventListener("click", () => { S.autoOpt = true; toast("Cut-outs optimized and kept in step with your inputs"); update(); });
+  $("dimDiv").addEventListener("input", () => { const v = num("dimDiv"); if (v >= 50) { S.dimDiv = metric ? v*0.45359237/16.387064 : v; update(); } });
+  $("fitAllow").addEventListener("input", () => { const v = num("fitAllow", L_in); if (v !== null && v >= 0) { S.fit = v; update(); } });
+  $("vReset").addEventListener("click", () => viewer.resetView());
+  $("eqFace").addEventListener("change", e => { S.eqFace = +e.target.value; renderWorked(lastRes); save(); });
+  document.querySelectorAll("#themeSeg [data-theme-set]").forEach(b => b.addEventListener("click", () => { S.theme = b.dataset.themeSet; applyDisplay(); writeInputs(); save(); }));
+  $("cbMode").addEventListener("change", e => { S.cb = e.target.checked; applyDisplay(); update(); });
+  $("fracMode").addEventListener("change", e => { S.frac = e.target.checked; update(); });
+  $("keysBtn").addEventListener("click", () => { closeMenus(); openModal("keysModal"); });
+  $("copySpec").addEventListener("click", () => { closeMenus(); copyText(specText(), "Spec summary copied"); });
+  $("copyCsv").addEventListener("click", () => { closeMenus(); copyText(facesCSV(), "Pads table copied as CSV"); });
+  $("copyLib").addEventListener("click", () => { closeMenus(); copyText(libCSV(), "Foam comparison copied as CSV"); });
+  $("dSave").addEventListener("click", saveDesign);
+  $("dName").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); saveDesign(); } });
+  document.querySelectorAll(".menu").forEach(m => m.addEventListener("toggle", () => {
+    if (!m.open) return;
+    document.querySelectorAll(".menu").forEach(o => { if (o !== m) o.open = false; });
+    if (m.id === "designsMenu") renderDesigns();
+    // keep the dropdown inside the viewport on narrow screens
+    const pop = m.querySelector(".pop"); pop.style.right = "0px";
+    const r = pop.getBoundingClientRect();
+    if (r.left < 8) pop.style.right = (r.left - 8) + "px";
+    else if (r.right > innerWidth - 8) pop.style.right = (r.right - innerWidth + 8) + "px";
+  }));
+  document.addEventListener("click", e => { if (!e.target.closest(".menu")) closeMenus(); });
+  document.querySelectorAll(".modal").forEach(md => md.addEventListener("click", e => { if (e.target === md || e.target.closest("[data-close]")) md.hidden = true; }));
+  document.addEventListener("keydown", shortcut);
+  $("recBtn").addEventListener("click", () => { S.recOpen = true; renderRec(); save(); $("recCard").scrollIntoView({block:"nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"}); });
+  $("remReset").addEventListener("click", () => { S.autoOpt = false; S.remAll = 0; FACES.forEach(f=>S.rem[f.id]=0); update(); });
+  [["cH","h",L_in],["cT","t",L_in],["cS","s",P_in],["cG","g",null],["cD","pcf",D_in],["cC","creep",P_in]].forEach(([id,k,cv]) =>
+    $(id).addEventListener("input", () => { const v = num(id, cv); if (v>0){ S.custom[k]=v; update(); } }));
+  $("uImp").addEventListener("click", () => setUnits(false));
+  $("uMet").addEventListener("click", () => setUnits(true));
+  $("vAsm").addEventListener("click", () => { S.exploded=false; $("vAsm").setAttribute("aria-pressed","true"); $("vExp").setAttribute("aria-pressed","false"); viewer.build(); });
+  $("vExp").addEventListener("click", () => { S.exploded=true; $("vExp").setAttribute("aria-pressed","true"); $("vAsm").setAttribute("aria-pressed","false"); viewer.build(); });
+  document.querySelectorAll("#wPresets [data-preset]").forEach(b => b.addEventListener("click", () => {
+    const P = {uniform:[1,1,1,1,1,1,1,1], bottom:[4,4,4,4,1,1,1,1], top:[1,1,1,1,4,4,4,4], far:[1,4,1,4,1,4,1,4], near:[4,1,4,1,4,1,4,1]}[b.dataset.preset];
+    S.wc = P.slice(); update();
+  }));
+  $("wReset").addEventListener("click", () => weightView.reset());
+  document.querySelectorAll(".tabs [role=tab]").forEach(t => {
+    t.addEventListener("click", () => setTab(t.dataset.tab));
+    t.addEventListener("keydown", e => {
+      const tabs=[...document.querySelectorAll(".tabs [role=tab]")], i=tabs.indexOf(t);
+      if (e.key==="ArrowRight"||e.key==="ArrowLeft"){ e.preventDefault(); const n=tabs[(i+(e.key==="ArrowRight"?1:-1)+tabs.length)%tabs.length]; setTab(n.dataset.tab); n.focus(); }
+    });
+  });
+  $("translucent").addEventListener("change", e => { S.translucent = e.target.checked; viewer.build(); save(); });
+  $("tourBtn").addEventListener("click", () => tour.start());
+  $("curveFace").addEventListener("change", e => { S.curveFace = +e.target.value; renderChart(lastRes); save(); });
+  $("profReset").addEventListener("click", () => { PROFILES = JSON.parse(JSON.stringify(DEFAULT_PROFILES)); update(); });
+
+  // model import
+  const dz = $("dropZone"), fi = $("fileIn");
+  dz.addEventListener("click", () => fi.click());
+  dz.addEventListener("keydown", e => { if (e.key==="Enter"||e.key===" "){ e.preventDefault(); fi.click(); } });
+  dz.addEventListener("dragover", e => { e.preventDefault(); dz.classList.add("over"); });
+  dz.addEventListener("dragleave", () => dz.classList.remove("over"));
+  dz.addEventListener("drop", e => { e.preventDefault(); dz.classList.remove("over"); if (e.dataTransfer.files[0]) importFile(e.dataTransfer.files[0]); });
+  fi.addEventListener("change", () => { if (fi.files[0]) importFile(fi.files[0]); fi.value=""; });
+  $("mUnits").addEventListener("change", e => { modelUnits = e.target.value; if (rawModel && !rawModel.isStep) applyModel(); });
+  $("rotX").addEventListener("click", () => rotateModel(0));
+  $("rotY").addEventListener("click", () => rotateModel(1));
+  $("rotZ").addEventListener("click", () => rotateModel(2));
+  $("useRho").addEventListener("click", () => {
+    const rho = num("mRho"); if (!model || !(rho>0)) return;
+    const cm3 = model.vol * 16.387064; S.M = cm3*rho/453.59237; writeInputs(); update(); toast("Mass set from volume × density");
+  });
+  $("clearModel").addEventListener("click", () => { model=null; rawModel=null; S.bear="box"; $("modelBox").hidden=true; writeInputs(); update(); });
+}
+
+/* ---------- Rendering ---------- */
+let lastRes = null;
+function chipHTML(fl){ return fl.map(x=>`<span class="chip ${x.c}" data-tip="chip:${x.t}">${x.t}</span>`).join(" "); }
+const TYPE_LABEL = {standard:"Standard", small:"Small", flat:"Flat", elongated:"Elongated"};
+
+function applyAutoOpt(){
+  if (!S.autoOpt) return;
+  const r = solve(S.foam, "opt");
+  r.faces.forEach(x => S.rem[x.id] = Math.floor(x.r*100 + 1e-9));
+}
+function update(){
+  applyAutoOpt();
+  const res = solve(S.foam, "user");
+  $("autoOpt").checked = !!S.autoOpt;
+  $("optBtn").hidden = !!S.autoOpt;
+  lastRes = res;
+  renderReadout(res); renderStatus(res); renderPadStrip(res); renderAlt(res); renderRec(); renderWeightPanel(res); weightView.refresh(); renderWorked(res); renderFaces(res); renderLib(); renderProfile(); renderFoamNote(res);
+  renderCurveSelect(res); renderChart(res); viewer.build(); syncRemSlider();
+  $("customBox").hidden = S.foam !== "custom";
+  const P = PROFILES[S.std], H = res.H;
+  $("testHint").textContent = H.over
+    ? `Packaged weight ${fM(res.pkgWt)} ${uM()} exceeds the ${P.label} limit of ${fM(P.limit,0)} ${uM()}.`
+    : `${P.label}, ${TYPE_LABEL[res.type].toLowerCase()} package${S.type==="auto"?" (auto)":""}: ${fL(H.base,metric?0:0)} ${uL()} drops, bottom face to ${fL(H.bottom,0)} ${uL()}. Design limit ${fmt(res.Gd,0)} G.`;
+  save();
+}
+
+function dimWt(r){ const o = S.board === "none" ? r.inner : r.outer; return o[0]*o[1]*o[2] / (S.dimDiv || 139); }
+function billable(r){ const w = M_out(Math.max(r.pkgWt, dimWt(r))); return Math.ceil(w - 1e-9); }
+function renderReadout(r){
+  const bot = r.faces.find(x=>x.id===3);
+  const sideMax = Math.max(...r.faces.filter(x=>x.id!==3).map(x=>x.ts));
+  const outer = r.inner;
+  const dimsTxt = outer.map(v=>fL(v, metric?0:1)).join("\u2009×\u2009");
+  const bandTxt = r.H.over ? "Over limit" : `${fL(r.H.base,0)} / ${fL(r.H.bottom,0)} ${uL()}`;
+  $("readout").innerHTML = `
+    <div data-tip="readBottom"><span class="lbl">Bottom pad</span><span class="big">${fL(bot.ts, metric?0:2)}<small>${uL()}</small></span><span class="sm">${isFinite(bot.ts)?`${fmt(bot.G,0)} G at ${fL(bot.h,0)} ${uL()}`:"no solution at this area"}</span></div>
+    <div data-tip="readOther"><span class="lbl">Other faces</span><span class="big">${fL(sideMax, metric?0:2)}<small>${uL()}</small></span><span class="sm">thickest of top, sides, ends</span></div>
+    <div data-tip="readCarton"><span class="lbl">Carton ID</span><span class="big" style="font-size:${S.frac&&!metric?"clamp(16px,1.45vw,21px)":"clamp(18px,1.75vw,25px)"};overflow-wrap:anywhere">${r.feasible?dimsTxt:"—"}</span><span class="sm">${r.feasible?(S.board==="none"?`${uL()} · product plus pads`:`${uL()} · est. OD ${r.outer.map(v=>fL(v,metric?0:1)).join(" × ")}`):"resolve red faces first"}</span></div>
+    <div data-tip="readWeight"><span class="lbl">Packaged weight</span><span class="big">${fM(r.pkgWt)}<small>${uM()}</small></span><span class="sm">${TYPE_LABEL[r.type]} · drops ${bandTxt}${r.feasible ? `<br>DIM ${fM(dimWt(r),1)} · bill ${billable(r)} ${uM()}` : ""}</span></div>`;
+}
+
+let statusOpen = false;
+function renderStatus(r){
+  const out = [];
+  const stiff = r.faces.filter(x=>!isFinite(x.ts));
+  if (r.H.over) out.push({c:"bad", m:`Packaged weight is above the ${PROFILES[S.std].label} limit. Consider ISTA 3B, 3E or a palletized procedure.`});
+  if (stiff.length){
+    const so = sOpt(r.f, r.Gd);
+    out.push(S.autoOpt
+      ? {c:"bad", act:"compare", m:`<b>${r.f.name} is too stiff for this product</b> on the ${stiff.map(x=>x.name.toLowerCase()).join(", ")}, even with 90% of the contact removed. Choose a softer foam.`}
+      : {c:"bad", act:"opt", m:`<b>${r.f.name} is too stiff for this product</b> on the ${stiff.map(x=>x.name.toLowerCase()).join(", ")}. Less contact area fixes it (target about ${fP(so)} ${uP()}).`});
+  }
+  const creep = r.faces.filter(x=>x.flags.some(f=>f.t==="Creep"));
+  if (creep.length) out.push({c:"warn", m:`<b>Creep:</b> static load on ${creep.length===6?"every face":creep.map(x=>x.name.toLowerCase()).join(", ")} is above this foam's long-term limit of ${fP(r.f.creep)} ${uP()}. Pads will take a set in storage; add area back or use a denser foam.`});
+  if (!S.autoOpt){
+    const o = solve(S.foam, "opt");
+    if (o.feasible && r.feasible && r.worst > o.worst*1.08)
+      out.push({c:"warn", act:"opt", m:`<b>Cut-outs don't match this load.</b> The static load is off this foam's sweet spot, which makes pads thicker. Re-optimizing would take the thickest pad from ${fL(r.worst)} to ${fL(o.worst)} ${uL()}.`});
+  } else {
+    const capped = r.faces.filter(x => x.r >= 0.895);
+    if (capped.length) {
+      const f = r.f, bot = r.faces.find(x=>x.id===3), tMin = coef(f).b*bot.h*sOpt(f, r.Gd);
+      if (isFinite(bot.ts) && bot.t > tMin*1.05 || capped.some(x=>!isFinite(x.ts)))
+        out.push({c:"warn", act:"compare", m:`<b>Light for this foam.</b> Even with 90% of the contact removed, the load on the ${capped.map(x=>x.name.toLowerCase()).join(", ")} is below ${f.name}'s sweet spot, so pads get thicker as weight drops. A softer foam will do better.`});
+    }
+  }
+  const kTop = r.faces.reduce((m,x)=> x.kMax > m.kMax ? x : m, r.faces[0]);
+  if (kTop.kMax > 1.1){
+    const c = r.cg, P = [S.L,S.W,S.H], dirs = [];
+    const rel = [0,1,2].map(k => Math.abs(c[k])/P[k]), big = Math.max(...rel);
+    if (rel[2] >= 0.35*big) dirs.push(c[2] < 0 ? "bottom" : "top");
+    if (rel[1] >= 0.35*big) dirs.push(c[1] < 0 ? "left" : "right");
+    if (rel[0] >= 0.35*big) dirs.push(c[0] < 0 ? "near end" : "far end");
+    out.push({c:"info", act:"weight", m:`<b>Weight is biased toward the ${dirs.join(", ")}.</b> The ${kTop.name.toLowerCase()} pad carries up to ×${fmt(kTop.kMax,2)} the average load on its heavy side; pads are sized for that.`});
+  }
+  const ld = lightDuty(r);
+  if (ld) out.push({c:"info", act:"alt", m:`<b>${ld.title}.</b> ${ld.short}`});
+  if (r.f.single) out.push({c:"warn", m:`<b>Single-use foam:</b> ${r.f.name} loses much of its cushioning after the first impact, so multi-drop data is used and pads come out thicker.`});
+  if (!PROFILES[S.std].verified) out.push({c:"warn", m:`<b>Verify:</b> ISTA 3B drop heights are placeholders. Check them in the Reference tab.`});
+  const other = r.faces.filter(x=>x.flags.some(f=>["Bottoming","Buckling","Off curve"].includes(f.t)));
+  if (other.length) out.push({c:"warn", act:"faces", m:`${other.length} pad${other.length>1?"s":""} flagged for bottoming, buckling or off-curve loading.`});
+  if (r.feasible && !r.H.over) out.unshift({c:"ok", m:`<b>Every face stays under ${fmt(r.Gd,0)} G</b> with ${r.f.name}.`, okline:true});
+  // order: bad first, then the ok summary, then warnings
+  const rank = o => o.act==='weight' ? 1.2 : ({bad:0, info:0.6, ok:1, warn:2})[o.c] - (o.c==='warn' && (o.act==='opt'||o.act==='compare') ? 1.5 : 0);
+  out.sort((x,y)=> rank(x) - rank(y));
+  const lead = out[0], rest = out.slice(1);
+  const btn = o => o.act==="opt" ? `<button class="btn primary" data-act="opt">Optimize cut-outs</button>` : o.act==="faces" ? `<button class="btn" data-act="faces">See pads</button>` : o.act==="compare" ? `<button class="btn" data-act="compare">Compare foams</button>` : o.act==="alt" ? `<button class="btn" data-act="alt">See options</button>` : o.act==="weight" ? `<button class="btn" data-act="weight">Weight balance</button>` : "";
+  const line = o => `<div class="line ${o.c}"><span class="dot"></span><span class="msg">${o.m}</span>${btn(o)}</div>`;
+  const nWarn = rest.length;
+  $("status").innerHTML = (lead ? line(lead).replace('</div>', nWarn ? `<button class="more" data-act="more">${statusOpen?"Hide":nWarn+" more"} note${nWarn>1?"s":""}</button></div>` : '</div>') : "")
+    + (statusOpen && nWarn ? `<div class="extra">${rest.map(line).join("")}</div>` : "");
+  $("status").querySelectorAll("[data-act]").forEach(b => b.addEventListener("click", () => {
+    const a = b.dataset.act;
+    if (a==="opt") $("optBtn").click();
+    else if (a==="faces") setTab("faces");
+    else if (a==="compare") setTab("compare");
+    else if (a==="weight") setTab("weight");
+    else if (a==="alt"){ setTab("overview"); $("altCard").scrollIntoView({block:"center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"}); }
+    else { statusOpen = !statusOpen; renderStatus(lastRes); }
+  }));
+}
+
+function renderPadStrip(r){
+  const order = [3,1,2,4,5,6];
+  $("padStrip").innerHTML = order.map(id => {
+    const x = r.faces.find(f=>f.id===id);
+    const c = x.flags.some(f=>f.c==="bad") ? "bad" : x.flags.some(f=>f.c==="warn") ? "warn" : "ok";
+    return `<button class="pad ${c}" data-id="${id}" data-tip="pad">
+      <span class="pn">${x.name}</span>
+      <span class="pt">${isFinite(x.ts)?fL(x.ts, metric?0:2):"—"}<small>${uL()}</small></span>
+      <span class="pg">${isFinite(x.G)?fmt(x.G,0)+" G":"no fit"} · ${fL(x.h,0)} ${uL()} drop</span></button>`;
+  }).join("");
+  $("padStrip").querySelectorAll(".pad").forEach(b => b.addEventListener("click", () => { S.curveFace = +b.dataset.id; renderCurveSelect(lastRes); renderChart(lastRes); setTab("curve"); }));
+}
+
+function setTab(name){
+  S.tab = name;
+  document.querySelectorAll(".tabs [role=tab]").forEach(t => { const on = t.dataset.tab===name; t.setAttribute("aria-selected", String(on)); t.tabIndex = on?0:-1; });
+  document.querySelectorAll(".pane").forEach(p => p.hidden = p.id !== "pane-"+name);
+  if (name==="overview") viewer.size();
+  if (name==="weight") weightView.size();
+  if (name==="curve") renderChart(lastRes);
+  save();
+}
+
+function renderFaces(r){
+  const head = `<thead><tr><th>Face</th><th>Drop (${uL()})</th><th>Bearing (${uA()})</th><th>Removed %</th><th>Contact (${uA()})</th><th>Static peak (${uP()})</th><th>Load skew</th><th>Required (${uL()})</th><th>Stock (${uL()})</th><th>Peak G</th><th>Strain</th><th style="text-align:left">Checks</th></tr></thead>`;
+  const c = (key, x, html, extra="") => `<td class="calc${extra}" data-eq="${key}" data-face="${x.id}" tabindex="0" data-tip="calcCell">${html}</td>`;
+  const rows = r.faces.map(x => `<tr>
+    <td class="name">${x.id} · ${x.name}</td>
+    ${c("drop", x, fL(x.h,0))}
+    ${c("bearing", x, fmt(A_out(x.A), metric?0:1))}
+    <td><input class="tin" type="number" min="0" max="90" step="1" id="rem${x.id}" value="${Math.round(x.r*100)}" aria-label="Area removed, face ${x.id}"></td>
+    ${c("contact", x, fmt(A_out(x.Ac), metric?0:1))}
+    ${c("static", x, fP(x.sMax))}
+    ${c("skew", x, x.kMax > 1.005 ? "×"+fmt(x.kMax,2) : "—")}
+    ${c("required", x, isFinite(x.t)?fL(x.t):"∞")}
+    ${c("stock", x, isFinite(x.ts)?fL(x.ts):"—", " strong")}
+    ${c("peakG", x, isFinite(x.G)?fmt(x.G,0):"—")}
+    ${c("strain", x, isFinite(x.strain)?fmt(x.strain*100,0)+"%":"—")}
+    ${c("checks", x, chipHTML(x.flags)).replace('<td class="calc', '<td style="text-align:left" class="calc')}</tr>`).join("");
+  $("faceTbl").innerHTML = head + `<tbody>${rows}</tbody>`;
+  tipHeaders("faceTbl", COLTIPS.face);
+  $("faceTbl").querySelectorAll("td.calc").forEach(td => {
+    const go = () => showMath(+td.dataset.face, td.dataset.eq);
+    td.addEventListener("click", go);
+    td.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
+  });
+  r.faces.forEach(x => $("rem"+x.id).addEventListener("change", e => {
+    const v = Math.min(90, Math.max(0, +e.target.value||0)); S.autoOpt = false; S.rem[x.id] = v; update();
+  }));
+}
+
+/* ---------- Worked calculation (Reference tab) ---------- */
+function showMath(faceId, key){
+  S.eqFace = faceId; S.eqKey = key; save();
+  setTab("ref"); renderWorked(lastRes);
+  const el = $("eq-" + key); if (!el) return;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  el.scrollIntoView({block:"center", behavior: reduce ? "auto" : "smooth"});
+}
+function renderWorked(r){
+  if (!r) return;
+  const sel = $("eqFace");
+  sel.innerHTML = r.faces.map(x => `<option value="${x.id}">${x.id} · ${x.name}</option>`).join("");
+  const id = r.faces.some(x=>x.id===S.eqFace) ? S.eqFace : 3; sel.value = String(id);
+  const x = r.faces.find(f=>f.id===id), f = r.f, {a, b} = coef(f), P = [S.L, S.W, S.H];
+  const AX = ["L","W","H"], [u, v] = [0,1,2].filter(i=>i!==x.axis), cg = r.cg || [0,0,0];
+  const n = (val, d=3) => isFinite(val) ? (+val).toLocaleString(undefined,{minimumFractionDigits:d, maximumFractionDigits:d}) : "∞";
+  const W = S.M, Gd = r.Gd, step = stockStep(), eta = 0.6;
+  const disp = (val, kind) => !metric ? "" : kind==="L" ? ` = ${fL(val)} mm` : kind==="A" ? ` = ${fmt(A_out(val),0)} cm²` : kind==="P" ? ` = ${fP(val)} kPa` : "";
+  const out = s => `<span class="out">${s}</span>`;
+  $("workedLead").innerHTML = `Shown for face ${x.id} (${x.name.toLowerCase()}) with ${f.name}. Click any number in <b>Pads by face</b> to jump to its formula. ${metric ? "The math runs in inches, pounds and psi, the units the foam coefficients are fitted in; metric equivalents follow each result." : "Units: inches, pounds, psi."}`;
+  const bandTxt = r.H.over ? "above the procedure's weight limit; using the lowest band's height" : `band up to ${n(r.H.band.max,0)} lb: drops ${n(r.H.base,0)} in, bottom face ${n(r.H.bottom,0)} in`;
+  const skewFull = x.r < 0.02;
+  const fpad = Math.sqrt(1 - x.r), u0 = P[u]/2*(1 - fpad/2), v0 = P[v]/2*(1 - fpad/2);
+  const eu = Math.abs(cg[u]), ev = Math.abs(cg[v]);
+  const sBar = W / x.Ac;
+  const B = [];
+  B.push({k:"drop", name:"Drop height", note:"From the ISTA profile for the packaged weight", sym:"W<sub>pkg</sub> = W + W<sub>foam</sub> + W<sub>carton</sub>  →  h = profile(W<sub>pkg</sub>, face)",
+    num:`W<sub>pkg</sub> = ${n(W,2)} + ${n(r.foamWt,2)} + ${n(r.cartonWt,2)} = ${n(r.pkgWt,2)} lb<br>${PROFILES[S.std].label}, ${bandTxt}${r.type==="small" && PROFILES[S.std].bag ? `; small package, in-bag drops ${n(PROFILES[S.std].bag,0)} in` : ""}`,
+    res:`h = ${out(n(x.h,0)+" in")}${disp(x.h,"L")}`, why: x.id===3 ? "Face 3 (bottom) takes the procedure's high face drop; other faces take the edge, corner and face drop height. Foam and carton weight come from the final iteration of the sizing loop." : "Faces other than the bottom take the edge, corner and face drop height for the weight band."});
+  B.push({k:"bearing", name:"Bearing area", note:"Product area pressing on this face", sym: S.bear==="sil" && model ? "A = projected area of the model on this face's plane" : `A = ${AX[u]} × ${AX[v]}`,
+    num: S.bear==="sil" && model ? `rasterized silhouette of ${model.name}, ${model.pos.length/9|0} triangles` : `A = ${n(P[u],3)} × ${n(P[v],3)}`,
+    res:`A = ${out(n(x.A,2)+" in²")}${disp(x.A,"A")}`});
+  B.push({k:"removed", name:"Area removed", note: S.autoOpt ? "Chosen by the optimizer" : "Set by you", sym: S.autoOpt ? "r* = argmin t(r) over r = 0, 0.01 … 0.90, subject to σ<sub>pk</sub>(r) ≤ σ<sub>creep</sub>" : "r = your entry for this face",
+    num: S.autoOpt ? `searched 91 values; σ<sub>creep</sub> = ${n(f.creep,3)} psi for ${f.name}` : `slider or Pads-by-face entry`,
+    res:`r = ${out(n(x.r,2))} (${Math.round(x.r*100)}%)`});
+  B.push({k:"contact", name:"Contact area", note:"Foam actually touching the product", sym:"A<sub>c</sub> = A · (1 − r)", num:`A<sub>c</sub> = ${n(x.A,2)} × (1 − ${n(x.r,2)})`, res:`A<sub>c</sub> = ${out(n(x.Ac,2)+" in²")}${disp(x.Ac,"A")}`});
+  B.push({k:"skew", name:"Load skew", note:"Off-center CG loads one side harder", sym: skewFull ? `k = 1 + 6·( |e<sub>${AX[u]}</sub>|/${AX[u]} + |e<sub>${AX[v]}</sub>|/${AX[v]} )   (full pad, linear pressure)` : `k = 1 + |e<sub>${AX[u]}</sub>|/u<sub>0</sub> + |e<sub>${AX[v]}</sub>|/v<sub>0</sub>,   u<sub>0</sub> = ${AX[u]}/2·(1 − √(1−r)/2)   (four corner pads)`,
+    num: skewFull ? `k = 1 + 6·( ${n(eu,3)}/${n(P[u],3)} + ${n(ev,3)}/${n(P[v],3)} )` : `u<sub>0</sub> = ${n(u0,3)}, v<sub>0</sub> = ${n(v0,3)}<br>k = 1 + ${n(eu,3)}/${n(u0,3)} + ${n(ev,3)}/${n(v0,3)}`,
+    res:`k = ${out(n(x.kMax,3))}`, why:`e<sub>${AX[u]}</sub>, e<sub>${AX[v]}</sub> are the CG offsets from the envelope center along this face's two in-plane axes, from the Weight balance tab${model ? " and the model's solid" : ""}.`});
+  B.push({k:"static", name:"Static stress", note:"Average, then on the heavy side", sym:"σ<sub>avg</sub> = W / A<sub>c</sub>     σ<sub>pk</sub> = k · σ<sub>avg</sub>", num:`σ<sub>avg</sub> = ${n(W,2)} / ${n(x.Ac,2)} = ${n(sBar,4)} psi<br>σ<sub>pk</sub> = ${n(x.kMax,3)} × ${n(sBar,4)}`, res:`σ<sub>pk</sub> = ${out(n(x.sMax,4)+" psi")}${disp(x.sMax,"P")}`});
+  const xarg = Gd*x.sMax/a;
+  B.push({k:"required", name:"Required thickness", note:"Stress–energy solution at the design limit", sym:"t = b·σ<sub>pk</sub>·h / ln( G<sub>d</sub>·σ<sub>pk</sub> / a )<br>G<sub>d</sub> = G<sub>c</sub>·(1 − m),   b = 1/(12·s<sub>12</sub>),   a = c<sub>f</sub>/(e·b)",
+    num:`G<sub>d</sub> = ${n(S.fragG,0)} × (1 − ${n(S.margin/100,2)}) = ${n(Gd,2)}<br>s<sub>12</sub> = ${n(f.s12,3)} psi, c<sub>f</sub> = ${n(f.k,2)}  →  b = 1/(12 × ${n(f.s12,3)}) = ${n(b,4)} /psi,  a = ${n(f.k,2)}/(e × ${n(b,4)}) = ${n(a,3)} psi<br>t = ${n(b,4)} × ${n(x.sMax,4)} × ${n(x.h,0)} / ln( ${n(Gd,2)} × ${n(x.sMax,4)} / ${n(a,3)} )<br>t = ${n(b*x.sMax*x.h,4)} / ln(${n(xarg,4)}) = ${n(b*x.sMax*x.h,4)} / ${xarg>1?n(Math.log(xarg),4):"—"}`,
+    res: xarg > 1.0001 ? `t = ${out(n(x.t,3)+" in")}${disp(x.t,"L")}` : `G<sub>d</sub>·σ<sub>pk</sub>/a = ${n(xarg,3)} ≤ 1 → ${out("no thickness works")}`,
+    why:"From σ<sub>d</sub> = a·e<sup>b·E</sup> with σ<sub>d</sub> = G·σ<sub>pk</sub> and E = σ<sub>pk</sub>·h/t: the foam's multiple-impact cushion curves collapse onto this one relation. s<sub>12</sub> is the static stress at the curve minimum for h/t = 12; c<sub>f</sub> is G·t/h at that minimum."});
+  B.push({k:"stock", name:"Stock thickness", note:"Rounded up to a buyable size", sym: step ? "t<sub>s</sub> = ⌈ t / step ⌉ · step" : "t<sub>s</sub> = t   (no rounding)", num: step ? `t<sub>s</sub> = ⌈ ${n(x.t,4)} / ${n(step,4)} ⌉ × ${n(step,4)}` : "",
+    res: isFinite(x.ts) ? `t<sub>s</sub> = ${out(n(x.ts,3)+" in")}${disp(x.ts,"L")}` : out("no solution")});
+  B.push({k:"peakG", name:"Peak G", note:"At the stock thickness", sym:"G = a · e<sup>b·σ<sub>pk</sub>·h / t<sub>s</sub></sup> / σ<sub>pk</sub>",
+    num: isFinite(x.ts) ? `G = ${n(a,3)} × e<sup>${n(b,4)} × ${n(x.sMax,4)} × ${n(x.h,0)} / ${n(x.ts,3)}</sup> / ${n(x.sMax,4)} = ${n(a,3)} × e<sup>${n(b*x.sMax*x.h/x.ts,4)}</sup> / ${n(x.sMax,4)}` : "",
+    res: isFinite(x.G) ? `G = ${out(n(x.G,1))}  ${x.G <= Gd + 1e-6 ? `≤ G<sub>d</sub> = ${n(Gd,1)}` : `> G<sub>d</sub> = ${n(Gd,1)}`}` : out("no solution")});
+  B.push({k:"strain", name:"Dynamic strain", note:"Estimated peak compression", sym:"ε = h / ( η · G · t<sub>s</sub> ),   η = 0.6 (cushion efficiency)", num: isFinite(x.G) ? `ε = ${n(x.h,0)} / ( ${eta} × ${n(x.G,2)} × ${n(x.ts,3)} )` : "",
+    res: isFinite(x.strain) ? `ε = ${out(n(x.strain*100,1)+"%")}  ${x.strain <= 0.7 ? "≤ 70%" : "> 70%: near bottoming"}` : out("no solution")});
+  const P1 = ok => ok ? `<span class="pass">pass</span>` : `<span class="fail">flag</span>`;
+  const padA = x.Ac/4, buckOK = x.r <= 0.02 || !isFinite(x.ts) || padA >= Math.pow(1.33*x.ts,2);
+  const lightOK = !(x.kMax > 1.05 && isFinite(x.Glight) && x.Glight > Gd*1.25);
+  B.push({k:"checks", name:"Checks", note:"Each flag in the table", sym:"creep · bottoming · curve range · buckling · light side",
+    num:`Creep: σ<sub>pk</sub> = ${n(x.sMax,3)} ≤ σ<sub>creep</sub> = ${n(f.creep,3)} psi → ${P1(x.sMax <= f.creep)}<br>
+      Bottoming: ε = ${isFinite(x.strain)?n(x.strain*100,0)+"%":"—"} ≤ 70% → ${P1(!(isFinite(x.strain) && x.strain > 0.7))}<br>
+      Curve range: s<sub>12</sub>/4 = ${n(f.s12/4,3)} ≤ σ<sub>pk</sub> ≤ 4·s<sub>12</sub> = ${n(f.s12*4,3)} → ${P1(!(x.sMax < f.s12/4 || x.sMax > f.s12*4))}<br>
+      Buckling: ${x.r > 0.02 && isFinite(x.ts) ? `A<sub>c</sub>/4 = ${n(padA,2)} ≥ (1.33·t<sub>s</sub>)² = ${n(Math.pow(1.33*x.ts,2),2)} in² → ${P1(buckOK)}` : `full-face pad, not applicable → ${P1(true)}`}<br>
+      Light side: ${x.kMax > 1.05 && isFinite(x.Glight) ? `G at σ<sub>avg</sub>·(2 − k) = ${n(x.Glight,1)} ≤ 1.25·G<sub>d</sub> = ${n(1.25*Gd,1)} → ${P1(lightOK)}` : `CG centered on this face → ${P1(true)}`}`,
+    res:`${x.flags.map(q=>q.t).join(", ")}`});
+  $("eqList").innerHTML = B.map(e => `<div class="eqb${S.eqKey===e.k?" hl":""}" id="eq-${e.k}">
+      <div class="en"><b>${e.name}</b><small>${e.note}</small></div>
+      <div class="ew"><div class="sym">${e.sym}</div>${e.num?`<div class="num">${e.num}</div>`:""}<div class="res">${e.res}</div>${e.why?`<div class="why">${e.why}</div>`:""}</div></div>`).join("");
+}
+
+/* ---------- Foam library: shared scoring, sortable table ---------- */
+function computeLibrary(){
+  return FOAMS.filter(f=>f.id!=="custom" || S.foam==="custom").map(f => {
+    const r = solve(f.id, "opt");
+    const outer = r.inner;   // carton ID: product plus pads, before board and ergonomic choices
+    const bot = r.faces.find(x=>x.id===3).ts, oth = Math.max(...r.faces.filter(x=>x.id!==3).map(x=>x.ts));
+    const avgR = r.faces.reduce((a,x)=>a+x.r,0)/6;
+    const has = t => r.faces.some(x=>x.flags.some(q=>q.t===t));
+    const fl = [];
+    if (!r.feasible) fl.push({c:"bad",t:"No solution"});
+    else {
+      ["Buckling","Bottoming","Creep","Off curve"].forEach(t => { if (has(t)) fl.push({c:"warn",t}); });
+      if (f.single) fl.push({c:"warn",t:"Single-use"});
+      if (f.esd) fl.push({c:"acc",t:"ESD"});
+      if (!fl.some(q=>q.c!=="acc")) fl.unshift({c:"ok",t:"OK"});
+    }
+    const sev = fl.some(q=>q.c==="bad") ? 2 : fl.some(q=>q.c==="warn") ? 1 : 0;
+    const vol = r.feasible ? outer[0]*outer[1]*outer[2] : Infinity;
+    return {f, r, outer, vol, bot, oth, avgR, foamWt: r.feasible ? r.foamWt : Infinity, fl, sev, warns: fl.filter(q=>q.c==="warn").length};
+  });
+}
+const LIBCOLS = [
+  {k:"name", label:()=>"Foam", val:x=>x.f.name.toLowerCase(), text:true},
+  {k:"pcf", label:()=>`Density (${metric?"kg/m³":"pcf"})`, val:x=>x.r.f.pcf},
+  {k:"bot", label:()=>`Bottom (${uL()})`, val:x=>x.bot},
+  {k:"oth", label:()=>`Others (${uL()})`, val:x=>x.oth},
+  {k:"avgR", label:()=>"Avg removed", val:x=>x.avgR},
+  {k:"foamWt", label:()=>`Foam (${uM()})`, val:x=>x.foamWt},
+  {k:"vol", label:()=>`Carton ID (${uL()})`, val:x=>x.vol},
+  {k:"sev", label:()=>"Status", val:x=>x.sev*10 + x.warns}
+];
+function sortRows(rows){
+  const col = LIBCOLS.find(c=>c.k===S.libSort.k) || LIBCOLS[6], dir = S.libSort.dir;
+  return rows.slice().sort((A,B) => {
+    const a = col.val(A), b = col.val(B);
+    if (col.text) return dir * a.localeCompare(b);
+    const fa = isFinite(a), fb = isFinite(b);
+    if (!fa || !fb) return fa === fb ? 0 : fa ? -1 : 1;   // no-solution rows always last
+    return dir * (a - b) || (A.vol - B.vol);
+  });
+}
+function renderLib(){
+  const all = computeLibrary(), rows = sortRows(all), rec = recommendFoam(all);
+  const head = `<thead><tr>${LIBCOLS.map((c,i) => {
+    const on = S.libSort.k === c.k;
+    const arr = on ? (S.libSort.dir > 0 ? "▲" : "▼") : "↕";
+    return `<th${i===7?' style="text-align:left"':""}${on?` aria-sort="${S.libSort.dir>0?"ascending":"descending"}"`:""}><button class="sortbtn" data-k="${c.k}">${c.label()}<span class="arr" aria-hidden="true">${arr}</span></button></th>`;
+  }).join("")}</tr></thead>`;
+  const body = rows.map(x => {
+    const {f, r, outer} = x;
+    const isRec = rec && rec.best && rec.best.f.id === f.id;
+    return `<tr class="click ${f.id===S.foam?"sel":""} ${isRec?"rec":""}" data-id="${f.id}" tabindex="0">
+      <td class="name"><i class="swatch" style="background:${f.color}"></i>${f.name}${isRec?'<span class="recbadge">Pick</span>':""}<small>${f.use}</small></td>
+      <td>${fmt(D_out(r.f.pcf), 1)}</td><td class="strong">${fL(x.bot)}</td><td>${fL(x.oth)}</td>
+      <td>${fmt(x.avgR*100,0)}%</td><td>${r.feasible?fM(r.foamWt, 2):"—"}</td>
+      <td>${r.feasible?outer.map(v=>fL(v,metric?0:1)).join(" × "):"—"}</td>
+      <td style="text-align:left">${chipHTML(x.fl)}</td></tr>`;
+  }).join("");
+  $("libTbl").innerHTML = head + `<tbody>${body}</tbody>`;
+  tipHeaders("libTbl", COLTIPS.lib);
+  $("libTbl").querySelectorAll(".sortbtn").forEach(btn => btn.addEventListener("click", e => {
+    e.stopPropagation();
+    const k = btn.dataset.k;
+    S.libSort = S.libSort.k === k ? {k, dir: -S.libSort.dir} : {k, dir: 1};
+    renderLib(); save();
+    const again = $("libTbl").querySelector(`.sortbtn[data-k="${k}"]`); if (again) again.focus({preventScroll:true});
+  }));
+  $("libTbl").querySelectorAll("tr.click").forEach(tr => {
+    const go = () => { S.foam = tr.dataset.id; $("foamSel").value = S.foam; S.autoOpt = true; toast(`${foamById(S.foam).name} selected with optimized cut-outs`); update(); };
+    tr.addEventListener("click", go); tr.addEventListener("keydown", e => { if (e.key==="Enter") go(); });
+  });
+}
+
+/* ---------- Recommendation ---------- */
+const FAMNOTE = {
+  "Polyethylene (PE plank)": "PE plank recovers well between drops, is easy to fabricate from sheet, and is the default for reusable instrument packaging.",
+  "Cross-linked PE (XLPE)": "XLPE has a fine, clean cell structure that does not shed, which suits cleanroom parts and finished surfaces.",
+  "Polyurethane (PU)": "Soft PU is one of the few materials a light product can actually compress, which is why it wins at low loads.",
+  "Expanded polystyrene (EPS)": "EPS is cheap and molds well, but it crushes permanently, so it is best for one-way shipments.",
+  "Expanded polypropylene (EPP)": "EPP recovers fully after impact, so it suits returnable and reusable packaging.",
+  "Copolymer bead": "Copolymer bead molds like EPS but recovers between drops much better."
+};
+function recommendFoam(all){
+  const cands = all.filter(x => x.r.feasible && x.f.id !== "custom");
+  if (!cands.length) return {best:null, all};
+  const minVol = Math.min(...cands.map(x=>x.vol));
+  // Score: carton volume, penalized for warnings, single-use foam under multi-drop tests, and foams run at their cut-out limit
+  const score = x => x.vol * (1 + 0.12*x.warns) * (x.f.single ? 1.25 : 1) * (x.avgR > 0.85 ? 1.08 : 1) * (x.f.esd ? 1.02 : 1);
+  const ranked = cands.slice().sort((a,b) => score(a) - score(b));
+  return {best: ranked[0], runner: ranked[1], ranked, minVol, n: cands.length, all};
+}
+function renderRec(){
+  const card = $("recCard");
+  if (!S.recOpen){ card.hidden = true; return; }
+  const all = computeLibrary(), R = recommendFoam(all), ld = lightDuty(lastRes);
+  card.hidden = false;
+  if (!R.best){
+    card.innerHTML = `<div class="rhead"><div><div class="eyebrow">Foam recommendation</div><h4>No foam in the library fits</h4></div><button class="btn ghost" data-r="close">Dismiss</button></div>
+      <p class="note">No library foam keeps every face under ${fmt(lastRes.Gd,0)} G for this product and test. Check the fragility and drop heights, consider a custom foam from your supplier, or look at suspension or floating packaging.</p>`;
+  } else {
+    const x = R.best, f = x.f, rn = R.runner;
+    const why = [];
+    const pctBig = (x.vol/R.minVol - 1)*100;
+    why.push(pctBig < 0.5
+      ? `Smallest carton (inside dimensions) of the ${R.n} foams that keep every face under ${fmt(lastRes.Gd,0)} G.`
+      : `Carton within ${fmt(pctBig,0)}% of the smallest option, chosen over smaller ones because they carry warnings or are single-use.`);
+    why.push(`Bottom pad ${fL(x.bot)} ${uL()}, other faces up to ${fL(x.oth)} ${uL()}, about ${fM(x.foamWt,2)} ${uM()} of foam.`);
+    why.push(x.avgR > 0.85
+      ? `Needs heavy cut-outs (avg ${fmt(x.avgR*100,0)}% removed) to load the foam enough, so use corner blocks or ribs and check pad stability.`
+      : x.avgR < 0.05
+        ? `Works with full-face pads, so no cut-outs to fabricate.`
+        : `Runs at its sweet spot with moderate cut-outs (avg ${fmt(x.avgR*100,0)}% removed).`);
+    why.push(x.warns ? `Watch: ${x.fl.filter(q=>q.c==="warn").map(q=>q.t.toLowerCase()).join(", ")}. See the Pads by face tab.` : `Passes the creep, bottoming, buckling and curve-range checks on every face.`);
+    if (FAMNOTE[f.fam]) why.push(FAMNOTE[f.fam]);
+    if (rn){
+      const dv = (rn.vol/x.vol - 1)*100, dt = rn.bot - x.bot;
+      why.push(`Runner-up: <b>${rn.f.name}</b>, ${dv >= 0.5 ? `carton ${fmt(dv,0)}% larger` : "similar carton size"}${Math.abs(dt) >= 0.05 ? `, bottom pad ${dt>0?"thicker":"thinner"} by ${fL(Math.abs(dt))} ${uL()}` : ""}${rn.warns && !x.warns ? ", with warnings" : ""}${rn.f.single ? ", single-use" : ""}.`);
+    }
+    const esdTwin = FOAMS.find(g => g.esd && g.fam === f.fam && !f.esd);
+    const esdNote = esdTwin ? `<p class="note">ESD-sensitive product? ${esdTwin.name} is the static-dissipative option in the same family.</p>` : "";
+    const ldNote = ld ? `<p class="note"><b>Before buying foam:</b> ${ld.short} See the options under the 3D view.</p>` : "";
+    card.innerHTML = `<div class="rhead"><div><div class="eyebrow">Recommended foam</div><h4><i class="swatch" style="background:${f.color}"></i>${f.name}</h4></div>
+      <div class="btns">${f.id!==S.foam?'<button class="btn primary" data-r="use">Use this foam</button>':'<span class="chip ok">In use</span>'}<button class="btn" data-r="compare">Compare all</button><button class="btn ghost" data-r="close">Dismiss</button></div></div>
+      <div class="facts"><span>Carton ID <b>${x.outer.map(v=>fL(v,metric?0:1)).join(" × ")} ${uL()}</b></span><span>Bottom <b>${fL(x.bot)} ${uL()}</b></span><span>Foam <b>${fM(x.foamWt,2)} ${uM()}</b></span></div>
+      <ul>${why.map(w=>`<li>${w}</li>`).join("")}</ul>${esdNote}${ldNote}
+      <p class="note">Ranked on carton size, with penalties for warnings, single-use foams and pads run at their cut-out limit. Library data are generic; confirm with your supplier's curves and a drop test.</p>`;
+  }
+  card.querySelectorAll("[data-r]").forEach(b => b.addEventListener("click", () => {
+    const a = b.dataset.r;
+    if (a==="close"){ S.recOpen = false; renderRec(); save(); }
+    else if (a==="compare") setTab("compare");
+    else if (a==="use"){ S.foam = R.best.f.id; $("foamSel").value = S.foam; S.autoOpt = true; toast(`${R.best.f.name} selected`); update(); }
+  }));
+}
+
+/* ---------- Light-duty alternatives ---------- */
+function lightDuty(r){
+  if (!r) return null;
+  const vol = S.L*S.W*S.H, dens = S.M/vol*1728, M = S.M, longest = Math.max(S.L,S.W,S.H);
+  const Gd = r.Gd, bigDrop = Math.max(r.H.bottom||0, r.H.base||0);
+  const lb = v => `${fM(v,1)} ${uM()}`;
+  const dTxt = metric ? `${fmt(dens*16.018,0)} kg/m³` : `${fmt(dens,1)} lb/ft³`;
+  if (Gd < 30 && M <= 5) return {kind:"fragile", short:`The product is light, but its ${fmt(Gd,0)} G design limit is low, so keep foam and use a soft grade.`,
+    title:"Light but very fragile: keep foam, go soft",
+    body:`At ${lb(M)} the product can't compress firm foam, and its ${fmt(Gd,0)} G limit is too low for bubble film to protect reliably. Use a soft grade (PU ether 0.9 pcf, convoluted PU, or LDPE 0.9 pcf) so the foam actually works.`,
+    opts:[["Soft PU or convoluted PU liner","Lid and base liners with a contoured cavity. Recheck with this tool using that foam."],["Suspension or retention packaging","Film-suspension inserts hold the product in mid-air and handle light, fragile items well."]]};
+  if (M <= 2 && Gd >= 85) return {kind:"rugged", short:`At ${lb(M)} and ${fmt(Gd,0)} G this product is light and rugged; a padded mailer or a box with paper fill is usually enough.`,
+    title:"Foam is probably more than you need",
+    body:`The product is light (${lb(M)}) and rugged (${fmt(Gd,0)} G design limit). Cushion foam adds cost and size without much benefit here.`,
+    opts:[["Padded or bubble mailer","For small items that fit snugly. Cheapest and smallest option."],["Box with kraft paper void fill","A snug box with crumpled paper on all sides so the product can't move or reach a wall."]]};
+  if ((M <= 5 && dens <= 6) || M <= 2) return {kind:"bubble", short:`At ${lb(M)} (${dTxt} overall) the product is too light to load foam well. A bubble bag in a box is a simpler, cheaper option to test.`,
+    title:"Consider a bubble bag and a box",
+    body:`The product is light (${lb(M)}) and low-density (${dTxt} across its envelope). It can barely compress firm foam, which is why the pads need heavy cut-outs or soft grades. Bubble film works best at these low loads.`,
+    opts:[["Bubble bag, floated in a box",`Bag or wrap in 2–3 layers of ½ in large-bubble film, then fill at least ${metric?"50 mm":"2 in"} of space on every side with air pillows or paper.${bigDrop>=30?` Add an extra layer under the bottom for the ${fL(bigDrop,0)} ${uL()} drop.`:""}`],["Box-in-box","Bubble-wrapped product in an inner carton, floated in an outer carton with void fill. Good when the product has a fragile finish."],["Keep the foam option","If tests fail or the product needs fixed orientation, use the soft foam this tool recommends."]]};
+  if (dens <= 3 && longest >= 18) return {kind:"large", short:`The product is large but light (${dTxt}); corrugated inserts or air pillows may hold it for less material than foam pads this size.`,
+    title:"Large but light: try corrugated or air",
+    body:`Overall density is only ${dTxt} with a ${fL(longest, metric?0:0)} ${uL()} long side. Full foam pads would be large for so little mass.`,
+    opts:[["Die-cut corrugated inserts","Folded corrugated end caps or fitments locate the product and absorb modest drops. Recyclable with the box."],["Honeycomb paper panels","Stiff and light; good for flat or elongated products."],["Air pillows or inflatable bags","Fast to pack, very light. Check for deflation over long transit times."]]};
+  return null;
+}
+function renderAlt(r){
+  const ld = lightDuty(r), card = $("altCard");
+  if (!ld){ card.hidden = true; return; }
+  card.hidden = false;
+  card.innerHTML = `<div class="rhead"><div><div class="eyebrow">Lighter-duty options</div><h4>${ld.title}</h4></div></div>
+    <p class="note" style="color:var(--ink)">${ld.body}</p>
+    ${ld.opts.map(([t,d])=>`<div class="opt"><b>${t}</b><span class="note">${d}</span></div>`).join("")}
+    <p class="note">Rules of thumb, not computed. Confirm any alternative with the same ISTA test. The Reference tab lists all the cases.</p>`;
+}
+
+function renderProfile(){
+  const P = PROFILES[S.std];
+  const head = `<thead><tr><th>${P.label} band — packaged weight up to (${uM()})</th><th>Edge / corner / face drops (${uL()})</th><th>Bottom face 3 max (${uL()})</th></tr></thead>`;
+  const rows = P.bands.map((b,i)=>`<tr><td><input class="tin" style="width:90px" type="number" step="any" data-i="${i}" data-k="max" value="${+M_out(b.max).toFixed(1)}"></td>
+    <td><input class="tin" style="width:90px" type="number" step="any" data-i="${i}" data-k="base" value="${+L_out(b.base).toFixed(metric?0:1)}"></td>
+    <td><input class="tin" style="width:90px" type="number" step="any" data-i="${i}" data-k="bottom" value="${+L_out(b.bottom).toFixed(metric?0:1)}"></td></tr>`).join("");
+  const bag = P.bag ? `<tr><td class="name">Small packages, drops in a bag</td><td colspan="2"><input class="tin" style="width:90px" type="number" step="any" data-k="bag" value="${+L_out(P.bag).toFixed(metric?0:1)}"></td></tr>` : "";
+  $("profTbl").innerHTML = head + `<tbody>${rows}${bag}</tbody>`;
+  tipHeaders("profTbl", COLTIPS.prof);
+  $("profTbl").querySelectorAll("input").forEach(inp => inp.addEventListener("change", () => {
+    const v = parseFloat(inp.value); if (!(v>0)) return;
+    const k = inp.dataset.k;
+    if (k === "bag") P.bag = L_in(v);
+    else P.bands[+inp.dataset.i][k] = k==="max" ? M_in(v) : L_in(v);
+    update();
+  }));
+}
+
+function renderFoamNote(r){
+  const f = r.f, {a,b} = coef(f), so = sOpt(f, r.Gd);
+  $("lgFoam").style.background = f.color;
+  $("foamNote").innerHTML = `<span><i class="swatch" style="background:${f.color}"></i>${f.use}</span>
+    <span>Fit: a = <span class="k">${fP(a)} ${uP()}</span>, b = <span class="k">${fmt(1/P_out(1/b),3)} /${uP()}</span></span>
+    <span>Best static load for ${fmt(r.Gd,0)} G: <span class="k">${fP(so)} ${uP()}</span> · creep limit <span class="k">${fP(f.creep)} ${uP()}</span></span>`;
+}
+
+function renderCurveSelect(r){
+  const sel = $("curveFace");
+  sel.innerHTML = r.faces.map(x=>`<option value="${x.id}">${x.id} · ${x.name} — ${fL(x.h,0)} ${uL()} drop</option>`).join("");
+  sel.value = String(S.curveFace);
+}
+
+/* ---------- Cushion curve chart (hand-drawn SVG, log x) ---------- */
+function cssVar(n){ return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+function renderChart(r){
+  if (!r) return;
+  const svg = $("chart"), fc = r.faces.find(x=>x.id===S.curveFace) || r.faces[0], f = r.f;
+  const Wd=560, Ht=330, ml=50, mr=16, mt=16, mb=42, pw=Wd-ml-mr, ph=Ht-mt-mb;
+  const sMid = Math.max(0.02, f.s12);
+  const x0 = Math.log10(sMid/12), x1 = Math.log10(sMid*12);
+  const yMax = Math.min(250, Math.max(100, Math.ceil(r.Gd*2.4/25)*25));
+  const X = s => ml + (Math.log10(s)-x0)/(x1-x0)*pw;
+  const Y = g => mt + ph - Math.min(g, yMax)/yMax*ph;
+  const ink = cssVar("--ink"), mut = cssVar("--muted"), grid = cssVar("--grid"), acc = cssVar("--accent"), bad = cssVar("--bad"), warn = cssVar("--warn");
+  let g = "";
+  // creep region
+  if (f.creep < Math.pow(10,x1)) { const cx = X(Math.max(f.creep, Math.pow(10,x0))); g += `<rect x="${cx}" y="${mt}" width="${ml+pw-cx}" height="${ph}" fill="${warn}" opacity="0.10"/><text x="${ml+pw-4}" y="${mt+12}" text-anchor="end" font-size="10.5" fill="${warn}" font-family="Public Sans,sans-serif">creep zone</text>`; }
+  // grid y
+  for (let gy=0; gy<=yMax; gy+= yMax>150?50:25){ g += `<line x1="${ml}" x2="${ml+pw}" y1="${Y(gy)}" y2="${Y(gy)}" stroke="${grid}" stroke-width="1"/><text x="${ml-6}" y="${Y(gy)+3.5}" text-anchor="end" font-size="10.5" fill="${mut}" font-family="JetBrains Mono,monospace">${gy}</text>`; }
+  // grid x (decades and 2,5)
+  for (let d=Math.floor(x0); d<=Math.ceil(x1); d++){
+    [1,2,5].forEach(m => { const sv = m*Math.pow(10,d); if (Math.log10(sv)<x0-1e-9 || Math.log10(sv)>x1+1e-9) return;
+      const xx = X(sv); g += `<line x1="${xx}" x2="${xx}" y1="${mt}" y2="${mt+ph}" stroke="${grid}" stroke-width="1"/><text x="${xx}" y="${mt+ph+14}" text-anchor="middle" font-size="10.5" fill="${mut}" font-family="JetBrains Mono,monospace">${+P_out(sv).toPrecision(2)}</text>`; });
+  }
+  // curves for thicknesses
+  const base = isFinite(fc.ts) ? fc.ts : roundUp(fc.h/6);
+  const set = [...new Set([base*0.5, base*0.75, base, base*1.5].map(t=>+roundUp(t).toFixed(4)))].filter(t=>t>0);
+  set.forEach(t => {
+    const main = Math.abs(t-base) < 1e-6;
+    let d = ""; const N=80;
+    for (let i=0;i<=N;i++){ const s = Math.pow(10, x0+(x1-x0)*i/N); const gg = Gof(f, s, fc.h, t); if (gg > yMax*1.05) { d += ""; continue; } d += (d?"L":"M") + X(s).toFixed(1)+","+Y(gg).toFixed(1); }
+    const lab = (() => { const s = Math.pow(10, x0+(x1-x0)*0.12); return {x:X(s), y:Y(Gof(f,s,fc.h,t))}; })();
+    g += `<path d="${d}" fill="none" stroke="${main?acc:mut}" stroke-width="${main?2.4:1.2}" ${main?"":'stroke-dasharray="4 3"'} />`;
+    // label at min
+    const sm = t/(coef(f).b*fc.h), gm = Gof(f, sm, fc.h, t);
+    if (gm < yMax && Math.log10(sm)>x0 && Math.log10(sm)<x1) g += `<text x="${X(sm)}" y="${Y(gm)+14}" text-anchor="middle" font-size="10.5" fill="${main?acc:mut}" font-weight="${main?600:400}" font-family="JetBrains Mono,monospace">${fL(t, metric?0:2)} ${uL()}</text>`;
+  });
+  // design G line
+  g += `<line x1="${ml}" x2="${ml+pw}" y1="${Y(r.Gd)}" y2="${Y(r.Gd)}" stroke="${bad}" stroke-width="1.4" stroke-dasharray="6 4"/><text x="${ml+6}" y="${Y(r.Gd)-5}" font-size="10.5" fill="${bad}" font-family="Public Sans,sans-serif">design limit ${fmt(r.Gd,0)} G</text>`;
+  // operating point
+  if (isFinite(fc.G) && Math.log10(fc.sMax)>x0 && Math.log10(fc.sMax)<x1){
+    g += `<circle cx="${X(fc.sMax)}" cy="${Y(fc.G)}" r="6" fill="${acc}" stroke="${cssVar("--panel")}" stroke-width="2"/>`;
+  } else if (Math.log10(fc.sMax)>x0 && Math.log10(fc.sMax)<x1) {
+    g += `<line x1="${X(fc.sMax)}" x2="${X(fc.sMax)}" y1="${mt}" y2="${mt+ph}" stroke="${bad}" stroke-width="1.5"/>`;
+  }
+  // axes
+  g += `<line x1="${ml}" x2="${ml}" y1="${mt}" y2="${mt+ph}" stroke="${mut}"/><line x1="${ml}" x2="${ml+pw}" y1="${mt+ph}" y2="${mt+ph}" stroke="${mut}"/>`;
+  g += `<text x="${ml+pw/2}" y="${Ht-6}" text-anchor="middle" font-size="11.5" fill="${ink}" font-family="Public Sans,sans-serif">Static stress (${uP()}, log)</text>`;
+  g += `<text transform="translate(13 ${mt+ph/2}) rotate(-90)" text-anchor="middle" font-size="11.5" fill="${ink}" font-family="Public Sans,sans-serif">Peak deceleration (G)</text>`;
+  svg.innerHTML = g;
+  $("chartHint").textContent = isFinite(fc.G)
+    ? `${f.name}, ${fL(fc.h,0)} ${uL()} drop. Dot: face ${fc.id} at ${fP(fc.sMax)} ${uP()}${fc.kMax>1.005?` (heavy side, ×${fmt(fc.kMax,2)})`:""}, ${fmt(fc.G,0)} G with ${fL(fc.ts)} ${uL()}. Dashed curves: neighboring thicknesses.`
+    : `${f.name}, ${fL(fc.h,0)} ${uL()} drop. Red line: face ${fc.id} static load, left of every curve's reach at ${fmt(r.Gd,0)} G. Move right by removing area.`;
+}
+
+/* ---------- 3D viewer ---------- */
+const viewer = (() => {
+  const canvas = $("gl"), host = $("viewer");
+  const HOME = {yaw:-0.75, pitch:0.5, dist:4};
+  let renderer=null, scene, camera, root, target=null, yaw=HOME.yaw, pitch=HOME.pitch, dist=HOME.dist, ok=true;
+  try {
+    if (!window.THREE) throw new Error("no three");
+    renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true});
+    renderer.setPixelRatio(Math.min(2, window.devicePixelRatio||1));
+    scene = new THREE.Scene();
+    camera = new THREE.PerspectiveCamera(32, 1, 0.01, 100);
+    camera.up.set(0,0,1);
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f8c, 0.85));
+    const dl = new THREE.DirectionalLight(0xffffff, 0.65); dl.position.set(3,-4,6); scene.add(dl);
+    const dl2 = new THREE.DirectionalLight(0xffffff, 0.25); dl2.position.set(-4,3,2); scene.add(dl2);
+    root = new THREE.Group(); scene.add(root);
+    target = new THREE.Vector3(0,0,0);
+  } catch(e){ ok=false; $("vfallback").hidden=false; }
+
+  function size(){ if(!ok || !host.clientWidth) return; const w = host.clientWidth, h = Math.max(340, Math.min(520, w*0.72)); host.style.height = h+"px"; renderer.setSize(w, h, false); camera.aspect = w/h; camera.updateProjectionMatrix(); draw(); }
+  function placeCamera(){ const cp = Math.cos(pitch); camera.position.set(target.x + dist*cp*Math.cos(yaw), target.y + dist*cp*Math.sin(yaw), target.z + dist*Math.sin(pitch)); camera.lookAt(target); camera.updateMatrixWorld(); }
+  function draw(){ if(!ok) return; placeCamera(); renderer.render(scene, camera); }
+
+  // Point under the cursor on the plane through the orbit target, facing the camera
+  function cursorPoint(clientX, clientY){
+    const r = canvas.getBoundingClientRect();
+    const ndc = new THREE.Vector2(((clientX-r.left)/r.width)*2-1, -((clientY-r.top)/r.height)*2+1);
+    const ray = new THREE.Raycaster(); ray.setFromCamera(ndc, camera);
+    // prefer an actual surface hit so zoom lands on the part
+    const hits = ray.intersectObjects(root.children.filter(o=>o.isMesh && o.material && o.material.opacity > 0.2), false);
+    if (hits.length) return hits[0].point.clone();
+    const n = new THREE.Vector3(); camera.getWorldDirection(n);
+    const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(n, target);
+    const p = new THREE.Vector3(); return ray.ray.intersectPlane(plane, p) ? p : target.clone();
+  }
+  function zoomAt(clientX, clientY, factor){
+    const nd = Math.max(0.25, Math.min(14, dist*factor)); factor = nd/dist; if (factor === 1) return;
+    placeCamera();
+    const p = cursorPoint(clientX, clientY);
+    target.sub(p).multiplyScalar(factor).add(p);  // scale target about the cursor point
+    dist = nd; draw();
+  }
+  function panBy(dx, dy){
+    const h = canvas.clientHeight || 1, worldPerPx = 2*dist*Math.tan(camera.fov*Math.PI/360)/h;
+    const right = new THREE.Vector3(), up = new THREE.Vector3();
+    camera.matrixWorld.extractBasis(right, up, new THREE.Vector3());
+    target.addScaledVector(right, -dx*worldPerPx).addScaledVector(up, dy*worldPerPx); draw();
+  }
+  function resetView(){ yaw=HOME.yaw; pitch=HOME.pitch; dist=HOME.dist; target.set(0,0,0); draw(); }
+
+  const ptrs = new Map(); let mode=null, last=null, pinch0=null;
+  canvas.addEventListener("contextmenu", e => e.preventDefault());
+  canvas.addEventListener("pointerdown", e => {
+    if (!ok) return;
+    canvas.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, {x:e.clientX, y:e.clientY});
+    if (ptrs.size === 2){ const [a,b] = [...ptrs.values()]; pinch0 = {d:Math.hypot(a.x-b.x,a.y-b.y), mx:(a.x+b.x)/2, my:(a.y+b.y)/2}; mode="pinch"; }
+    else { mode = (e.button===2 || e.button===1 || e.shiftKey) ? "pan" : "orbit"; last = {x:e.clientX, y:e.clientY}; }
+  });
+  canvas.addEventListener("pointermove", e => {
+    if (!ok || !ptrs.has(e.pointerId)) return;
+    ptrs.set(e.pointerId, {x:e.clientX, y:e.clientY});
+    if (mode === "pinch" && ptrs.size === 2){
+      const [a,b] = [...ptrs.values()], d = Math.hypot(a.x-b.x,a.y-b.y), mx=(a.x+b.x)/2, my=(a.y+b.y)/2;
+      if (pinch0.d > 0) zoomAt(mx, my, pinch0.d/d);
+      panBy(mx-pinch0.mx, my-pinch0.my);
+      pinch0 = {d, mx, my}; return;
+    }
+    if (!last) return;
+    const dx = e.clientX-last.x, dy = e.clientY-last.y; last = {x:e.clientX, y:e.clientY};
+    if (mode === "pan") panBy(dx, dy);
+    else { yaw -= dx*0.008; pitch = Math.max(-1.45, Math.min(1.45, pitch + dy*0.008)); draw(); }
+  });
+  const endPtr = e => { ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch0 = null; if (!ptrs.size){ mode=null; last=null; } else if (ptrs.size===1){ const v=[...ptrs.values()][0]; last={x:v.x,y:v.y}; mode="orbit"; } };
+  canvas.addEventListener("pointerup", endPtr); canvas.addEventListener("pointercancel", endPtr);
+  canvas.addEventListener("wheel", e => {
+    if (!ok) return; e.preventDefault();
+    const step = Math.max(-1, Math.min(1, e.deltaY/(e.deltaMode===1?3:100)));
+    zoomAt(e.clientX, e.clientY, Math.pow(1.12, step));
+  }, {passive:false});
+  canvas.addEventListener("dblclick", resetView);
+  if (window.ResizeObserver) new ResizeObserver(size).observe(host); else window.addEventListener("resize", size);
+
+  function clear(){ while(root.children.length){ const c = root.children.pop(); c.traverse(o=>{ if(o.geometry) o.geometry.dispose(); if(o.material) o.material.dispose(); }); } }
+  function box(sx,sy,sz, px,py,pz, mat){ const m = new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz), mat); m.position.set(px,py,pz); root.add(m); const e = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry), new THREE.LineBasicMaterial({color:0x000000, transparent:true, opacity:0.22})); e.position.copy(m.position); root.add(e); return m; }
+
+  function build(){
+    if (!ok || !lastRes) return;
+    clear();
+    const r = lastRes, P = [S.L, S.W, S.H];
+    const thick = id => { const t = r.faces.find(x=>x.id===id).ts; return isFinite(t) ? t : 0; };
+    const inner = [P[0]+thick(5)+thick(6), P[1]+thick(2)+thick(4), P[2]+thick(1)+thick(3)];
+    const outerBox = inner.map(v => v + 2*boardThk());
+    const sc = 2.1/Math.max(...outerBox.map((v,i)=>v + (S.exploded? P[i]*0.9 : 0)));
+    root.scale.setScalar(sc);
+    // product
+    const prodMat = new THREE.MeshStandardMaterial({color:0x8b98a8, roughness:0.55, metalness:0.25, side:THREE.DoubleSide});
+    if (model && model.pos){
+      const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(model.pos, 3)); g.computeVertexNormals();
+      root.add(new THREE.Mesh(g, prodMat));
+      const ghost = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(...P)), new THREE.LineBasicMaterial({color:0x8b98a8, transparent:true, opacity:0.5})); root.add(ghost);
+    } else box(...P, 0,0,0, prodMat);
+    // offsets for centering inner cavity: product sits offset if faces differ
+    const cx = (thick(5)-thick(6))/2, cy = (thick(4)-thick(2))/2, cz = (thick(3)-thick(1))/2;
+    root.position.set(0,0,0);
+    root.children.forEach(c=>c.position.add(new THREE.Vector3(cx,cy,cz)));
+    const foamCol = new THREE.Color(r.f.color);
+    const foamMat = S.translucent
+      ? new THREE.MeshStandardMaterial({color:foamCol, roughness:0.95, metalness:0, transparent:true, opacity:0.18, depthWrite:false})
+      : new THREE.MeshStandardMaterial({color:foamCol, roughness:0.95, metalness:0});
+    const ex = S.exploded ? 1 : 0;
+    r.faces.forEach(fc => {
+      const t = isFinite(fc.ts) ? fc.ts : 0; if (!t) return;
+      const ax = fc.axis, others = [0,1,2].filter(i=>i!==ax);
+      const ext = [P[others[0]], P[others[1]]];
+      const gap = ex * P[ax]*0.45;
+      const center = [cx,cy,cz]; center[ax] += fc.sign*(P[ax]/2 + t/2 + gap);
+      const fr = Math.sqrt(1-fc.r);
+      const pieces = fc.r < 0.02 ? [[0,0,1,1]] : [[-1,-1],[1,-1],[-1,1],[1,1]].map(([u,v])=>[u,v,fr,fr]);
+      pieces.forEach(([u,v,fu,fv]) => {
+        const sz=[0,0,0], pos=[...center];
+        sz[ax]=t; sz[others[0]]=ext[0]*(fc.r<0.02?1:fu/2); sz[others[1]]=ext[1]*(fc.r<0.02?1:fv/2);
+        if (fc.r>=0.02){ pos[others[0]] += u*(ext[0]/2 - sz[others[0]]/2); pos[others[1]] += v*(ext[1]/2 - sz[others[1]]/2); }
+        box(sz[0],sz[1],sz[2], pos[0],pos[1],pos[2], foamMat);
+      });
+    });
+    // center of gravity marker
+    if (r.cg){
+      const cgm = new THREE.Mesh(new THREE.SphereGeometry(Math.max(...P)*0.028, 16, 12), new THREE.MeshBasicMaterial({color:0xd0412f, depthTest:false, transparent:true, opacity:0.95}));
+      cgm.position.set(cx + r.cg[0], cy + r.cg[1], cz + r.cg[2]); cgm.renderOrder = 10; root.add(cgm);
+    }
+    // carton
+    if (S.board !== "none"){
+      const cm = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(...outerBox.map((v,i)=>v + ex*P[i]*0.9))), new THREE.LineBasicMaterial({color:0xb5844c}));
+      root.add(cm);
+      if (!ex){ const shell = new THREE.Mesh(new THREE.BoxGeometry(...outerBox), new THREE.MeshBasicMaterial({color:0xb5844c, transparent:true, opacity:0.07, depthWrite:false})); root.add(shell); }
+    }
+    $("vChips").innerHTML = `<span class="chip acc">${r.f.name}</span>` + (model ? `<span class="chip">${model.name}</span>` : `<span class="chip">Box model</span>`);
+    draw();
+  }
+  setTimeout(size, 0);
+  return {build, size, resetView, get root(){ return root; }};
+})();
+
+/* ---------- Weight balance view ---------- */
+const HEAT_STD = [[0.86,0.91,0.93],[0.55,0.78,0.82],[0.96,0.78,0.36],[0.86,0.36,0.22],[0.55,0.10,0.12]];
+const HEAT_CB  = [[0.96,0.93,0.72],[0.80,0.85,0.45],[0.33,0.70,0.62],[0.16,0.43,0.62],[0.14,0.13,0.42]];   // light yellow → teal → navy, safe for red-green color blindness
+let HEAT = HEAT_STD;
+function heatRGB(t){
+  t = Math.min(1, Math.max(0, t)); const seg = Math.min(3, Math.floor(t*4)), f = t*4 - seg, a = HEAT[seg], b = HEAT[seg+1];
+  return [0,1,2].map(k => a[k] + (b[k]-a[k])*f);
+}
+const heatCSS = t => `rgb(${heatRGB(t).map(v=>Math.round(v*255)).join(",")})`;
+const wLevel = (v, lo, hi) => hi - lo < 1e-9 ? 0 : Math.floor(((v-lo)/(hi-lo))*7.999)/7;
+
+const weightView = (() => {
+  const canvas = $("wgl"), host = $("wViewer");
+  const HOME = {yaw:-0.8, pitch:0.42, dist:4.7};
+  let ok = true, renderer, scene, camera, root, target, yaw=HOME.yaw, pitch=HOME.pitch, dist=HOME.dist;
+  let geoKey = "", mat = null, handles = [], cgMark = null, cgLine = null, hoverI = -1;
+  try {
+    if (!window.THREE) throw 0;
+    renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true});
+    renderer.setPixelRatio(Math.min(2, window.devicePixelRatio||1));
+    scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(32, 1, 0.01, 100); camera.up.set(0,0,1);
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f8c, 0.9));
+    const dl = new THREE.DirectionalLight(0xffffff, 0.5); dl.position.set(3,-4,6); scene.add(dl);
+    root = new THREE.Group(); scene.add(root); target = new THREE.Vector3();
+  } catch(e){ ok = false; $("wfallback").hidden = false; }
+
+  function heatMaterial(){
+    return new THREE.ShaderMaterial({
+      side: THREE.DoubleSide,
+      uniforms: { w:{value:new Array(8).fill(1)}, bmin:{value:new THREE.Vector3()}, bsize:{value:new THREE.Vector3(1,1,1)}, cells:{value:8}, wlo:{value:0}, whi:{value:1} },
+      vertexShader: `varying vec3 vPos; varying vec3 vN;
+        void main(){ vPos = position; vN = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+      fragmentShader: `uniform float w[8]; uniform vec3 bmin; uniform vec3 bsize; uniform float cells; uniform float wlo; uniform float whi;
+        varying vec3 vPos; varying vec3 vN;
+        vec3 ramp(float t){
+          vec3 c0=vec3(${HEAT[0]}), c1=vec3(${HEAT[1]}), c2=vec3(${HEAT[2]}), c3=vec3(${HEAT[3]}), c4=vec3(${HEAT[4]});
+          if (t < 0.25) return mix(c0,c1,t*4.0); if (t < 0.5) return mix(c1,c2,(t-0.25)*4.0); if (t < 0.75) return mix(c2,c3,(t-0.5)*4.0); return mix(c3,c4,(t-0.75)*4.0);
+        }
+        void main(){
+          vec3 s = clamp((vPos - bmin)/bsize, 0.0, 0.9999);
+          s = clamp((floor(s*cells + 0.0137) + 0.5)/cells, 0.0, 1.0);   // offset keeps faces that sit on a cell boundary from flickering
+          float d = w[0]*(1.0-s.x)*(1.0-s.y)*(1.0-s.z) + w[1]*s.x*(1.0-s.y)*(1.0-s.z) + w[2]*(1.0-s.x)*s.y*(1.0-s.z) + w[3]*s.x*s.y*(1.0-s.z)
+                  + w[4]*(1.0-s.x)*(1.0-s.y)*s.z + w[5]*s.x*(1.0-s.y)*s.z + w[6]*(1.0-s.x)*s.y*s.z + w[7]*s.x*s.y*s.z;
+          float t = whi - wlo < 1e-4 ? 0.0 : clamp((d - wlo)/(whi - wlo), 0.0, 1.0);
+          t = floor(t*7.999)/7.0;
+          float l = 0.72 + 0.28*abs(dot(normalize(vN), normalize(vec3(0.35,0.45,0.82))));
+          gl_FragColor = vec4(ramp(t)*l, 1.0);
+        }`
+    });
+  }
+  function clear(){ while (root.children.length){ const c = root.children.pop(); c.traverse(o=>{ if (o.geometry) o.geometry.dispose(); if (o.material && o.material !== mat) o.material.dispose(); }); } handles = []; }
+  function build(){
+    clear();
+    const P = [S.L, S.W, S.H];
+    root.scale.setScalar(1.9/Math.max(...P));
+    if (!mat) mat = heatMaterial();
+    let g;
+    if (model && model.pos){ g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(model.pos, 3)); g.computeVertexNormals(); }
+    else g = new THREE.BoxGeometry(...P);
+    root.add(new THREE.Mesh(g, mat));
+    root.add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(...P)), new THREE.LineBasicMaterial({color:0x6b7772, transparent:true, opacity:0.55})));
+    const rad = Math.max(...P)*0.045;
+    for (let i=0;i<8;i++){
+      const m = new THREE.Mesh(new THREE.SphereGeometry(rad, 20, 14), new THREE.MeshStandardMaterial({color:0xffffff, roughness:0.4}));
+      m.position.set(((i&1)?.5:-.5)*P[0], ((i&2)?.5:-.5)*P[1], ((i&4)?.5:-.5)*P[2]);
+      m.userData.i = i; root.add(m); handles.push(m);
+      const ring = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.SphereGeometry(rad*1.02, 8, 4)), new THREE.LineBasicMaterial({color:0x17201d, transparent:true, opacity:0.35}));
+      m.add(ring);
+    }
+    cgMark = new THREE.Mesh(new THREE.SphereGeometry(Math.max(...P)*0.03, 16, 12), new THREE.MeshBasicMaterial({color:0x17201d, depthTest:false, transparent:true}));
+    cgMark.renderOrder = 20; root.add(cgMark);
+    const lg = new THREE.BufferGeometry(); lg.setAttribute("position", new THREE.BufferAttribute(new Float32Array(6), 3));
+    cgLine = new THREE.Line(lg, new THREE.LineDashedMaterial({color:0x17201d, dashSize:Math.max(...P)*0.03, gapSize:Math.max(...P)*0.02, depthTest:false, transparent:true}));
+    cgLine.renderOrder = 19; root.add(cgLine);
+    const center = new THREE.Mesh(new THREE.SphereGeometry(Math.max(...P)*0.012, 10, 8), new THREE.MeshBasicMaterial({color:0x17201d, depthTest:false, transparent:true, opacity:0.5}));
+    center.renderOrder = 18; root.add(center);
+    $("wChip").textContent = model ? model.name : "Box model";
+  }
+  function refresh(){
+    if (!ok) return;
+    const key = [S.L,S.W,S.H].map(v=>v.toFixed(4)).join(",") + "|" + (model ? model.name + ":" + model.pos.length + ":" + model.rev : "box");
+    if (key !== geoKey){ geoKey = key; build(); }
+    const w = cornerWeights(), lo = Math.min(...w), hi = Math.max(...w), P = [S.L, S.W, S.H];
+    mat.uniforms.w.value = w.slice(); mat.uniforms.wlo.value = lo; mat.uniforms.whi.value = hi;
+    mat.uniforms.bmin.value.set(-P[0]/2, -P[1]/2, -P[2]/2); mat.uniforms.bsize.value.set(P[0], P[1], P[2]);
+    handles.forEach(h => {
+      const v = w[h.userData.i], t = wLevel(v, lo, hi);
+      h.material.color.setRGB(...heatRGB(t)); h.scale.setScalar(0.75 + 0.07*v + (h.userData.i===hoverI ? 0.25 : 0));
+    });
+    const cg = productCG();
+    cgMark.position.set(...cg);
+    const a = cgLine.geometry.attributes.position.array; a.set([0,0,0, cg[0],cg[1],cg[2]]); cgLine.geometry.attributes.position.needsUpdate = true; cgLine.computeLineDistances();
+    draw();
+  }
+  function placeCamera(){ const cp = Math.cos(pitch); camera.position.set(target.x + dist*cp*Math.cos(yaw), target.y + dist*cp*Math.sin(yaw), target.z + dist*Math.sin(pitch)); camera.lookAt(target); camera.updateMatrixWorld(); }
+  function draw(){ if (!ok || !host.clientWidth) return; placeCamera(); renderer.render(scene, camera); }
+  function size(){ if (!ok || !host.clientWidth) return; const w = host.clientWidth, h = Math.max(340, Math.min(480, w*0.75)); host.style.height = h+"px"; renderer.setSize(w, h, false); camera.aspect = w/h; camera.updateProjectionMatrix(); draw(); }
+  function ndc(e){ const r = canvas.getBoundingClientRect(); return new THREE.Vector2(((e.clientX-r.left)/r.width)*2-1, -((e.clientY-r.top)/r.height)*2+1); }
+  function pick(e){ placeCamera(); const ray = new THREE.Raycaster(); ray.setFromCamera(ndc(e), camera); const hit = ray.intersectObjects(handles, false)[0]; return hit ? hit.object.userData.i : -1; }
+  function zoomAt(e, factor){
+    const nd = Math.max(0.4, Math.min(12, dist*factor)); factor = nd/dist; placeCamera();
+    const ray = new THREE.Raycaster(); ray.setFromCamera(ndc(e), camera);
+    const hit = ray.intersectObjects(root.children.filter(o=>o.isMesh), false)[0];
+    let p = hit ? hit.point : null;
+    if (!p){ const n = new THREE.Vector3(); camera.getWorldDirection(n); const pl = new THREE.Plane().setFromNormalAndCoplanarPoint(n, target); p = new THREE.Vector3(); if (!ray.ray.intersectPlane(pl, p)) p = target.clone(); }
+    target.sub(p).multiplyScalar(factor).add(p); dist = nd; draw();
+  }
+  function panBy(dx, dy){ const wpp = 2*dist*Math.tan(camera.fov*Math.PI/360)/(canvas.clientHeight||1); const rt = new THREE.Vector3(), up = new THREE.Vector3(); camera.matrixWorld.extractBasis(rt, up, new THREE.Vector3()); target.addScaledVector(rt, -dx*wpp).addScaledVector(up, dy*wpp); draw(); }
+  function setW(i, delta){
+    const w = (S.wc && S.wc.length===8) ? S.wc.slice() : [1,1,1,1,1,1,1,1];
+    w[i] = Math.max(0, Math.min(9, w[i] + delta));
+    if (!w.some(v=>v>0)) return toast("At least one corner needs some weight");
+    S.wc = w; update();
+    const hv = $("wHover"); if (!hv.hidden && hoverI === i) hv.textContent = `${CORNER_NAMES(i)} · weight ${w[i]}`;
+  }
+  if (ok){
+    let down = null, mode = null;
+    canvas.addEventListener("contextmenu", e => e.preventDefault());
+    canvas.addEventListener("pointerdown", e => { canvas.setPointerCapture(e.pointerId); down = {x:e.clientX, y:e.clientY, lx:e.clientX, ly:e.clientY, b:e.button, shift:e.shiftKey, moved:false}; mode = (e.button===2 || e.button===1 || e.shiftKey) ? "pan" : "orbit"; });
+    canvas.addEventListener("pointermove", e => {
+      if (down){
+        const dx = e.clientX-down.lx, dy = e.clientY-down.ly; down.lx = e.clientX; down.ly = e.clientY;
+        if (Math.hypot(e.clientX-down.x, e.clientY-down.y) > 4) down.moved = true;
+        if (!down.moved) return;
+        if (mode === "pan") panBy(dx, dy); else { yaw -= dx*0.008; pitch = Math.max(-1.45, Math.min(1.45, pitch + dy*0.008)); draw(); }
+        return;
+      }
+      const i = pick(e), hv = $("wHover");
+      if (i !== hoverI){ hoverI = i; refresh(); }
+      canvas.style.cursor = i >= 0 ? "pointer" : "grab";
+      if (i >= 0){ const r = host.getBoundingClientRect(); hv.hidden = false; hv.style.left = (e.clientX - r.left) + "px"; hv.style.top = (e.clientY - r.top) + "px"; hv.textContent = `${CORNER_NAMES(i)} · weight ${cornerWeights()[i]}`; }
+      else hv.hidden = true;
+    });
+    canvas.addEventListener("pointerleave", () => { $("wHover").hidden = true; if (hoverI !== -1){ hoverI = -1; refresh(); } });
+    canvas.addEventListener("pointerup", e => {
+      if (down && !down.moved){ const i = pick(e); if (i >= 0) setW(i, (down.b === 2 || down.shift) ? -1 : 1); }
+      down = null; mode = null;
+    });
+    canvas.addEventListener("wheel", e => { e.preventDefault(); const st = Math.max(-1, Math.min(1, e.deltaY/(e.deltaMode===1?3:100))); zoomAt(e, Math.pow(1.12, st)); }, {passive:false});
+    canvas.addEventListener("dblclick", e => { if (pick(e) < 0) reset(); });
+    if (window.ResizeObserver) new ResizeObserver(size).observe(host);
+  }
+  function reset(){ yaw=HOME.yaw; pitch=HOME.pitch; dist=HOME.dist; if (target) target.set(0,0,0); draw(); }
+  function resetMaterial(){ if (mat) mat.dispose(); mat = null; geoKey = ""; refresh(); }
+  return {refresh, size, reset, setW, resetMaterial};
+})();
+
+function renderWeightPanel(r){
+  const w = cornerWeights(), lo = Math.min(...w), hi = Math.max(...w);
+  const cell = i => { const t = wLevel(w[i], lo, hi); return `<div class="wc" style="background:${heatCSS(t)};${t>0.6?"color:#fff":""}">
+      <span class="wn" style="${t>0.6?"color:#fff":""}">${i&1?"Far":"Near"} · ${i&2?"right":"left"}</span>
+      <span class="wrow"><button data-wi="${i}" data-d="-1" aria-label="Less weight, ${CORNER_NAMES(i)}" ${w[i]<=0?"disabled":""}>−</button><span class="wv" style="${t>0.6?"color:#fff":""}">${w[i]}</span><button data-wi="${i}" data-d="1" aria-label="More weight, ${CORNER_NAMES(i)}" ${w[i]>=9?"disabled":""}>+</button></span></div>`; };
+  // laid out as seen from above: far end at the top, left on the left
+  const layer = (z, name) => `<div class="wlayer"><span class="lt"><span>${name} corners</span><span>looking down</span></span><div class="grid">${cell(1|z)}${cell(3|z)}${cell(0|z)}${cell(2|z)}</div></div>`;
+  $("wGrid").innerHTML = layer(4, "Top") + layer(0, "Bottom");
+  $("wGrid").querySelectorAll("button[data-wi]").forEach(b => b.addEventListener("click", () => weightView.setW(+b.dataset.wi, +b.dataset.d)));
+  const cg = r.cg, P = [S.L, S.W, S.H];
+  const ax = [["Length", "far end", "near end"], ["Width", "right side", "left side"], ["Height", "top", "bottom"]];
+  const kTop = r.faces.reduce((m,x)=> x.kMax > m.kMax ? x : m, r.faces[0]);
+  $("cgRead").innerHTML = `<span class="h">Center of gravity, from the envelope center</span>` + ax.map(([n,pos,neg],k) => {
+    const v = cg[k], pct = Math.abs(v)/P[k]*100;
+    return `<span class="k">${n}</span><span class="v">${pct < 0.5 ? "centered" : `${v>0?"+":"−"}${fL(Math.abs(v))} ${uL()} toward ${v>0?pos:neg} (${fmt(pct,0)}%)`}</span>`;
+  }).join("") + `<span class="k">Heaviest pad load</span><span class="v">${kTop.kMax > 1.005 ? `×${fmt(kTop.kMax,2)} on the ${kTop.name.toLowerCase()}` : "even"}</span>`
+    + (model ? `<span class="h" style="margin-top:6px">With uniform corner weights the CG still follows the part's own shape.</span>` : "");
+}
+
+/* ---------- Model import ---------- */
+function toast(msg){ const t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast._t); toast._t = setTimeout(()=>t.hidden=true, 2400); }
+
+function parseSTL(buf){
+  const dv = new DataView(buf);
+  if (buf.byteLength >= 84){
+    const n = dv.getUint32(80, true);
+    if (84 + n*50 === buf.byteLength){
+      const out = new Float32Array(n*9);
+      for (let i=0;i<n;i++){ const o = 84 + i*50 + 12; for (let j=0;j<9;j++) out[i*9+j] = dv.getFloat32(o+j*4, true); }
+      return out;
+    }
+  }
+  const txt = new TextDecoder().decode(buf); const re = /vertex\s+([-+\d.eE]+)\s+([-+\d.eE]+)\s+([-+\d.eE]+)/g; const v=[]; let m;
+  while ((m = re.exec(txt))) v.push(+m[1], +m[2], +m[3]);
+  return new Float32Array(v);
+}
+function parseOBJ(txt){
+  const vs=[], out=[];
+  txt.split(/\r?\n/).forEach(line => {
+    const p = line.trim().split(/\s+/);
+    if (p[0]==="v") vs.push([+p[1],+p[2],+p[3]]);
+    else if (p[0]==="f"){
+      const idx = p.slice(1).map(s=>{ const i=parseInt(s.split("/")[0],10); return i<0 ? vs.length+i : i-1; });
+      for (let k=1;k<idx.length-1;k++) [idx[0],idx[k],idx[k+1]].forEach(i=>{ const q=vs[i]; if(q) out.push(q[0],q[1],q[2]); });
+    }
+  });
+  return new Float32Array(out);
+}
+let occtPromise = null;
+const OCCT_BASE = "https://cdn.jsdelivr.net/npm/occt-import-js@0.0.22/dist/";
+function loadOCCT(){
+  if (occtPromise) return occtPromise;
+  occtPromise = new Promise((res, rej) => {
+    const fail = () => { occtPromise = null; rej(new Error("STEP reader could not start here. Open the downloaded .html file in your browser, or export STL from your CAD.")); };
+    const timer = setTimeout(fail, 45000);
+    const go = () => {
+      try {
+        window.occtimportjs({locateFile: p => OCCT_BASE + p})
+          .then(o => { clearTimeout(timer); res(o); }, () => { clearTimeout(timer); fail(); });
+      } catch(e){ clearTimeout(timer); fail(); }
+    };
+    if (window.occtimportjs) return go();
+    const sc = document.createElement("script"); sc.src = OCCT_BASE + "occt-import-js.js"; sc.crossOrigin = "anonymous";
+    sc.onload = go; sc.onerror = () => { clearTimeout(timer); fail(); };
+    document.head.appendChild(sc);
+  });
+  return occtPromise;
+}
+async function importFile(file){
+  const ext = file.name.split(".").pop().toLowerCase();
+  try {
+    let pos, isStep = false;
+    if (ext === "stl") pos = parseSTL(await file.arrayBuffer());
+    else if (ext === "obj") pos = parseOBJ(await file.text());
+    else if (ext === "step" || ext === "stp"){
+      toast("Loading the STEP reader (about 8 MB, first time only)…");
+      const occt = await loadOCCT();
+      const r = occt.ReadStepFile(new Uint8Array(await file.arrayBuffer()), {linearUnit:"inch", linearDeflectionType:"bounding_box_ratio", linearDeflection:0.002, angularDeflection:0.5});
+      if (!r.success || !r.meshes.length) throw new Error("No solid geometry found in this STEP file");
+      const arr=[];
+      r.meshes.forEach(m => { const p = m.attributes.position.array, ix = m.index ? m.index.array : null;
+        if (ix) for (let i=0;i<ix.length;i++) arr.push(p[ix[i]*3], p[ix[i]*3+1], p[ix[i]*3+2]); else for (let i=0;i<p.length;i++) arr.push(p[i]); });
+      pos = new Float32Array(arr); isStep = true;
+    } else throw new Error("Use a .step, .stp, .stl or .obj file");
+    if (!pos.length) throw new Error("The file has no triangles");
+    rawModel = {pos, name:file.name, isStep};
+    if (!isStep){
+      // guess units: mm unless the part would be tiny
+      const ext3 = bboxOf(pos).size; modelUnits = Math.max(...ext3) < 40 ? "in" : "mm"; $("mUnits").value = modelUnits;
+    }
+    applyModel(); S.bear = "sil"; S.translucent = true; $("modelBox").hidden = false; writeInputs(); update(); viewer.resetView();
+    toast(`${file.name} loaded`);
+  } catch(e){ toast(e.message || "Could not read that file"); }
+}
+function bboxOf(p){
+  const mn=[Infinity,Infinity,Infinity], mx=[-Infinity,-Infinity,-Infinity];
+  for (let i=0;i<p.length;i+=3) for (let k=0;k<3;k++){ const v=p[i+k]; if(v<mn[k])mn[k]=v; if(v>mx[k])mx[k]=v; }
+  return {mn, mx, size:[mx[0]-mn[0], mx[1]-mn[1], mx[2]-mn[2]]};
+}
+function applyModel(){
+  const scale = rawModel.isStep ? 1 : ({mm:1/25.4, cm:1/2.54, m:39.3701, in:1})[modelUnits];
+  const src = rawModel.pos, p = new Float32Array(src.length);
+  for (let i=0;i<src.length;i++) p[i] = src[i]*scale;
+  setModelPositions(p, rawModel.name);
+}
+function setModelPositions(p, name){
+  const bb = bboxOf(p), c = bb.mn.map((v,k)=>v+bb.size[k]/2);
+  for (let i=0;i<p.length;i+=3){ p[i]-=c[0]; p[i+1]-=c[1]; p[i+2]-=c[2]; }
+  // volume, area, centroid
+  let vol=0, area=0, cg=[0,0,0];
+  for (let i=0;i<p.length;i+=9){
+    const ax=p[i],ay=p[i+1],az=p[i+2], bx=p[i+3],by=p[i+4],bz=p[i+5], cx=p[i+6],cy=p[i+7],cz=p[i+8];
+    const v = (ax*(by*cz-bz*cy) - ay*(bx*cz-bz*cx) + az*(bx*cy-by*cx))/6;
+    vol += v; cg[0]+=v*(ax+bx+cx)/4; cg[1]+=v*(ay+by+cy)/4; cg[2]+=v*(az+bz+cz)/4;
+    const ux=bx-ax,uy=by-ay,uz=bz-az, wx=cx-ax,wy=cy-ay,wz=cz-az;
+    area += 0.5*Math.hypot(uy*wz-uz*wy, uz*wx-ux*wz, ux*wy-uy*wx);
+  }
+  if (vol < 0) { vol = -vol; cg = cg.map(x=>-x); }
+  cg = vol>1e-9 ? cg.map(x=>x/vol) : [0,0,0];
+  model = {pos:p, dims:bb.size, vol, area, cg, name, sil: silhouettes(p, bb.size), rev:(model && model.name===name ? (model.rev||0)+1 : 0)};
+  S.L = bb.size[0]; S.W = bb.size[1]; S.H = bb.size[2];
+  renderModelInfo();
+}
+function silhouettes(p, size){
+  const res = [];
+  const pairs = [[1,2],[0,2],[0,1]]; // projection along x, y, z
+  pairs.forEach(([u,v]) => {
+    const su = size[u]||1e-6, sv = size[v]||1e-6, N = 420, k = N/Math.max(su,sv);
+    const w = Math.max(2, Math.ceil(su*k)), h = Math.max(2, Math.ceil(sv*k));
+    const cv = document.createElement("canvas"); cv.width=w; cv.height=h; const ctx = cv.getContext("2d");
+    ctx.fillStyle = "#000"; ctx.beginPath();
+    for (let i=0;i<p.length;i+=9){
+      ctx.moveTo((p[i+u]+su/2)*k, (p[i+v]+sv/2)*k); ctx.lineTo((p[i+3+u]+su/2)*k, (p[i+3+v]+sv/2)*k); ctx.lineTo((p[i+6+u]+su/2)*k, (p[i+6+v]+sv/2)*k); ctx.closePath();
+    }
+    ctx.fill("nonzero"); ctx.stroke();
+    const d = ctx.getImageData(0,0,w,h).data; let n=0; for (let i=3;i<d.length;i+=4) if (d[i]>127) n++;
+    res.push(n/(k*k));
+  });
+  return res;
+}
+function rotateModel(axis){
+  if (!model) return;
+  const p = model.pos, [i,j] = axis===0?[1,2]:axis===1?[2,0]:[0,1];
+  for (let q=0;q<p.length;q+=3){ const a=p[q+i], b=p[q+j]; p[q+i]=-b; p[q+j]=a; }
+  if (rawModel) { const r = rawModel.pos, sc = rawModel.isStep ? 1 : ({mm:1/25.4, cm:1/2.54, m:39.3701, in:1})[modelUnits];
+    rawModel.pos = new Float32Array(p.length); for (let q=0;q<p.length;q++) rawModel.pos[q]=p[q]/sc; }
+  setModelPositions(p, model.name); writeInputs(); update();
+}
+function renderModelInfo(){
+  if (!model) return;
+  const bbVol = model.dims[0]*model.dims[1]*model.dims[2];
+  const cgOff = Math.hypot(...model.cg)/Math.max(...model.dims)*100;
+  const items = [
+    ["Envelope", model.dims.map(v=>fL(v, metric?0:2)).join(" × ") + " " + uL()],
+    ["Volume", metric ? fmt(model.vol*16.387064,0)+" cm³" : fmt(model.vol,1)+" in³"],
+    ["Fill of envelope", fmt(model.vol/bbVol*100,0)+"%"],
+    ["Silhouette area L·W", fmt(A_out(model.sil[2]), metric?0:1)+" "+uA()],
+    ["CG offset", fmt(cgOff,1)+"% of length"],
+    ["Triangles", fmt(model.pos.length/9,0)]
+  ];
+  $("modelInfo").innerHTML = items.map(([k,v])=>`<span>${k}</span><span>${v}</span>`).join("");
+}
+
+/* ---------- Hover help ---------- */
+const TIPS = {
+  // inputs and controls (by element id; shown on the whole field)
+  uImp: "Work in inches, pounds and psi. Switching units converts every value; nothing is recalculated differently.",
+  uMet: "Work in millimeters, kilograms and kPa. Switching units converts every value; nothing is recalculated differently.",
+  pName: "A label for this product. Only used to identify your session; it does not affect the calculation.",
+  "tab-overview": "The 3D pack and a thickness card for each face.",
+  "tab-faces": "Full working for all six faces: loads, thicknesses, peak G, strain and checks. Edit per-face cut-outs here.",
+  "tab-compare": "Every foam in the library sized for this product, smallest carton first.",
+  "tab-curve": "Cushion curve for one face: where the pad operates relative to the design limit and creep zone.",
+  "tab-ref": "Editable drop-height table and the method, assumptions and limits.",
+  calcCell: "Click to see the formula behind this number, worked through with this face's values, on the Reference tab.",
+  eqFace: "Choose which face's numbers fill the worked calculation.",
+  vReset: "Return the 3D view to its starting angle and zoom. Double-click the view or press R does the same.",
+  designsMenu: "Save the current design under a name and reload it later. Designs are stored in this browser only; 3D models are not saved.",
+  copyMenu: "Copy a plain-text spec summary, or the pads and foam tables as CSV, to paste into documents and spreadsheets.",
+  displayMenu: "Theme, colorblind-safe colors, fractional inches and keyboard shortcuts.",
+  themeSeg: "Auto follows your system or the viewer's setting. Light and Dark force one look.",
+  cbWrap: "Swaps red and green status colors for blue, amber and magenta, adds symbols to flags, strengthens borders, and uses a colorblind-safe heat map.",
+  fracWrap: "Show inch values as fractions to the nearest 1/16 instead of decimals. Imperial units only.",
+  dimDiv: "Carrier dimensional-weight divisor. 139 in³/lb is the common US parcel value; 5000 cm³/kg is common elsewhere. Billable weight is the larger of actual and DIM weight, rounded up.",
+  fitAllow: "Clearance added on every side between the pads and the carton wall, for assembly and board tolerance. Adds to the carton ID.",
+  "tab-weight": "Bias the product's mass toward any corner with a heat map on the box or your CAD part. Pads are re-sized for the off-center load.",
+  wGrid: "The eight corners, laid out as seen from above. Use − and + to set each corner's relative weight from 0 to 9; density blends smoothly between them.",
+  wPresets: "Common weight layouts to start from. Uniform resets all corners to equal weight.",
+  cgRead: "Where the center of gravity sits relative to the center of the product envelope, and how unevenly that loads the worst pad.",
+  wReset: "Return the heat-map view to its starting angle and zoom.",
+  testAdv: "Exact critical G, design margin and ISTA package type.",
+  foamAdv: "Foam curve-fit details, custom supplier curve, stock thickness rounding and carton board.",
+  pL: "Product length, along the near-end to far-end axis. With a model loaded this comes from the model's envelope and is locked.",
+  pW: "Product width, between the left and right side faces. With a model loaded this comes from the model's envelope and is locked.",
+  pH: "Product height, vertical as shipped. The bottom face (ISTA face 3) takes the highest drop, so get this orientation right.",
+  pM: "Mass of the bare product. Foam and carton weight are estimated and added automatically to pick the ISTA weight band.",
+  pBear: "Area the foam presses against on each face. Bounding-box uses the full rectangular face. Model silhouette uses the part's projected footprint, which matches contour-cut foam better.",
+  dropZone: "Load a STEP, STL or OBJ file. STEP needs an internet connection the first time, to fetch the CAD reader. Dimensions, volume, center of gravity and footprint areas are pulled from the geometry. Files never leave your browser.",
+  mUnits: "Units the STL or OBJ file was exported in. These formats carry no units; STEP files are converted automatically.",
+  mRho: "Average density of the product, assuming uniform density. Used only by the Mass from density button.",
+  rotX: "Turn the model 90° about the length axis to change which face is down.",
+  rotY: "Turn the model 90° about the width axis to change which face is down.",
+  rotZ: "Turn the model 90° about the vertical axis to swap length and width.",
+  useRho: "Set the product mass to model volume × density. Hollow or multi-body models may overstate volume.",
+  clearModel: "Remove the 3D model and go back to typed box dimensions.",
+  tStd: "Test procedure that sets the drop heights. 3A covers parcel shipments up to 150 lb; 3B covers less-than-truckload freight up to 200 lb.",
+  tType: "ISTA package category. Auto applies the 3A size and weight definitions to the packed carton. Small packages also get the in-bag drops.",
+  fragPreset: "Typical damage-boundary ranges by product class. Pick one as a starting point, or choose Custom if you have a shock test result.",
+  fragG: "Critical acceleration: the peak G at which the product is damaged, ideally from a damage-boundary shock test (ASTM D3332).",
+  margin: "Percent subtracted from the critical G to give the design limit. Covers foam batch variation, temperature and curve-fit error. 10–25% is common.",
+  foamSel: "Cushion material used for all six pads. Each has its own fitted stress–energy curve, density and creep limit.",
+  cH: "Drop height of the vendor cushion curve you are reading from.",
+  cT: "Foam thickness of the vendor cushion curve you are reading from.",
+  cS: "Static load at the lowest point of that vendor curve.",
+  cG: "Peak G at the lowest point of that vendor curve. Use multiple-impact (2nd–5th drop average) data.",
+  cD: "Foam density. Used for foam weight in the packaged-weight estimate.",
+  cC: "Maximum long-term static load before the foam takes a permanent set in storage. Ask the supplier for creep data.",
+  stock: "Round each required thickness up to a buyable sheet or plank size. Peak G is then reported for the rounded thickness.",
+  board: "Corrugated wall for the outer carton. Adds its thickness to the outside dimensions and its weight to the packaged weight.",
+  remAll: "Manually remove this share of foam contact on every face (turns off auto-optimize), for example as corner blocks or ribs. Less area raises static load, which a stiff foam needs to cushion a light product.",
+  optBtn: "Set each face's removal to the static load that gives the thinnest pad, and keep it optimized as you change inputs.",
+  recBtn: "Rank every foam for this product and test, and explain the pick: carton size, pad thickness, warnings, material behavior and the runner-up.",
+  altCard: "Packaging alternatives for light, low-density or rugged products where foam pads may not be worth it. Rules of thumb; confirm by test.",
+  autoOptWrap: "On: each face's contact area is re-tuned whenever weight, size, test or foam change, so the foam always runs at its sweet spot. Off: cut-outs stay where you set them. A fixed cut-out tuned for one weight underloads the foam at lighter weights, and pads grow quickly. Moving the slider or editing a face turns this off.",
+  remReset: "Set removal back to 0% so every pad covers its whole face.",
+  tourBtn: "Walk through the main areas of the tool, one highlighted step at a time. Takes about a minute.",
+  translucentWrap: "See through the foam pads to the product inside. Turned on automatically when you load a 3D model.",
+  vAsm: "Show the pads in place around the product, inside the carton outline.",
+  vExp: "Pull the pads away from the product so each face and its cut-out pattern is visible.",
+  curveFace: "Choose which face's drop height and pad to plot.",
+  profReset: "Discard your edits to the drop-height table and restore the built-in values.",
+  // outputs (by key)
+  pad: "Stock pad thickness for this face, its peak G and drop height. Color shows status: green OK, amber flagged, red no solution. Click to see this face's cushion curve.",
+  readBottom: "Stock thickness for the bottom pad (face 3), which takes the highest drop in the sequence. Below it: the resulting peak G and the drop height.",
+  readOther: "Thickest stock pad needed among the top, sides and ends. Those faces see the lower edge, corner and face drops.",
+  readCarton: "Carton inside dimensions: the product plus its pads on each side. This is the number to spec, since board grade and ergonomic features change the outside size. An estimated outside size for the selected board is listed underneath.",
+  readWeight: "Product + estimated foam + estimated carton. This sets the ISTA weight band, package class and drop heights. DIM weight uses the estimated carton outside size and your DIM divisor; billable is the larger of the two, rounded up.",
+  chart: "Peak G versus static stress for the selected face's drop height. Solid curve: the chosen thickness. Dashed: neighbors. Dot: where the pad operates. Red dashed line: design limit. Shaded: above the creep limit.",
+  viewer: "3D preview of the product, its six pads and the carton outline. Pads with cut-outs are drawn as four corner blocks with the same total area. Drag to orbit, right-drag or Shift-drag to pan, scroll to zoom toward the cursor, double-click to reset.",
+  testHint: "Drop heights and design G currently applied, after the weight-band and package-type iteration.",
+  foamNote: "Fitted stress–energy coefficients for this foam (σd = a·e^(b·E)), the static load that minimizes thickness at your design G, and the creep limit.",
+  modelInfo: "Geometry measured from the model: envelope, enclosed volume, how much of the envelope the part fills, bottom footprint, and how far the center of gravity sits from the envelope center.",
+  // chips
+  "chip:OK": "Passes all checks: reaches the design G with no creep, bottoming, buckling or extrapolation warnings.",
+  "chip:Too stiff": "Static load is too low for this foam to reach the design G at any thickness. Remove contact area or use a softer foam.",
+  "chip:Creep": "Static load exceeds the foam's long-term limit. The pad will compress permanently in storage and lose protection.",
+  "chip:Bottoming": "Estimated dynamic strain is over 70%. The foam is near full compression, where real G rises faster than the model predicts.",
+  "chip:Off curve": "Static load is outside the range the foam's curve fit is based on. Treat the result as an extrapolation.",
+  "chip:Buckling": "With cut-outs split into four pads, each pad is too slender for its height and may tip or buckle. Rule: area per pad ≥ (1.33·t)².",
+  "chip:Single-use": "Expanded polystyrene crushes permanently, so performance drops sharply after the first impact on a face.",
+  "chip:ESD": "Static-dissipative grade, for ESD-sensitive electronics.",
+  "chip:Light side": "The center of gravity is off-center, so one side of this pad is lightly loaded. That side runs left of the cushion-curve minimum and gives a harsher ride. Pads with different thickness or density per side, or a different cut-out pattern, can even this out.",
+  "chip:No solution": "At least one face cannot reach the design G with this foam even at its optimum load."
+};
+const COLTIPS = {
+  face: [
+    "ISTA face number and name: 1 top, 2 right side, 3 bottom, 4 left side, 5 near end, 6 far end.",
+    "Highest drop this face sees in the selected procedure and weight band. Used as a flat drop for sizing.",
+    "Product area pressing on this face, from the bounding box or the model silhouette.",
+    "Share of the bearing area cut away from this pad. Type a value to override the slider or optimizer for this face.",
+    "Foam area actually touching the product after cut-outs.",
+    "Static stress on the most heavily loaded part of the pad: product weight over contact area, times the load skew. This is the x-axis of a cushion curve and what the pad is sized for.",
+    "How much harder the heavy side of this pad is loaded than average, because the center of gravity is off-center. Set the weight distribution in the Weight balance tab.",
+    "Exact thickness from the stress–energy solution to hit the design G. ∞ means no thickness works at this load.",
+    "Required thickness rounded up to the stock step. This is the pad to build.",
+    "Predicted peak deceleration on this drop with the stock thickness. Should be at or below the design limit.",
+    "Estimated maximum compression of the pad during the drop. Above about 70% the foam is near bottoming out.",
+    "Flags from creep, bottoming, buckling and curve-range checks. Hover a flag for details."
+  ],
+  lib: [
+    "Foam type and grade with typical uses. Click a heading to sort by that column; click again to reverse. Click a row to select that foam. 'Pick' marks the recommended foam.",
+    "Nominal foam density. Higher density foams carry higher static loads.",
+    "Bottom pad thickness for this foam at its optimum cut-out.",
+    "Thickest of the other five pads for this foam at its optimum cut-out.",
+    "Average area removed across the six faces by the optimizer. High values mean the foam is stiff for this product.",
+    "Estimated weight of the pads alone (contact area × thickness × density).",
+    "Carton inside dimensions: the product plus its pads. Board grade, hand holes or other ergonomic features add to the outside size, so they are left out here. Sorts by volume.",
+    "Summary of warnings for this foam. Sorts best to worst. Hover a flag for details."
+  ],
+  prof: [
+    "Upper end of each packaged-weight band. Weight from the product, foam and carton is compared against these.",
+    "Height for edge, corner and face drops other than the bottom-face high drop.",
+    "Highest bottom-face (face 3) drop in the band. In 3A this is the single high drop on face 3."
+  ]
+};
+function tipText(key){ return TIPS[key] || key; }
+function tipHeaders(tableId, arr){ $(tableId).querySelectorAll("thead th").forEach((th,i) => { if (arr[i]) th.dataset.tip = arr[i]; }); }
+function applyStaticTips(){
+  Object.keys(TIPS).forEach(k => {
+    if (k.startsWith("chip:") || k.startsWith("read")) return;
+    const el = document.getElementById(k); if (!el) return;
+    const target = el.matches("details.menu") ? el.querySelector("summary") : (el.closest("label.f") || el);
+    target.dataset.tip = k;
+  });
+}
+(() => {
+  const tip = $("tip"); let cur = null, timer = null;
+  function place(el){
+    const r = el.getBoundingClientRect(), tw = tip.offsetWidth, th = tip.offsetHeight, vw = innerWidth, vh = innerHeight;
+    let x = Math.min(Math.max(8, r.left + r.width/2 - tw/2), vw - tw - 8);
+    let y = r.top - th - 8; if (y < 8) y = Math.min(r.bottom + 8, vh - th - 8);
+    tip.style.left = x + "px"; tip.style.top = y + "px";
+  }
+  function show(el){
+    cur = el; tip.textContent = tipText(el.dataset.tip); tip.hidden = false; tip.classList.remove("on");
+    place(el); requestAnimationFrame(() => tip.classList.add("on"));
+    const ctl = el.matches("input,select,button") ? el : el.querySelector("input,select");
+    if (ctl) ctl.setAttribute("aria-describedby", "tip");
+  }
+  function hide(){ clearTimeout(timer); cur = null; tip.classList.remove("on"); tip.hidden = true; }
+  document.addEventListener("pointerover", e => {
+    if (e.pointerType === "touch") return;
+    const el = e.target.closest("[data-tip]");
+    if (el === cur) return;
+    clearTimeout(timer);
+    if (!el) { hide(); return; }
+    timer = setTimeout(() => show(el), cur ? 60 : 380);
+  });
+  document.addEventListener("pointerdown", hide);
+  document.addEventListener("focusin", e => { const el = e.target.closest("[data-tip]"); if (el && e.target.matches(":focus-visible")) show(el); });
+  document.addEventListener("focusout", hide);
+  document.addEventListener("keydown", e => { if (e.key === "Escape") hide(); });
+  addEventListener("scroll", hide, true);
+})();
+
+/* ---------- Guided tour ---------- */
+const tour = (() => {
+  const STEPS = [
+    {sel:null, title:"Foam Cushion Sizer", html:`<p>This tool estimates how thick each foam pad needs to be so your product survives the ISTA drop sequence, and what carton that leads to.</p><p>The tour visits every tab. It takes about two minutes.</p><p class="note">The page stays live during the tour: try anything, hover for help, and drag this card by its top strip if it is in the way.</p>`},
+    {sel:'[aria-labelledby="hProd"]', title:"1 · The product", html:`<p>Enter its outside dimensions and bare mass. Height is vertical as shipped; the bottom face takes the highest drop.</p><p>Or drop in a STEP, STL or OBJ file: dimensions, volume, center of gravity and the real footprint on each face come from the CAD. Rotate buttons set which face sits down.</p>`},
+    {sel:'[aria-labelledby="hTest"]', title:"2 · Fragility and test", html:`<p>Pick a fragility class and the ISTA procedure. <b>More settings</b> holds the exact critical G from a shock test, the design margin, the package type, and the carrier DIM divisor used for billable weight.</p>`},
+    {sel:'[aria-labelledby="hFoam"]', title:"3 · The foam", html:`<ul><li><b>Keep cut-outs optimized</b> re-tunes contact area as inputs change.</li><li><b>Recommend a foam</b> ranks the library and explains the pick.</li><li><b>More settings:</b> a custom supplier curve, stock rounding, carton board and a fit allowance per side.</li></ul>`},
+    {sel:'#readout', title:"The answer", html:`<p>Bottom pad, thickest other pad, carton inside dimensions (with an estimated outside size), and packaged weight with the drop heights it triggers plus DIM and billable weight.</p>`},
+    {sel:'#status', title:"What to do next", html:`<p>One line says whether the design works and offers the fix when it doesn't. Other notes, like weight bias or a lighter-duty alternative, stay folded until you open them.</p>`},
+    {sel:'#viewer', tab:"overview", place:"left", title:"Overview · the pack in 3D", html:`<p class="note">Try it now; the view responds while the tour is open.</p><ul><li>Drag to orbit, right-drag to pan, scroll to zoom at the cursor</li><li><b>Reset view</b> or double-click to recenter</li><li><b>Translucent foam</b> shows the part; <b>Exploded</b> separates the pads</li><li>The red dot is the center of gravity</li></ul>`},
+    {sel:'#padStrip', tab:"overview", place:"above", title:"Overview · each face", html:`<p>One card per face: stock thickness, peak G and drop height, with a status stripe. Click a card to open that face's cushion curve.</p>`},
+    {sel:'#wViewer', tab:"weight", place:"right", title:"Weight balance · heat map", html:`<p>Click a corner dot to shift mass there; shift-click or right-click to remove it. The surface shows density as a pixelated heat map, on your CAD part if one is loaded. The dark dot is the center of gravity.</p>`},
+    {sel:'.wside', tab:"weight", place:"left", title:"Weight balance · controls", html:`<p>The same eight corners as a grid seen from above, with presets for common layouts. The readout shows the CG offset on each axis and the worst pad load skew, which the pads are now sized for.</p>`},
+    {sel:'#faceTbl', wrap:true, tab:"faces", title:"Pads by face", html:`<p>The full working for all six ISTA faces: drop height, bearing and contact area, peak static load, load skew from an off-center CG, exact and stock thickness, peak G, strain and checks.</p><p>Type a removal % in any row to override that face. <b>Click any number</b> to jump to its worked formula on the Reference tab.</p>`},
+    {sel:'#libTbl', wrap:true, tab:"compare", title:"Compare foams", html:`<p>Every foam in the library sized for your product at its own best cut-outs. Click any heading to sort; click again to reverse. <b>Pick</b> marks the recommended foam. Click a row to switch to that foam.</p>`},
+    {sel:'.chartcard', tab:"curve", title:"Cushion curve", html:`<p>Peak G against static load for one face. The dot is where the pad runs; keep it under the red design line and out of the shaded creep zone. Dashed curves show neighboring thicknesses. Pick the face from the menu.</p>`},
+    {sel:'#pane-ref', tab:"ref", title:"Reference", html:`<ul><li><b>Worked calculation:</b> every formula for one face, with its numbers substituted, so you can check the math</li><li><b>When foam is more than you need:</b> bubble bags, mailers and corrugated alternatives</li><li><b>Drop-height profile:</b> edit the ISTA heights; 3B values are placeholders to verify</li><li><b>Method:</b> the equations, assumptions and limits</li></ul>`},
+    {sel:'#topTools', title:"Tools up top", html:`<ul><li><b>Designs:</b> save and reload named designs in this browser</li><li><b>Copy:</b> a spec summary for an ECO or email, or CSV tables for Excel</li><li><b>Display:</b> light or dark theme, colorblind-safe high contrast, fractional inches, keyboard shortcuts</li><li><b>Units:</b> inch or metric</li></ul>`},
+    {sel:'#tourBtn', tab:"overview", title:"Help is everywhere", html:`<p>Hover any control, card or column heading for a short explanation. Press <kbd>?</kbd> for keyboard shortcuts. Restart this tour from this button.</p>`}
+  ];
+  let i = 0, active = false, spot, card, raf = 0, timer = 0, moved = null;
+  function el(s){ if (!s.sel) return null; const e = document.querySelector(s.sel); return e && s.wrap ? (e.closest(".tblwrap") || e) : e; }
+  function build(){
+    spot = document.createElement("div"); spot.className = "tour-spot";
+    card = document.createElement("div"); card.className = "tour-card"; card.setAttribute("role","dialog"); card.setAttribute("aria-modal","false"); card.setAttribute("aria-labelledby","tourTitle");
+    document.body.append(spot, card);
+    // drag the card by its header
+    let d = null;
+    card.addEventListener("pointerdown", e => {
+      if (!e.target.closest(".grip")) return;
+      const r = card.getBoundingClientRect(); d = {dx:e.clientX-r.left, dy:e.clientY-r.top};
+      card.setPointerCapture(e.pointerId); card.style.transition = "none"; e.preventDefault();
+    });
+    card.addEventListener("pointermove", e => {
+      if (!d) return;
+      const x = Math.min(Math.max(4, e.clientX-d.dx), innerWidth-card.offsetWidth-4), y = Math.min(Math.max(4, e.clientY-d.dy), innerHeight-card.offsetHeight-4);
+      moved = {x, y}; card.style.left = x+"px"; card.style.top = y+"px";
+    });
+    const up = () => { if (d){ d = null; card.style.transition = ""; } };
+    card.addEventListener("pointerup", up); card.addEventListener("pointercancel", up);
+  }
+  function fits(o, cw, ch, vw, vh){ return o.x >= 8 && o.y >= 8 && o.x + cw <= vw - 8 && o.y + ch <= vh - 8; }
+  function position(){
+    if (!active) return;
+    const s = STEPS[i], t = el(s), vw = innerWidth, vh = innerHeight, pad = 8;
+    let r = null;
+    if (!t){ spot.style.cssText = `top:${vh/2}px;left:${vw/2}px;width:0;height:0`; }
+    else {
+      r = t.getBoundingClientRect();
+      const top = Math.max(4, r.top - pad), left = Math.max(4, r.left - pad);
+      const bottom = Math.min(vh - 4, r.bottom + pad), right = Math.min(vw - 4, r.right + pad);
+      spot.style.cssText = `top:${top}px;left:${left}px;width:${Math.max(0,right-left)}px;height:${Math.max(0,bottom-top)}px`;
+    }
+    if (moved){ card.style.left = Math.min(moved.x, vw-card.offsetWidth-4)+"px"; card.style.top = Math.min(moved.y, vh-card.offsetHeight-4)+"px"; return; }
+    const cw = card.offsetWidth, ch = card.offsetHeight, m = 14;
+    let pos;
+    if (!r) pos = {x:(vw-cw)/2, y:(vh-ch)/2};
+    else if (vw < 700) pos = {x:(vw-cw)/2, y: r.top > vh/2 ? 16 : vh - ch - 16};
+    else {
+      const cy = Math.min(Math.max(8, r.top), vh - ch - 8), cx = Math.min(Math.max(8, r.left), vw - cw - 8);
+      const opts = {
+        right: {x:r.right + m, y:cy}, left: {x:r.left - m - cw, y:cy},
+        below: {x:cx, y:r.bottom + m}, above: {x:cx, y:r.top - m - ch}
+      };
+      const order = [s.place, "right", "below", "above", "left"].filter(Boolean);
+      const k = order.find(k => fits(opts[k], cw, ch, vw, vh));
+      pos = k ? opts[k] : {x:vw - cw - 16, y:vh - ch - 16};
+    }
+    card.style.left = Math.max(8, pos.x) + "px"; card.style.top = Math.max(8, pos.y) + "px";
+  }
+  function onMove(){ cancelAnimationFrame(raf); raf = requestAnimationFrame(position); }
+  function show(n){
+    i = Math.max(0, Math.min(STEPS.length-1, n));
+    moved = null;
+    const s = STEPS[i];
+    if (s.tab) setTab(s.tab);
+    if (s.open){ const d = document.querySelector(s.sel); if (d) d.open = true; }
+    card.innerHTML = `<div class="grip" title="Drag to move"><span class="count">Step ${i+1} of ${STEPS.length}</span><span class="drag">⠿ drag</span></div><h4 id="tourTitle">${s.title}</h4>${s.html}
+      <div class="nav"><button class="btn ghost" data-a="skip">${i===STEPS.length-1?"Close":"Skip tour"}</button>
+      <span class="dots" aria-hidden="true">${STEPS.map((_,k)=>`<i class="${k===i?"on":""}"></i>`).join("")}</span>
+      <span class="btns">${i>0?'<button class="btn" data-a="back">Back</button>':""}<button class="btn primary" data-a="next">${i===STEPS.length-1?"Done":"Next"}</button></span></div>`;
+    card.querySelectorAll("button").forEach(b => b.addEventListener("click", () => { const a = b.dataset.a; if (a==="next") (i===STEPS.length-1 ? end() : show(i+1)); else if (a==="back") show(i-1); else end(); }));
+    const t = el(s);
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (t){
+      const r = t.getBoundingClientRect();
+      if (r.top < 70 || r.bottom > innerHeight - 70) t.scrollIntoView({block: r.height > innerHeight*0.6 ? "start" : "center", behavior: reduce ? "auto" : "smooth"});
+    }
+    position(); setTimeout(position, 420);
+    card.querySelector('[data-a="next"]').focus({preventScroll:true});
+  }
+  function key(e){
+    if (!active) return;
+    const inField = e.target.closest && e.target.closest("input,select,textarea,[contenteditable],[role=tab],canvas");
+    if (e.key === "Escape") { e.preventDefault(); end(); }
+    else if (inField) return;  // leave arrow keys to the control being used
+    else if (e.key === "ArrowRight") { e.preventDefault(); i===STEPS.length-1 ? end() : show(i+1); }
+    else if (e.key === "ArrowLeft") { e.preventDefault(); show(i-1); }
+  }
+  function start(){
+    if (active) return; if (!card) build();
+    active = true; spot.hidden = card.hidden = false;
+    $("tip").hidden = true;
+    addEventListener("scroll", onMove, true); addEventListener("resize", onMove); addEventListener("keydown", key);
+    timer = setInterval(position, 250);   // follow layout changes while the user works
+    show(0);
+  }
+  function end(){
+    active = false; spot.hidden = card.hidden = true; clearInterval(timer);
+    removeEventListener("scroll", onMove, true); removeEventListener("resize", onMove); removeEventListener("keydown", key);
+    try { localStorage.setItem("fcs-tour-seen","1"); } catch(e){}
+    $("tourBtn").focus({preventScroll:true});
+  }
+  return {start};
+})();
+
+/* ---------- Display, copy, saved designs, shortcuts ---------- */
+const HOST_THEME = document.documentElement.getAttribute("data-theme");
+function applyDisplay(){
+  const root = document.documentElement, t = S.theme || "auto";
+  if (t === "auto") { if (HOST_THEME) root.setAttribute("data-theme", HOST_THEME); else root.removeAttribute("data-theme"); }
+  else root.setAttribute("data-theme", t);
+  if (S.cb) root.setAttribute("data-cb", "1"); else root.removeAttribute("data-cb");
+  const want = S.cb ? HEAT_CB : HEAT_STD;
+  if (HEAT !== want){ HEAT = want; weightView.resetMaterial(); }
+  document.querySelectorAll(".ramp i").forEach((el,k) => el.style.background = heatCSS(k/7));
+}
+function setUnits(m){ metric = m; fillStock(); writeInputs(); update(); }
+function closeMenus(){ document.querySelectorAll(".menu[open]").forEach(m => m.open = false); }
+function openModal(id){ const m = $(id); m.hidden = false; const b = m.querySelector("[data-close]"); if (b) b.focus(); }
+function copyText(text, okMsg){
+  const fallback = () => { $("copyText").value = text; openModal("copyModal"); const ta = $("copyText"); ta.focus(); ta.select(); };
+  try {
+    if (!navigator.clipboard || !navigator.clipboard.writeText) return fallback();
+    navigator.clipboard.writeText(text).then(() => toast(okMsg), fallback);
+  } catch(e){ fallback(); }
+}
+const csvCell = v => { const t = String(v ?? ""); return /[",\n]/.test(t) ? `"${t.replace(/"/g,'""')}"` : t; };
+const csv = rows => rows.map(r => r.map(csvCell).join(",")).join("\n");
+function specText(){
+  const r = lastRes, f = r.f, P = [S.L, S.W, S.H], cg = r.cg || [0,0,0], u = uL();
+  const L = [];
+  L.push(`FOAM CUSHION DESIGN — ${S.name || "Unnamed product"}`);
+  L.push(`Generated ${new Date().toLocaleDateString()} with Foam Cushion Sizer (stress–energy method). Starting point; confirm by test.`);
+  L.push("");
+  L.push(`Product      ${P.map(v=>fL(v)).join(" × ")} ${u} (L × W × H), ${fM(S.M)} ${uM()}`);
+  const cgAx = ["L","W","H"].map((n,k) => Math.abs(cg[k]) >= 0.005*P[k] ? `${n} ${cg[k]>=0?"+":"−"}${fL(Math.abs(cg[k]))}` : null).filter(Boolean);
+  if (cgAx.length) L.push(`CG offset    ${cgAx.join(", ")} ${u} from envelope center`);
+  if (model) L.push(`Geometry     ${model.name}`);
+  L.push(`Test         ${PROFILES[S.std].label}, ${TYPE_LABEL[r.type].toLowerCase()} package; drops ${fL(r.H.base,0)} ${u}, bottom face ${fL(r.H.bottom,0)} ${u}`);
+  L.push(`Fragility    ${S.fragG} G critical, ${S.margin}% margin → design limit ${fmt(r.Gd,0)} G`);
+  L.push(`Foam         ${f.name}${S.autoOpt ? ", cut-outs optimized" : ""}`);
+  L.push("");
+  L.push(`Face          Drop   Removed  Static pk  Skew   Stock t   Peak G  Checks`);
+  r.faces.forEach(x => L.push(`${(x.id+" "+x.name).padEnd(13)} ${(fL(x.h,0)+" "+u).padEnd(6)} ${(Math.round(x.r*100)+"%").padEnd(8)} ${(fP(x.sMax)+" "+uP()).padEnd(10)} ${(x.kMax>1.005?"×"+fmt(x.kMax,2):"—").padEnd(6)} ${(isFinite(x.ts)?fL(x.ts)+" "+u:"none").padEnd(9)} ${(isFinite(x.G)?fmt(x.G,0):"—").padEnd(7)} ${x.flags.map(q=>q.t).join(", ")}`));
+  L.push("");
+  L.push(`Carton ID    ${r.inner.map(v=>fL(v,metric?0:2)).join(" × ")} ${u}${S.fit ? ` (incl. ${fL(S.fit)} ${u} fit allowance per side)` : ""}`);
+  if (S.board !== "none") L.push(`Carton OD    ~${r.outer.map(v=>fL(v,metric?0:2)).join(" × ")} ${u}, ${S.board === "dw" ? "double wall" : "single wall"} (estimate)`);
+  L.push(`Foam weight  ${fM(r.foamWt,2)} ${uM()}`);
+  L.push(`Packed wt    ${fM(r.pkgWt)} ${uM()}; DIM ${fM(dimWt(r),1)} ${uM()} (divisor ${metric ? Math.round(S.dimDiv*16.387064/0.45359237)+" cm³/kg" : S.dimDiv+" in³/lb"}); billable ${billable(r)} ${uM()}`);
+  L.push("");
+  L.push("Notes: generic multiple-impact foam data (2nd–5th drop average, room temperature). Flat-drop sizing at each face's highest drop height. Verify with supplier cushion curves and an ISTA test.");
+  return L.join("\n");
+}
+function facesCSV(){
+  const r = lastRes, u = uL();
+  const rows = [["Face","Name",`Drop (${u})`,`Bearing (${uA()})`,"Removed %",`Contact (${uA()})`,`Static peak (${uP()})`,"Load skew",`Required (${u})`,`Stock (${u})`,"Peak G","Strain %","Checks"]];
+  r.faces.forEach(x => rows.push([x.id, x.name, +L_out(x.h).toFixed(1), +A_out(x.A).toFixed(2), Math.round(x.r*100), +A_out(x.Ac).toFixed(2), +P_out(x.sMax).toFixed(3), +x.kMax.toFixed(3), isFinite(x.t)?+L_out(x.t).toFixed(3):"", isFinite(x.ts)?+L_out(x.ts).toFixed(3):"", isFinite(x.G)?Math.round(x.G):"", isFinite(x.strain)?Math.round(x.strain*100):"", x.flags.map(q=>q.t).join("; ")]));
+  return csv(rows);
+}
+function libCSV(){
+  const u = uL(), rows = [["Foam",`Density (${metric?"kg/m3":"pcf"})`,`Bottom (${u})`,`Others (${u})`,"Avg removed %",`Foam weight (${uM()})`,`Carton ID L (${u})`,`Carton ID W (${u})`,`Carton ID H (${u})`,"Status"]];
+  sortRows(computeLibrary()).forEach(x => rows.push([x.f.name, +D_out(x.r.f.pcf).toFixed(1), isFinite(x.bot)?+L_out(x.bot).toFixed(3):"", isFinite(x.oth)?+L_out(x.oth).toFixed(3):"", Math.round(x.avgR*100), x.r.feasible?+M_out(x.r.foamWt).toFixed(3):"", ...(x.r.feasible ? x.outer.map(v=>+L_out(v).toFixed(2)) : ["","",""]), x.fl.map(q=>q.t).join("; ")]));
+  return csv(rows);
+}
+const DESIGN_KEYS = ["name","L","W","H","M","bear","std","type","fragG","margin","foam","stock","board","remAll","rem","custom","autoOpt","wc","fit","dimDiv"];
+function getDesigns(){ try { return JSON.parse(localStorage.getItem("fcs-designs") || "[]"); } catch(e){ return []; } }
+function putDesigns(d){ try { localStorage.setItem("fcs-designs", JSON.stringify(d)); return true; } catch(e){ toast("This browser isn't letting the page store designs"); return false; } }
+function saveDesign(){
+  const name = ($("dName").value || S.name || "Untitled design").trim();
+  const snap = {}; DESIGN_KEYS.forEach(k => snap[k] = JSON.parse(JSON.stringify(S[k] ?? null)));
+  const list = getDesigns().filter(d => d.name !== name);
+  list.unshift({name, at: Date.now(), metric, s: snap, model: model ? model.name : null});
+  if (putDesigns(list.slice(0, 40))) { $("dName").value = ""; renderDesigns(); toast(`Saved “${name}”`); }
+}
+function renderDesigns(){
+  const list = getDesigns(), box = $("dList");
+  $("dName").placeholder = S.name || "Design name";
+  if (!list.length){ box.innerHTML = `<div class="dempty">No saved designs yet. Saved designs stay in this browser only.</div>`; return; }
+  box.innerHTML = list.map((d,i) => { const s = d.s, f = foamById(s.foam);
+    return `<div class="ditem"><span class="dn"><b>${d.name.replace(/</g,"&lt;")}</b><small>${[s.L,s.W,s.H].map(v=>fL(v,metric?0:1)).join("×")} ${uL()} · ${fM(s.M)} ${uM()} · ${f ? f.name.split(" (")[0] : s.foam}</small></span>
+      <button class="btn" data-load="${i}">Load</button><button class="btn ghost" data-del="${i}" aria-label="Delete ${d.name.replace(/"/g,"")}">✕</button></div>`; }).join("");
+  box.querySelectorAll("[data-load]").forEach(b => b.addEventListener("click", () => loadDesign(list[+b.dataset.load])));
+  box.querySelectorAll("[data-del]").forEach(b => b.addEventListener("click", () => {
+    if (b.dataset.armed){ const l = getDesigns(); l.splice(+b.dataset.del, 1); putDesigns(l); renderDesigns(); return; }
+    b.dataset.armed = "1"; b.textContent = "Delete?"; b.classList.remove("ghost");
+  }));
+}
+function loadDesign(d){
+  if (model){ model = null; rawModel = null; $("modelBox").hidden = true; }
+  Object.assign(S, JSON.parse(JSON.stringify(d.s)));
+  if (!foamById(S.foam)) S.foam = "pe22";
+  metric = !!d.metric; fillStock(); writeInputs(); update(); closeMenus();
+  toast(d.model ? `Loaded “${d.name}”. Reload ${d.model} to see the part again.` : `Loaded “${d.name}”`);
+}
+const TAB_ORDER = ["overview","weight","faces","compare","curve","ref"];
+function shortcut(e){
+  if (e.key === "Escape"){ document.querySelectorAll(".modal").forEach(m => m.hidden = true); closeMenus(); return; }
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const t = e.target; if (t.closest && t.closest("input,select,textarea,[contenteditable]")) return;
+  const k = e.key;
+  if (k >= "1" && k <= "6"){ setTab(TAB_ORDER[+k-1]); e.preventDefault(); }
+  else if (k === "?"){ openModal("keysModal"); e.preventDefault(); }
+  else switch (k.toLowerCase()){
+    case "r": (S.tab === "weight" ? weightView.reset : viewer.resetView)(); break;
+    case "f": S.translucent = !S.translucent; writeInputs(); viewer.build(); save(); toast(S.translucent ? "Translucent foam on" : "Translucent foam off"); break;
+    case "e": (S.exploded ? $("vAsm") : $("vExp")).click(); break;
+    case "o": $("optBtn").click(); break;
+    case "m": $("recBtn").click(); break;
+    case "u": setUnits(!metric); toast(metric ? "Metric units" : "Inch units"); break;
+    case "t": { const order = ["auto","light","dark"]; S.theme = order[(order.indexOf(S.theme||"auto")+1)%3]; applyDisplay(); writeInputs(); save(); toast(`Theme: ${S.theme}`); break; }
+    case "c": S.cb = !S.cb; applyDisplay(); update(); toast(S.cb ? "Colorblind-safe colors on" : "Standard colors"); break;
+    default: return;
+  }
+}
+/* ---------- Boot ---------- */
+let hadSaved = false; try { hadSaved = !!localStorage.getItem("fcs-state"); } catch(e){}
+load();
+if (S.foam && !foamById(S.foam)) S.foam = "pe22";
+if (!hadSaved){ const r0 = solve(S.foam, "opt"); r0.faces.forEach(x => S.rem[x.id] = Math.floor(x.r*100+1e-9)); }
+fillFoamSelect(); fillStock(); writeInputs(); bind(); applyStaticTips(); applyDisplay(); update(); setTab(S.tab || "overview");
+window.matchMedia && matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", () => renderChart(lastRes));
+new MutationObserver(() => renderChart(lastRes)).observe(document.documentElement, {attributes:true, attributeFilter:["data-theme","data-cb"]});
+})();
+</script>
+
+</body></html>

@@ -1,0 +1,1999 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Topology Taxi</title>
+<!-- ToolShelf menu header -->
+<meta name="description" content="Drive a neon night cab on cities glued at the edges (torus, Möbius strip, Klein bottle) and find the shortcuts across the seams.">
+<meta name="menu:icon" content="🚕">
+<meta name="menu:order" content="60">
+<meta name="application-name" content="Topology Taxi">
+<meta name="keywords" content="topology, torus, Möbius strip, Klein bottle, fundamental domain, gluing, orientability, geodesics, driving game, learning">
+<style>
+/* Identity: a neon night cab. Glossy black dash, leopard-print trim, chrome,
+   taxi yellow, hot pink and cyan neon over a starry violet night. */
+:root{
+  --bg:#07040f; --ink:#f7f0ff; --muted:#ab9dc8; --soft:#d9cdf0;
+  --pink:#ff3fa4; --cyan:#34f0ff; --taxi:#ffc81a; --amber:#ffae2a; --red:#ff3b4e;
+  --panel:rgba(14,8,28,.88); --line:rgba(255,63,164,.38); --chrome1:#f4f4fa; --chrome2:#7d7a8c;
+  --f-ui:"Avenir Next","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+  --f-mono:ui-monospace,"SF Mono",Consolas,Menlo,monospace;
+  --f-script:"Brush Script MT","Segoe Script","Lucida Handwriting",cursive;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden;font:14px/1.45 var(--f-ui)}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;cursor:pointer}
+#gl{position:fixed;inset:0;width:100vw;height:100vh;display:block;outline:none}
+#gl.drag{cursor:grabbing}
+
+/* ---------- neon brand ---------- */
+.brand{position:fixed;left:16px;top:10px;z-index:5;pointer-events:none;user-select:none}
+.brand .t1{font:800 22px/1 var(--f-ui);letter-spacing:.22em;color:#e9feff;
+  text-shadow:0 0 2px #fff,0 0 8px var(--cyan),0 0 18px var(--cyan),0 0 34px rgba(52,240,255,.5)}
+.brand .t2{font:400 38px/1 var(--f-script);color:#ffe6f4;margin-left:6px;display:inline-block;transform:rotate(-4deg) translateY(4px);
+  text-shadow:0 0 2px #fff,0 0 9px var(--pink),0 0 20px var(--pink),0 0 40px rgba(255,63,164,.55);animation:flick 7s infinite}
+@keyframes flick{0%,92%,100%{opacity:1}93%{opacity:.35}94%{opacity:1}96%{opacity:.6}97%{opacity:1}}
+.shiftchip{margin-top:8px;display:inline-flex;gap:8px;align-items:center;font-size:12px;color:var(--soft);
+  background:rgba(10,5,22,.6);border:1px solid var(--line);border-radius:999px;padding:3px 11px;backdrop-filter:blur(4px)}
+.shiftchip b{color:var(--taxi);font-weight:700}
+
+/* ---------- top toolbar ---------- */
+.tools{position:fixed;right:14px;top:12px;z-index:6;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:60vw}
+.chip{background:rgba(14,8,28,.72);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:5px 12px;font-size:12.5px;
+  backdrop-filter:blur(4px);transition:border-color .15s,box-shadow .15s}
+.chip:hover{border-color:var(--pink);box-shadow:0 0 12px rgba(255,63,164,.35)}
+.chip.on{border-color:var(--cyan);color:#dffcff;box-shadow:0 0 12px rgba(52,240,255,.3)}
+.chip kbd{font:600 10.5px var(--f-mono);opacity:.65;margin-left:5px}
+.chip.pulse{animation:pulse 1.2s ease-in-out 4}
+@keyframes pulse{50%{box-shadow:0 0 0 3px rgba(255,200,26,.4),0 0 18px var(--taxi);border-color:var(--taxi)}}
+
+/* ---------- rear-view mirror with a swinging air freshener ---------- */
+.mirror{position:fixed;left:50%;top:0;transform:translateX(-50%);z-index:4;pointer-events:none}
+.mirror .glass{width:210px;height:30px;border-radius:0 0 14px 14px;background:linear-gradient(180deg,#2a2440,#0b0816);
+  border:3px solid #cfcfe0;border-top:0;box-shadow:0 3px 10px rgba(0,0,0,.6),inset 0 0 12px rgba(255,63,164,.25)}
+.mirror .glass::after{content:"";position:absolute;left:14px;right:60%;top:6px;height:3px;border-radius:3px;background:rgba(255,255,255,.18)}
+.mirror .etch{position:absolute;left:0;right:0;bottom:3px;text-align:center;font:600 6.5px/1 var(--f-ui);letter-spacing:.09em;color:rgba(230,225,255,.55);
+  text-shadow:0 0 2px rgba(0,0,0,.8);white-space:nowrap;transition:transform .5s cubic-bezier(.5,-.4,.5,1.4)}
+/* in the HUD (the map's frame) things inside the cab read backwards while the cab is mirrored, the mirror's etching included */
+.mirror .etch.mir{transform:scaleX(-1);color:rgba(255,140,210,.75)}
+.mirror .glass{position:relative}
+.fresh{position:absolute;left:50%;top:30px;transform-origin:50% 0;transform:rotate(var(--sway,0deg));transition:transform .12s linear}
+.fresh i{display:block;width:1px;height:22px;background:#ddd;margin:0 auto}
+.fresh span{display:block;font-size:22px;line-height:1;margin-top:-2px;filter:drop-shadow(0 0 6px rgba(120,255,120,.5))}
+
+/* ---------- banner, toast, radio ---------- */
+#banner{position:fixed;left:50%;top:78px;transform:translateX(-50%);z-index:7;pointer-events:none;opacity:0;transition:opacity .35s;
+  font:700 15px var(--f-ui);letter-spacing:.04em;padding:7px 18px;border-radius:999px;background:rgba(10,5,22,.78);
+  border:1px solid var(--pink);box-shadow:0 0 18px rgba(255,63,164,.35);white-space:nowrap}
+#banner.show{opacity:1}
+#banner.cyan{border-color:var(--cyan);box-shadow:0 0 18px rgba(52,240,255,.35)}
+#toast{position:fixed;left:50%;bottom:132px;transform:translateX(-50%);z-index:30;background:#fff3c9;color:#2a1700;padding:8px 14px;border-radius:8px;
+  font-size:13px;opacity:0;transition:opacity .25s;pointer-events:none;max-width:min(520px,90vw);text-align:center}
+#toast.show{opacity:1}
+#radio{position:fixed;left:16px;bottom:118px;z-index:6;max-width:min(430px,48vw);pointer-events:none;opacity:0;transform:translateY(8px);transition:opacity .4s,transform .4s;
+  background:linear-gradient(180deg,rgba(28,14,44,.94),rgba(12,6,24,.94));border:1px solid rgba(255,200,26,.55);border-radius:12px 12px 12px 2px;padding:9px 12px 10px;
+  box-shadow:0 6px 24px rgba(0,0,0,.5),0 0 16px rgba(255,200,26,.18)}
+#radio.show{opacity:1;transform:none}
+#radio .who{font:700 10.5px var(--f-mono);letter-spacing:.14em;color:var(--taxi);margin-bottom:3px}
+#radio .who::before{content:"📻 "}
+#radio .say{font-size:14px;color:#fff6e0}
+
+/* ---------- the dashboard ---------- */
+#dash{position:fixed;left:0;right:0;bottom:0;height:104px;z-index:5;display:flex;align-items:center;gap:16px;padding:16px 456px 8px 22px;
+  background:linear-gradient(180deg,#1c1726 0%,#09070e 38%,#000 100%);box-shadow:0 -6px 24px rgba(0,0,0,.6)}
+#dash::before{content:"";position:absolute;left:0;right:0;top:0;height:9px;border-bottom:2px solid #d9d6e6;
+  background:
+   radial-gradient(circle at 30% 40%,#2b1505 0 2.2px,transparent 3.2px),
+   radial-gradient(circle at 75% 65%,#2b1505 0 2.6px,transparent 3.6px),
+   radial-gradient(circle at 52% 20%,#4a2608 0 1.6px,transparent 2.4px),
+   radial-gradient(circle at 10% 80%,#4a2608 0 1.8px,transparent 2.6px),#cf8f34;
+  background-size:23px 9px,31px 9px,17px 9px,27px 9px}
+.gauge{position:relative;width:118px;height:86px;flex:none;margin-top:-4px}
+.gauge .dial{position:absolute;left:4px;top:4px;width:110px;height:110px;border-radius:50%;
+  background:conic-gradient(from 240deg,var(--cyan) 0 1.5deg,transparent 1.5deg 24deg,var(--cyan) 24deg 25.5deg,transparent 25.5deg 48deg,var(--cyan) 48deg 49.5deg,transparent 49.5deg 72deg,var(--cyan) 72deg 73.5deg,transparent 73.5deg 96deg,var(--pink) 96deg 97.5deg,transparent 97.5deg 120deg,var(--pink) 120deg 121.5deg,transparent 121.5deg 360deg);
+  -webkit-mask:radial-gradient(circle,transparent 46px,#000 47px,#000 54px,transparent 55px);mask:radial-gradient(circle,transparent 46px,#000 47px,#000 54px,transparent 55px);
+  clip-path:inset(0 0 46% 0);filter:drop-shadow(0 0 4px var(--cyan))}
+.gauge .needle{position:absolute;left:58px;top:20px;width:3px;height:40px;background:linear-gradient(180deg,var(--pink),#fff);border-radius:3px;
+  transform-origin:50% 100%;transform:rotate(var(--ang,-120deg));box-shadow:0 0 8px var(--pink)}
+.gauge .num{position:absolute;left:0;right:0;top:63px;text-align:center;font:700 19px/1 var(--f-mono);color:#fff;text-shadow:0 0 8px var(--cyan)}
+.gauge .lab{position:absolute;left:84px;top:69px}
+.gauge .pivot{position:absolute;left:55px;top:56px;width:9px;height:9px;border-radius:50%;background:#fff;box-shadow:0 0 8px var(--pink)}
+.lab{font:600 9.5px var(--f-mono);letter-spacing:.18em;color:var(--muted);text-transform:uppercase}
+.box{flex:none;background:linear-gradient(180deg,#141018,#050407);border:1px solid #3b3446;border-radius:9px;padding:6px 12px 7px;box-shadow:inset 0 2px 8px #000,0 0 0 2px #0b0910,0 0 0 3px #6c687c}
+.digits{font:700 18px/1.1 var(--f-mono);letter-spacing:.06em;color:#9dffb1;text-shadow:0 0 7px rgba(80,255,130,.7)}
+.meter .led{font:700 26px/1.1 var(--f-mono);color:#ff4a4a;text-shadow:0 0 8px rgba(255,40,40,.85);letter-spacing:.06em}
+.meter .flag{display:inline-block;font:800 10px var(--f-mono);letter-spacing:.16em;padding:1px 7px;border-radius:3px;background:#3a2600;color:var(--amber);
+  box-shadow:0 0 8px rgba(255,174,42,.5);margin-bottom:2px}
+.wraps .row{font:700 20px/1.2 var(--f-mono);display:flex;gap:14px}
+.wraps .row span{display:flex;gap:6px;align-items:baseline}
+.pinkt{color:var(--pink);text-shadow:0 0 8px var(--pink)} .cyant{color:var(--cyan);text-shadow:0 0 8px var(--cyan)}
+.keys kbd,.hint kbd{font:600 10.5px var(--f-mono);color:var(--soft);border:1px solid #4b445a;border-bottom-width:2px;border-radius:4px;padding:0 4px;background:#16121e}
+
+/* ---------- GPS unit with the fundamental-domain map ---------- */
+#gps{position:fixed;right:14px;bottom:10px;z-index:6;width:430px;transition:width .25s,bottom .25s;border-radius:16px;padding:8px 10px 8px;
+  background:linear-gradient(180deg,#2a2733,#0d0b12);border:2px solid #c9c6d6;box-shadow:0 0 0 2px #3a3646,0 10px 30px rgba(0,0,0,.6),0 0 22px rgba(255,63,164,.18)}
+#gps .head{display:flex;align-items:center;gap:8px;white-space:nowrap;margin:0 2px 5px;font:700 10.5px var(--f-mono);letter-spacing:.14em;color:var(--soft)}
+#gps .head .dot{width:7px;height:7px;border-radius:50%;background:#5dff7a;box-shadow:0 0 6px #5dff7a}
+#gps .head .r{margin-left:auto;color:var(--muted);letter-spacing:.04em;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#gps .head>span:not(.r){white-space:nowrap}
+#map{display:block;width:100%;height:182px;border-radius:9px;background:#03110c;box-shadow:inset 0 0 18px #000}
+#gps .foot{display:flex;gap:6px;margin-top:6px}
+#gps .foot button{flex:1;font-size:11.5px;padding:3px 6px;border-radius:7px;background:#17131f;border:1px solid #3e3850}
+#gps.big{width:min(900px,calc(100vw - 28px));bottom:112px;z-index:8}
+#gps.big #map{height:min(420px,calc(100vh - 330px))}
+#gps .foot button.on{border-color:var(--cyan);color:#dffcff;box-shadow:0 0 8px rgba(52,240,255,.3)}
+
+/* ---------- modals ---------- */
+.modal{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:16px;background:rgba(6,2,14,.62);backdrop-filter:blur(3px)}
+.card{width:min(560px,100%);max-height:calc(100vh - 32px);overflow:auto;background:linear-gradient(180deg,#1b1029,#0d0718);border:1px solid var(--pink);border-radius:14px;
+  padding:20px 22px;box-shadow:0 0 30px rgba(255,63,164,.25),0 20px 60px rgba(0,0,0,.6);display:grid;gap:11px}
+.card h2{margin:0;font:800 22px var(--f-ui);color:#fff;text-shadow:0 0 10px rgba(255,63,164,.6)}
+.card h2 em{font:400 30px var(--f-script);color:#ffe0f2;font-style:normal;text-shadow:0 0 12px var(--pink)}
+.card p{margin:0;color:var(--soft);line-height:1.55}
+.card .kind{font:700 10.5px var(--f-mono);letter-spacing:.16em;color:var(--taxi);text-transform:uppercase}
+.card .acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:4px}
+.btn{background:#1d1530;border:1px solid #4a3d63;border-radius:9px;padding:7px 14px}
+.btn:hover{border-color:var(--pink)}
+.btn.primary{background:var(--taxi);border-color:var(--taxi);color:#231600;font-weight:800;box-shadow:0 0 16px rgba(255,200,26,.45)}
+.keygrid{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;font-size:13px;color:var(--soft)}
+.keygrid kbd{font:600 11.5px var(--f-mono);color:#fff;border:1px solid #574a70;border-bottom-width:2px;border-radius:5px;padding:1px 6px;background:#1a1426;justify-self:start;white-space:nowrap}
+.note{border:1px solid #3b2f52;border-radius:10px;padding:10px 12px;background:rgba(255,255,255,.03)}
+.note h4{margin:0 0 4px;font-size:14.5px;color:#fff}
+.note p{font-size:13px}
+.note.locked{opacity:.5}
+.note.locked h4{color:var(--muted)}
+.note .tag{font:700 9.5px var(--f-mono);letter-spacing:.14em;color:var(--cyan);text-transform:uppercase}
+#paused{position:fixed;inset:0;z-index:20;display:grid;place-items:center;pointer-events:none}
+#paused div{font:800 30px var(--f-ui);letter-spacing:.3em;color:#fff;text-shadow:0 0 14px var(--pink),0 0 30px var(--pink);background:rgba(8,3,18,.6);padding:12px 26px;border-radius:12px}
+#nogl{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);z-index:9;max-width:440px;text-align:center;color:var(--soft);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+/* back seat, receipt, drift tag, shift report */
+#pax{position:fixed;left:16px;top:96px;z-index:6;max-width:min(400px,44vw);display:flex;gap:10px;align-items:flex-start;pointer-events:none;
+  opacity:0;transform:translateX(-10px);transition:opacity .35s,transform .35s}
+#pax.show{opacity:1;transform:none}
+#pax .face{font-size:34px;line-height:1;filter:drop-shadow(0 0 8px rgba(255,200,26,.5))}
+#pax .bub{position:relative;background:#fff6e6;color:#2a1600;border-radius:14px;padding:7px 12px 8px;box-shadow:0 6px 20px rgba(0,0,0,.45),0 0 0 2px #ffc81a}
+#pax .bub::before{content:"";position:absolute;left:-8px;top:12px;border:8px solid transparent;border-right-color:#fff6e6;border-left:0}
+#pax .nm{font:800 10.5px var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:#a8580a}
+#pax .tx{font-size:14.5px;font-weight:600;line-height:1.35}
+#pax.angry .bub{background:#ffe1dc;box-shadow:0 6px 20px rgba(0,0,0,.45),0 0 0 2px var(--red),0 0 18px rgba(255,59,78,.5);animation:shake .35s 2}
+#pax.angry .bub::before{border-right-color:#ffe1dc}
+@keyframes shake{25%{transform:translateX(-3px) rotate(-1deg)}75%{transform:translateX(3px) rotate(1deg)}}
+#receipt{position:fixed;left:50%;bottom:118px;transform:translate(-50%,16px);z-index:7;min-width:220px;pointer-events:none;opacity:0;transition:opacity .3s,transform .3s;
+  background:#fffdf3;color:#2b2416;font:600 13px var(--f-mono);padding:10px 14px 9px;border-radius:4px 4px 10px 10px;box-shadow:0 10px 26px rgba(0,0,0,.5);
+  -webkit-mask:linear-gradient(#000,#000) 0 6px/100% 100% no-repeat,radial-gradient(circle at 6px 0,transparent 5px,#000 5.5px) 0 0/12px 7px repeat-x;
+  mask:linear-gradient(#000,#000) 0 6px/100% 100% no-repeat,radial-gradient(circle at 6px 0,transparent 5px,#000 5.5px) 0 0/12px 7px repeat-x}
+#receipt.show{opacity:1;transform:translate(-50%,0)}
+#receipt div{display:flex;justify-content:space-between;gap:20px;padding:1px 0}
+#receipt .tot{border-top:1px dashed #9a8f70;margin-top:4px;padding-top:4px;font-size:16px;color:#0d6b2c}
+#receipt.sad .tot{color:#b3261e}
+#drift{position:fixed;left:50%;top:126px;transform:translateX(-50%) scale(.9);z-index:6;pointer-events:none;opacity:0;transition:opacity .2s,transform .2s;
+  font:italic 900 30px/1 var(--f-ui);letter-spacing:.06em;color:#fff;text-shadow:0 0 6px var(--pink),0 0 18px var(--pink),0 0 34px var(--cyan)}
+#drift.show{opacity:1;transform:translateX(-50%) scale(1)}
+#drift small{font:700 14px var(--f-mono);margin-left:8px;color:#ffe9f6}
+.mood{min-width:132px}
+.mood .row{display:flex;align-items:center;gap:8px}
+.mood .fc{font-size:26px;line-height:1.1;filter:drop-shadow(0 0 6px rgba(255,255,255,.25))}
+.mood .bar{flex:1;height:8px;border-radius:5px;background:#231c2c;overflow:hidden;box-shadow:inset 0 0 4px #000}
+.mood .bar i{display:block;height:100%;width:100%;border-radius:5px;background:linear-gradient(90deg,#ff3b4e,#ffae2a 45%,#7dff6a);background-size:132px 100%;transition:width .25s}
+.meter .tip{font:600 11px var(--f-mono);color:#ffb3b3;letter-spacing:.04em;white-space:nowrap}
+.clock{font:700 22px/1.1 var(--f-mono);color:#fff;text-shadow:0 0 8px var(--pink)}
+.clock.low{color:#ff6b6b;animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.4}}
+.earn{font:700 12px var(--f-mono);color:#9dffb1}
+.big-total{font:900 46px/1 var(--f-mono);color:#9dffb1;text-shadow:0 0 14px rgba(80,255,130,.6)}
+.score{display:grid;grid-template-columns:1fr auto;gap:3px 16px;font:13px var(--f-mono);border-top:1px solid #3b2f52;border-bottom:1px solid #3b2f52;padding:8px 0}
+.score span:nth-child(even){text-align:right;color:#fff}
+.stars{color:var(--taxi);letter-spacing:.1em}
+ol.hs{margin:0;padding-left:22px;font:13px var(--f-mono);color:var(--soft)}
+ol.hs li{padding:1px 0}ol.hs li b{color:#fff;margin-right:10px}
+ol.hs li.me{color:var(--taxi)}ol.hs li.me b{color:var(--taxi)}
+.quip{font-style:italic}
+.hint{font-size:11.5px;color:var(--muted);white-space:nowrap}
+/* driver view */
+#cockpit{position:fixed;left:0;right:0;top:0;bottom:104px;width:100%;height:calc(100% - 104px);z-index:3;pointer-events:none;display:none}
+body.driver #cockpit{display:block}
+body.driver .mirror{transform:translateX(-50%) scale(1.9);transform-origin:50% 0;top:30px}
+.dice{position:absolute;left:62%;top:30px;transform-origin:50% 0;transform:rotate(var(--sway,0deg));transition:transform .15s linear;display:none}
+.dice i{display:block;width:1px;height:16px;background:#ddd;margin:0 auto}.dice span{display:block;font-size:13px;margin-top:-1px;filter:drop-shadow(0 0 4px rgba(255,63,164,.6))}
+body.driver .dice{display:block}
+
+body.driver #dash .wheel{visibility:hidden}
+body.driver .brand,body.driver .shiftchip{opacity:.75}
+/* in the driver's seat the GPS rides a suction cup on the windshield, and dispatch talks from up top */
+body.driver #gps{top:56px;bottom:auto;width:340px}
+body.driver #gps #map{height:140px}
+body.driver #gps.big{width:min(760px,calc(100vw - 28px))}
+body.driver #gps.big #map{height:min(360px,calc(100vh - 420px))}
+body.driver #gps::before{content:"";position:absolute;left:50%;top:-14px;width:26px;height:14px;margin-left:-13px;border-radius:13px 13px 0 0;background:radial-gradient(circle at 50% 100%,rgba(220,230,255,.5),rgba(220,230,255,.15))}
+body.driver #radio{left:calc(50% - 215px);bottom:auto;top:150px}
+body.driver #dash{padding-right:22px}
+/* waypoint: where the goal is in space, as the crow flies (a hint, not a route) */
+#way{position:fixed;left:0;top:0;z-index:5;pointer-events:none;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;gap:2px;opacity:.92}
+#way .pin{position:relative;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:rgba(8,4,18,.7);border:2px solid var(--cyan);box-shadow:0 0 14px rgba(52,240,255,.55)}
+#way.hail .pin{border-color:var(--taxi);box-shadow:0 0 14px rgba(255,200,26,.55)}
+#way .ic{font-size:20px;line-height:1}
+#way .arr{position:absolute;left:50%;top:50%;font-size:14px;color:var(--cyan);text-shadow:0 0 6px var(--cyan);transform:translate(-50%,-50%) rotate(var(--a,0deg)) translateY(-27px);display:none}
+#way.hail .arr{color:var(--taxi);text-shadow:0 0 6px var(--taxi)}
+#way.edge .arr{display:block}
+#way.hidden3d .pin{border-style:dashed;opacity:.75}
+#way .lbl{display:flex;flex-direction:column;align-items:center;background:rgba(8,4,18,.72);border-radius:7px;padding:2px 8px;white-space:nowrap}
+#way .lbl b{font-size:12px;color:#fff}
+#way .lbl span{font:600 10.5px var(--f-mono);color:var(--soft)}
+/* steering wheel: sits on the driver's side, and swaps sides when the cab comes back mirrored */
+#dash{overflow:hidden}
+.wheel{flex:none;width:70px;height:70px;order:-1;transition:opacity .3s}
+.wheel svg{width:70px;height:70px;transform:rotate(var(--steer,0deg));transition:transform .08s linear;filter:drop-shadow(0 0 6px rgba(255,63,164,.35))}
+#dash.mirrored .wheel{order:99}
+#dash.flipping{animation:dflip .7s ease-in-out}
+@keyframes dflip{40%{filter:hue-rotate(160deg) brightness(1.6)}}
+.mirror-box{display:none;min-width:112px;text-align:center}
+.mirror-box svg{width:32px;height:40px;display:block;margin:2px auto 0;transition:transform .6s cubic-bezier(.5,-.4,.5,1.4)}
+#dash.nonor .mirror-box{display:block}
+#dash.nonor .hint{display:none}
+#dash.nonor{gap:13px}
+#dash.mirrored .mirror-box svg{transform:scaleX(-1)}
+.mirror-box .st{font:700 10px var(--f-mono);letter-spacing:.06em;color:#9dffb1;margin-top:1px;white-space:nowrap}
+#dash.mirrored .mirror-box .st{color:var(--pink);text-shadow:0 0 6px var(--pink)}
+#dash.mirrored .mirror-box{box-shadow:inset 0 2px 8px #000,0 0 0 2px #0b0910,0 0 0 3px var(--pink),0 0 16px rgba(255,63,164,.4)}
+/* passenger speech while mirrored: they are in the cab with you, so to the map's frame they read backwards */
+#pax.mir .bub>div{transform:scaleX(-1)}
+#pax.mir .face{transform:scaleX(-1)}
+#pax.mir .bub::after{content:"⇋ mirrored";position:absolute;right:8px;bottom:-15px;font:700 9px var(--f-mono);letter-spacing:.1em;color:var(--pink)}
+/* city picker */
+.cities{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+@media (max-width:720px){.cities{grid-template-columns:repeat(2,1fr)}}
+.city{text-align:left;background:#150d24;border:1px solid #3b2f52;border-radius:11px;padding:7px 8px;display:grid;gap:3px;align-content:start}
+.keyline{font-size:12.5px}.keyline kbd{font:600 10.5px var(--f-mono);color:#fff;border:1px solid #574a70;border-bottom-width:2px;border-radius:4px;padding:0 4px;background:#1a1426}
+.city:hover{border-color:var(--pink)}
+.city.on{border-color:var(--taxi);box-shadow:0 0 0 1px var(--taxi),0 0 16px rgba(255,200,26,.3)}
+.city b{font-size:14px;color:#fff}.city small{color:var(--muted);font-size:11.5px;line-height:1.35}
+.city .best{font:600 11px var(--f-mono);color:#9dffb1}
+.city svg{width:100%;height:34px}
+.city small{font-size:11px!important}
+.city em{font:700 9.5px var(--f-mono);font-style:normal;letter-spacing:.1em;text-transform:uppercase;color:var(--cyan);margin-left:4px}
+.city.locked{opacity:.45;cursor:not-allowed}
+.bonus-h{grid-column:1/-1;margin-top:4px}
+.card{width:min(760px,100%)}
+.hof{display:grid;grid-template-columns:1fr auto auto;gap:3px 14px;font:13px var(--f-mono);color:var(--soft)}
+.hof b{color:#fff;font-weight:600}.hof .m{color:#9dffb1;text-align:right}
+@media (max-width:980px){
+  #dash{padding-right:22px;height:96px}
+  #dash .hint,#dash .wraps,#dash .odo,.wheel{display:none}
+  #gps{bottom:108px;width:300px}#map{height:124px}
+  #radio{bottom:250px}
+}
+</style>
+</head>
+<body>
+<canvas id="gl" tabindex="0" aria-label="3D view of the city surface"></canvas>
+
+<div class="brand"><span class="t1">TOPOLOGY</span><span class="t2">Taxi</span><br>
+  <span class="shiftchip">Tonight: <b id="streetName">Doughnut Ave</b> <span id="surfName">· the torus</span></span></div>
+
+<div class="tools">
+  <button class="chip" id="bCity" title="Pick a city (shift or cruise)">🏙 City</button>
+  <button class="chip" id="bCam" title="Change camera (C)">📷 <span id="camName">Chase</span><kbd>C</kbd></button>
+  <button class="chip" id="bNotes" title="Field notes (J)">📓 Notes<kbd>J</kbd></button>
+  <button class="chip" id="bSound" title="Engine and city sound (M)">🔈 <span id="sndName">Sound off</span><kbd>M</kbd></button>
+  <button class="chip" id="bHelp" title="Keys and settings (H)">?<kbd>H</kbd></button>
+</div>
+
+<div class="mirror"><div class="glass"><span class="etch" id="etch">OBJECTS IN MIRROR MAY BE MIRRORED</span></div><div class="fresh" id="fresh"><i></i><span>🌲</span></div><div class="dice" id="dice"><i></i><span>🎲🎲</span></div></div>
+<!-- DRIVER VIEW: the cab's interior, drawn in SVG over the 3-D view. You sit in the cab's own
+     frame, so the interior never looks mirrored; it's the city outside that reads backwards. -->
+<svg id="cockpit" viewBox="0 0 1600 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+  <defs>
+    <linearGradient id="ckDash" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a1a63"/><stop offset=".18" stop-color="#2a0c3a"/><stop offset="1" stop-color="#0b0310"/></linearGradient>
+    <linearGradient id="ckHood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset=".5" stop-color="#ffc21a"/><stop offset="1" stop-color="#b98100"/></linearGradient>
+    <linearGradient id="ckPillar" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#07040c"/><stop offset=".7" stop-color="#2a0c3a"/><stop offset="1" stop-color="#4a1a63"/></linearGradient>
+    <linearGradient id="ckGlare" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".08"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <linearGradient id="ckChrome" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#9c98b0"/><stop offset=".55" stop-color="#5b576c"/><stop offset="1" stop-color="#e6e4f0"/></linearGradient>
+    <radialGradient id="ckFace" cx=".5" cy=".4" r=".7"><stop offset="0" stop-color="#22102e"/><stop offset="1" stop-color="#07030b"/></radialGradient>
+    <radialGradient id="ckBall" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffffff"/><stop offset=".35" stop-color="#c9c4dc"/><stop offset="1" stop-color="#4a4560"/></radialGradient>
+    <linearGradient id="ckGroove" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#34f0ff"/><stop offset=".5" stop-color="#ff3fa4"/><stop offset="1" stop-color="#ffc81a"/></linearGradient>
+    <pattern id="ckLeo" width="34" height="18" patternUnits="userSpaceOnUse"><rect width="34" height="18" fill="#cf8f34"/>
+      <circle cx="7" cy="6" r="3.2" fill="#2b1505"/><circle cx="22" cy="12" r="3.8" fill="#2b1505"/><circle cx="29" cy="3" r="2" fill="#4a2608"/><circle cx="14" cy="15" r="1.8" fill="#4a2608"/></pattern>
+    <clipPath id="ckBallClip"><circle cx="0" cy="0" r="40"/></clipPath>
+  </defs>
+  <!-- hood, glare, roof liner, pillars -->
+  <path d="M360 662 Q800 600 1240 662 Z" fill="url(#ckHood)"/>
+  <polygon points="40,70 600,70 420,640 40,640" fill="url(#ckGlare)"/>
+  <path d="M0 0 H1600 V48 Q800 84 0 48 Z" fill="#1a0824"/><path d="M0 48 Q800 84 1600 48" fill="none" stroke="#ff3fa4" stroke-width="4" opacity=".85" style="filter:drop-shadow(0 0 6px #ff3fa4)"/>
+  <polygon points="0,24 150,32 46,650 0,650" fill="url(#ckPillar)"/><polygon points="1600,24 1450,32 1554,650 1600,650" fill="url(#ckPillar)"/>
+  <g transform="translate(0 12)">
+  <!-- dashboard: purple velvet, pink fur, leopard trim, chrome -->
+  <path d="M0 800 V652 Q420 612 800 624 Q1180 612 1600 652 V800 Z" fill="url(#ckDash)"/>
+  <path d="M0 652 Q420 612 800 624 Q1180 612 1600 652" fill="none" stroke="#ff7cc8" stroke-width="18" stroke-dasharray="3 5" stroke-linecap="round" opacity=".9"/>
+  <path d="M0 656 Q420 616 800 628 Q1180 616 1600 656" fill="none" stroke="#ff3fa4" stroke-width="12" stroke-dasharray="2 4" stroke-dashoffset="3" stroke-linecap="round"/>
+  <path d="M0 672 Q420 632 800 644 Q1180 632 1600 672" fill="none" stroke="url(#ckLeo)" stroke-width="15"/>
+  <path d="M0 681 Q420 641 800 653 Q1180 641 1600 681" fill="none" stroke="url(#ckChrome)" stroke-width="3"/>
+  <!-- gauge binnacle behind the wheel -->
+  <rect x="342" y="664" width="436" height="150" rx="34" fill="#0c0414" stroke="url(#ckChrome)" stroke-width="5"/>
+  <g transform="translate(460 742)"><circle r="66" fill="url(#ckFace)" stroke="url(#ckChrome)" stroke-width="5"/><g id="ckTachTicks"></g>
+    <text y="34" font-size="11" font-weight="800" text-anchor="middle" fill="#ffc81a" font-family="monospace" letter-spacing="1">×1000 BOOGIES</text>
+    <line id="ckTach" x1="0" y1="0" x2="0" y2="-54" stroke="#ff3fa4" stroke-width="4" stroke-linecap="round" style="filter:drop-shadow(0 0 4px #ff3fa4)"/><circle r="7" fill="url(#ckChrome)"/></g>
+  <g transform="translate(662 742)"><circle r="52" fill="url(#ckFace)" stroke="url(#ckChrome)" stroke-width="5"/><g id="ckSprayTicks"></g>
+    <text x="-30" y="-6" font-size="13" font-weight="800" fill="#ff6b6b" font-family="sans-serif">E</text><text x="22" y="-6" font-size="13" font-weight="800" fill="#7dff6a" font-family="sans-serif">F</text>
+    <text y="26" font-size="10" font-weight="800" text-anchor="middle" fill="#34f0ff" font-family="monospace" letter-spacing="1">COFFEE</text><text y="38" font-size="8" text-anchor="middle" fill="#a99cc4" font-family="monospace">regular</text>
+    <line id="ckSpray" x1="0" y1="0" x2="0" y2="-40" stroke="#34f0ff" stroke-width="4" stroke-linecap="round" style="filter:drop-shadow(0 0 4px #34f0ff)"/><circle r="6" fill="url(#ckChrome)"/></g>
+  <g transform="translate(561 690)"><rect x="-38" y="-14" width="76" height="22" rx="5" fill="#050207" stroke="#3b2f52"/>
+    <text id="ckFlip" y="2" font-size="11" font-weight="800" text-anchor="middle" fill="#3b3346" font-family="monospace" letter-spacing="1">⇋ FLIP</text></g>
+  <g transform="translate(561 718)"><text id="ckSeam" y="0" font-size="10" font-weight="800" text-anchor="middle" fill="#3b3346" font-family="monospace" letter-spacing="1">◆ SEAM</text></g>
+  <!-- center console: fare, attitude, groove, euler, 8-track -->
+  <g transform="translate(960 694)"><rect x="-86" y="-24" width="172" height="48" rx="8" fill="#050407" stroke="url(#ckChrome)" stroke-width="3"/>
+    <text x="-76" y="-11" font-size="9" fill="#a99cc4" font-family="monospace" letter-spacing="1">FARE</text>
+    <text id="ckMeter" x="6" y="15" font-size="28" font-weight="700" text-anchor="middle" fill="#ff4a4a" font-family="monospace" style="filter:drop-shadow(0 0 6px #ff2828)">--.--</text></g>
+  <g transform="translate(1172 776)"><path d="M-84 0 A84 84 0 0 1 84 0" fill="url(#ckFace)" stroke="url(#ckChrome)" stroke-width="5"/>
+    <path d="M-70 0 A70 70 0 0 1 -35 -60.6" fill="none" stroke="#7dff6a" stroke-width="8"/><path d="M-35 -60.6 A70 70 0 0 1 35 -60.6" fill="none" stroke="#ffae2a" stroke-width="8"/><path d="M35 -60.6 A70 70 0 0 1 70 0" fill="none" stroke="#ff3b4e" stroke-width="8"/>
+    <text x="0" y="-26" font-size="12" font-weight="900" text-anchor="middle" fill="#fff" font-family="monospace" letter-spacing="2">ATTITUDE</text>
+    <text x="-64" y="14" font-size="9" fill="#7dff6a" font-family="monospace">SWEETHEART</text><text x="64" y="14" font-size="9" text-anchor="end" fill="#ff6b6b" font-family="monospace">FUGGEDABOUTIT</text>
+    <line id="ckAtt" x1="0" y1="0" x2="0" y2="-62" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/><circle r="7" fill="url(#ckChrome)"/></g>
+  <g transform="translate(1300 690)"><rect x="-4" y="-22" width="158" height="44" rx="7" fill="#050407" stroke="#3b2f52"/>
+    <text x="4" y="-8" font-size="9" fill="#a99cc4" font-family="monospace" letter-spacing="1">GROOVE</text><g id="ckGrooveBar"></g></g>
+  <g transform="translate(1388 752)"><rect x="-62" y="-20" width="124" height="40" rx="7" fill="#050407" stroke="#3b2f52"/>
+    <text x="-54" y="-6" font-size="9" fill="#a99cc4" font-family="monospace" letter-spacing="1">EULER χ</text>
+    <text id="ckChi" x="44" y="13" font-size="22" font-weight="700" text-anchor="end" fill="#9dffb1" font-family="monospace" style="filter:drop-shadow(0 0 5px #50ff82)">0</text></g>
+  <g transform="translate(960 762)"><rect x="-96" y="-20" width="192" height="42" rx="6" fill="#1b1022" stroke="url(#ckChrome)" stroke-width="2.5"/><rect x="-82" y="-9" width="164" height="22" rx="3" fill="#050407"/>
+    <svg x="-80" y="-9" width="160" height="22" viewBox="0 0 160 22"><text id="ckTrack" x="160" y="16" font-size="12" fill="#ffc81a" font-family="monospace">♪</text></svg>
+    <text x="-90" y="-11" font-size="8" fill="#a99cc4" font-family="monospace" letter-spacing="1">8-TRACK</text></g>
+  <g id="ckBobble" transform="translate(1470 640)"><rect x="-26" y="-6" width="52" height="10" rx="4" fill="url(#ckChrome)"/>
+    <g id="ckLobHead"><path d="M0 -6 l-5 -4 l10 -4 l-10 -4 l10 -4 l-5 -3" fill="none" stroke="#d9d6e6" stroke-width="2"/><text x="0" y="-22" font-size="60" text-anchor="middle">🦞</text></g></g>
+  <!-- glovebox bumper sticker -->
+  <g transform="translate(166 764) rotate(2)"><rect x="-106" y="-16" width="212" height="32" rx="4" fill="#fff6dc" stroke="#2a1a00" stroke-width="1.5"/>
+    <g transform="translate(-86 0)"><circle r="11" fill="#fff" stroke="#d2202f" stroke-width="3"/><path d="M-6 -3 H6 M-6 3 H6" stroke="#111" stroke-width="2"/><path d="M-7.8 -7.8 L7.8 7.8" stroke="#d2202f" stroke-width="3"/></g>
+    <text x="10" y="-1" font-size="11.5" font-weight="900" text-anchor="middle" fill="#c41e5a" font-family="sans-serif" letter-spacing=".5">NO EUCLIDEAN DRIVING</text>
+    <text x="10" y="10" font-size="7.5" text-anchor="middle" fill="#2a1a00" font-family="monospace">parallel lines may lap you</text></g>
+  <g transform="translate(190 700) rotate(-5)"><rect x="-80" y="-30" width="160" height="62" rx="6" fill="#fff6dc"/><text x="0" y="-4" font-size="15" font-weight="800" text-anchor="middle" fill="#2a1a00" font-family="sans-serif">HACK LICENSE</text>
+    <text x="0" y="18" font-size="13" text-anchor="middle" fill="#7a5a10" font-family="monospace">CAB 33 · NIGHTS</text></g>
+  <!-- the wheel, last so it sits in front of the gauges -->
+  <g id="ckWheel" transform="translate(560 935)"><circle r="300" fill="none" stroke="#141019" stroke-width="54"/><circle r="300" fill="none" stroke="#3a1450" stroke-width="40"/>
+    <circle r="300" fill="none" stroke="#cf8f34" stroke-width="22" stroke-dasharray="10 12"/><path d="M-290 -20 L-70 30 M290 -20 L70 30" stroke="#2a0c3a" stroke-width="46" stroke-linecap="round"/>
+    <circle r="88" fill="#1a1426" stroke="#ff3fa4" stroke-width="7"/><text x="0" y="-18" font-size="44" font-weight="900" text-anchor="middle" fill="#ffc81a" font-family="sans-serif">33</text></g>
+  </g>
+</svg>
+<div id="banner"></div>
+<div id="radio"><div class="who">DISPATCH</div><div class="say" id="radioSay"></div></div>
+
+<div id="dash">
+  <div class="wheel" title="Steering wheel (driver's side)"><svg viewBox="-36 -36 72 72" aria-hidden="true">
+    <circle r="31" fill="none" stroke="#d9d6e6" stroke-width="6"/><circle r="31" fill="none" stroke="#cf8f34" stroke-width="3" stroke-dasharray="3 4"/>
+    <path d="M-29 4 L-8 8 M29 4 L8 8 M0 12 L0 30" stroke="#bdb8cc" stroke-width="5" stroke-linecap="round"/>
+    <circle r="10" fill="#1a1426" stroke="#ff3fa4" stroke-width="2.5"/><text y="4" text-anchor="middle" font-size="9" font-weight="800" fill="#ffc81a" font-family="sans-serif">33</text></svg></div>
+  <div class="gauge" id="speedo"><div class="dial"></div><div class="needle" id="needle"></div><div class="pivot"></div><div class="num" id="dSpeed">0</div><div class="lab">MPH</div></div>
+  <div class="box"><div class="lab">Shift</div><div class="clock" id="dClock">--:--</div><div class="earn" id="dEarn">$0.00</div></div>
+  <div class="box meter"><div class="flag" id="dFlag">OFF DUTY</div><div class="led" id="dFare">$ --.--</div><div class="tip" id="dTip">flat rate · shortest route</div></div>
+  <div class="box mood" title="How your passenger feels"><div class="lab" id="dPaxName">Back seat</div><div class="row"><span class="fc" id="dFace">💺</span><span class="bar"><i id="dMood" style="width:0"></i></span></div></div>
+  <div class="box wraps" title="How many times you have gone around each way (net)"><div class="lab">Wraps</div>
+    <div class="row"><span><b class="pinkt">↔</b><b id="dWu">0</b></span><span><b class="cyant">↕</b><b id="dWv">0</b></span></div></div>
+  <div class="box mirror-box" title="Your cab as the map (and the hack stand) sees it"><div class="lab">Mirror check</div>
+    <svg viewBox="0 0 44 58" aria-hidden="true"><rect x="9" y="4" width="26" height="50" rx="7" fill="#ffc21a" stroke="#2a1a00" stroke-width="1.5"/>
+      <rect x="12" y="15" width="20" height="18" rx="3" fill="#1b2a52"/><circle cx="17" cy="19" r="4" fill="none" stroke="#fff" stroke-width="1.6"/>
+      <path d="M9 44 L2 40 L2 48 Z" fill="#ff3fa4"/><path d="M14 4 h16" stroke="#fff" stroke-width="2"/><text x="22" y="49" font-size="6" text-anchor="middle" font-weight="800" fill="#2a1a00" font-family="sans-serif">TAXI</text></svg>
+    <div class="st" id="dMir">matches the stand</div></div>
+  <div class="hint"><kbd>Space</kbd> drift · <kbd>H</kbd> keys</div>
+</div>
+
+<div id="gps">
+  <div class="head"><span class="dot"></span>NAV · <span id="gpsTitle">FLAT MAP</span><span class="r" id="gpsSub">edges glued by arrows</span></div>
+  <canvas id="map" aria-label="Flat map of the surface with glued edges"></canvas>
+  <div class="foot"><button id="bUnfold" title="Show the glued copies around the map (U)">Unfold <kbd>U</kbd></button><button id="bTrail" class="on" title="Show your trail (T)">Trail <kbd>T</kbd></button><button id="bCenter" title="Keep your cab in the middle of the unfolded map (G)">Follow <kbd>G</kbd></button><button id="bBig" title="Big map (N)">⤢ Big <kbd>N</kbd></button></div>
+</div>
+
+<div id="paused" hidden><div>PAUSED</div></div>
+<div id="nogl" hidden>This browser couldn't start WebGL, so the 3D view is off. You can still drive by the map on the GPS.</div>
+<div id="toast"></div>
+<div id="pax"><div class="face" id="paxFace"></div><div class="bub"><div class="nm" id="paxName"></div><div class="tx" id="paxSay"></div></div></div>
+<div id="receipt"></div>
+<div id="way" hidden><div class="pin"><span class="ic" id="wayIc">🏁</span><span class="arr" id="wayArr">▲</span></div><div class="lbl"><b id="wayName"></b><span id="wayDist"></span></div></div>
+<div id="drift">DRIFT<small id="driftT">0.0s</small></div>
+<div class="modal" id="mEnd" hidden><div class="card" id="endBox"></div></div>
+
+<div class="modal" id="mWelcome" hidden><div class="card">
+  <div class="kind">Cab 33 · night shift</div>
+  <h2>TOPOLOGY <em>Taxi</em></h2>
+  <p>Fresh hack license, neon on the roof, and a city that's glued together at the edges. Drive off one side of your map and you come right back on the other.</p>
+  <p>Five-minute shift. Pick 'em up, drop 'em off, and remember: the fare is set by the <b>shortest</b> route. Dawdle and the tip shrinks.</p>
+  <p class="keyline"><kbd>W A S D</kbd> drive · <kbd>Space</kbd> drift · <kbd>C</kbd> camera · <kbd>U</kbd> unfold the map · <kbd>H</kbd> all keys</p>
+  <div class="kind">Pick tonight's city</div>
+  <div class="cities" id="cities"></div>
+  <div class="acts"><button class="btn" id="wBack" hidden>Back to driving</button><button class="btn" id="wCruise">Just cruise</button><button class="btn primary" id="wGo">Start a shift</button></div>
+</div></div>
+
+<div class="modal" id="mHelp" hidden><div class="card">
+  <div class="kind">Glovebox</div><h2>Keys &amp; settings</h2>
+  <div class="keygrid">
+    <kbd>W / ↑</kbd><span>gas</span><kbd>S / ↓</kbd><span>brake, then reverse</span><kbd>A D / ← →</kbd><span>steer</span>
+    <kbd>Space</kbd><span>handbrake: steer into it to drift, counter-steer to hold it</span><kbd>R</kbd><span>back to the hack stand (the passenger stays aboard)</span>
+    <kbd>C</kbd><span>camera: chase · driver's seat · drone · orbit (drag to spin, wheel to zoom)</span>
+    <kbd>U</kbd><span>unfold the map: show the glued copies around it</span><kbd>N</kbd><span>big map</span><kbd>T</kbd><span>trail on the map</span><kbd>G</kbd><span>unfolded map follows your cab</span>
+    <kbd>J</kbd><span>field notes</span><kbd>M</kbd><span>sound</span><kbd>P / Esc</kbd><span>pause</span>
+  </div>
+  <p class="lab" style="margin-top:6px">Hall of fame · best shift per city</p>
+  <div class="hof" id="hof"></div>
+  <p class="lab" style="margin-top:6px">ToolShelf</p>
+  <p style="font-size:13px">Saves a 16:9 picture named <b>topology-taxi.png</b>. Put it in the <b>tools</b> folder next to this file and ToolShelf shows it as the card preview.</p>
+  <div class="acts"><button class="btn" id="hEnd">End shift now</button><button class="btn" id="hPreview">Save shelf preview</button><button class="btn primary" id="hClose">Back to driving</button></div>
+</div></div>
+
+<div class="modal" id="mNotes" hidden><div class="card">
+  <div class="kind">Hack license · field notes</div><h2>Notes from the road</h2>
+  <div id="notesList" style="display:grid;gap:8px"></div>
+  <div class="acts"><button class="btn primary" id="nClose">Close</button></div>
+</div></div>
+
+<script>
+'use strict';
+/* =====================================================================
+   TOPOLOGY TAXI · Phase 1: the torus, driving, and the flat map
+   ---------------------------------------------------------------------
+   THE MODEL. Every surface is a flat rectangle (the fundamental domain)
+   [0,Lu) × [0,Lv) whose edges are glued. The cab lives ONLY on that flat
+   rectangle: position (x,y), heading th, and a mirror bit m. Distances and
+   straight lines are measured with the flat metric of the rectangle, so a
+   straight line on the GPS map really is a shortest path (a geodesic).
+
+   THE PICTURE. A surface also has embed(x,y) → a point in 3-D, used only to
+   draw it. STYLIZATION, stated plainly: a flat torus cannot sit smoothly in
+   3-D without stretching (Gauss's Theorema Egregium; the smooth "doughnut"
+   has curvature, the flat torus has none). So on the doughnut the outer rim
+   is drawn stretched and the inner rim squeezed, and the cab appears to
+   speed up and slow down slightly on screen. Game distances, fares and
+   shortcuts use the true flat geometry. (A C¹ isometric embedding of the
+   flat torus does exist, by Nash and Kuiper, and was first rendered by the
+   Hévea project in 2012, but it is a fractal-like corrugated surface.)
+
+   THE SEAMS. Crossing an edge applies the gluing rule exactly. For an edge
+   pair glued with a flip (Möbius strip, Klein bottle) the other coordinate
+   is reflected, the heading is reflected, and the mirror bit m toggles. The
+   cab's own left stays its own left: steering is never secretly swapped.
+   ===================================================================== */
+
+const $=s=>document.querySelector(s);
+const TAU=Math.PI*2;
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+
+/* ---------- Safe storage (same pattern as Knot Lagoon) ---------- */
+const store={
+  get(k,d){try{const v=localStorage.getItem('topologyTaxi.'+k);return v==null?d:JSON.parse(v);}catch(e){return d;}},
+  set(k,v){try{localStorage.setItem('topologyTaxi.'+k,JSON.stringify(v));}catch(e){}}
+};
+/* ---------- Seeded PRNG (from Knot Lagoon) ---------- */
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function hashStr(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
+
+/* ---------- 3-vectors ---------- */
+const add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]];
+const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
+const scl=(a,s)=>[a[0]*s,a[1]*s,a[2]*s];
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const vlen=a=>Math.hypot(a[0],a[1],a[2]);
+const norm=a=>{const l=vlen(a)||1;return [a[0]/l,a[1]/l,a[2]/l];};
+const lerp3=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
+
+/* =====================================================================
+   SURFACES
+   Lu, Lv   size of the flat rectangle, in city units (a block is `block`).
+   uFlip    the left and right edges are glued with a flip in y.
+   vGlue    the bottom and top edges are glued (false: they are curbs).
+   vFlip    the bottom and top edges are glued with a flip in x.
+   embed    (x,y) → 3-D point. Used for drawing only (see header).
+   ===================================================================== */
+const SURFACES={
+  torus:{
+    id:'torus',name:'the torus',street:'Doughnut Ave',Lu:30,Lv:10,block:2.5,
+    uFlip:false,vGlue:true,vFlip:false,
+    // Torus of revolution. Tube radius r and ring radius R are chosen so the
+    // top and bottom of the tube (b = ±90°) have exactly the flat lengths;
+    // the outer rim is stretched by (R+r)/R ≈ 1.33, the inner squeezed ≈ 0.67.
+    embed(x,y){const R=this.Lu/TAU,r=this.Lv/TAU,a=TAU*x/this.Lu,b=TAU*y/this.Lv,c=R+r*Math.cos(b);
+      return [c*Math.cos(a),c*Math.sin(a),r*Math.sin(b)];},
+    start:{x:6.25,y:2.5,th:0},
+    stand:{x:6.25,y:3.75},ghost:{x:5.15,y:3.35,th:0},
+    orbit:{dist:15,el:.62},
+    blurb:'Glue left to right, then top to bottom. Every way off the map brings you back.',
+    mapSub:'edges glued by arrows'
+  },
+  mobius:{
+    id:'mobius',name:'the Möbius strip',street:'Möbius Mile',Lu:45,Lv:7.5,block:2.5,
+    uFlip:true,vGlue:false,vFlip:false,
+    // A strip with one half-twist. s runs across the strip (sign chosen so
+    // the start faces up); a half-turn per lap makes (Lu, y) land on
+    // (0, Lv − y), exactly the gluing rule. STYLIZATION: this is the classic
+    // ruled Möbius band, which is not flat: the strip's edges are drawn
+    // stretched or squeezed (by up to about ±50 %) as they twist. The game
+    // still measures everything with the flat metric of the rectangle.
+    // (Flat paper Möbius bands do exist, but their shape has no simple
+    // formula; Starostin and van der Heijden computed it in 2007.)
+    embed(x,y){const R=this.Lu/TAU,a=TAU*x/this.Lu,s=this.Lv/2-y,c=R+s*Math.cos(a/2);
+      return [c*Math.cos(a),c*Math.sin(a),s*Math.sin(a/2)];},
+    start:{x:6.25,y:2.5,th:0},
+    stand:{x:6.25,y:3.75},ghost:{x:5.15,y:3.35,th:0},
+    orbit:{dist:22,el:.75},
+    blurb:'Glue left to right with a twist. Go round once and you come back mirrored.',
+    mapSub:'pink: glued with a twist · red: curb'
+  }
+};
+/* Bring any flat point back into the rectangle using the gluing rules
+   (used by pictures that are only defined on the rectangle itself). */
+function canon(S,x,y){
+  for(let g=0;g<6;g++){
+    if(x<0){x+=S.Lu;if(S.uFlip)y=S.Lv-y;continue;}
+    if(x>S.Lu){x-=S.Lu;if(S.uFlip)y=S.Lv-y;continue;}
+    if(S.vGlue&&y<0){y+=S.Lv;x-=S.vShift||0;if(S.vFlip)x=S.Lu-x;continue;}
+    if(S.vGlue&&y>S.Lv){y-=S.Lv;x+=S.vShift||0;if(S.vFlip)x=S.Lu-x;continue;}
+    break;}
+  return [x,y];
+}
+Object.assign(SURFACES,{
+  cylinder:{
+    id:'cylinder',name:'the cylinder',street:'Ring Road',Lu:30,Lv:7.5,block:2.5,uFlip:false,vGlue:false,vFlip:false,warmup:true,
+    // A cylinder really is flat: rolling paper into a tube doesn't stretch it.
+    // This is the one picture in the game with no distortion at all.
+    embed(x,y){const R=this.Lu/TAU,a=TAU*x/this.Lu;return [R*Math.cos(a),R*Math.sin(a),y-this.Lv/2];},
+    start:{x:6.25,y:2.5,th:0},stand:{x:6.25,y:3.75},ghost:null,note:'cylinder',
+    blurb:'Glue left to right, nothing else. A warm-up lap with curbs.',mapSub:'pink: glued · red: curb',
+    radio:"Ring Road tonight, 33. Nice and simple: go round and round. Curbs top and bottom, so watch the paint."
+  },
+  klein:{
+    id:'klein',name:'the Klein bottle',street:'Klein Bottle Blvd',Lu:45,Lv:10,block:2.5,uFlip:true,vGlue:true,vFlip:false,
+    // The classic "bottle" immersion (as in the Wikipedia figure): u runs along
+    // the bottle, v around its tube. Its formula satisfies
+    // K(u + π, v) = K(u, π − v), which is exactly the twisted gluing of the
+    // pink edges (checked by the self-test). In 3-D the neck must pass through
+    // the bottle's own wall; that self-intersection is real and unavoidable
+    // (in 4-D it isn't needed). STYLIZATION: the tube is drawn thin at the
+    // neck and fat at the body, so streets look squeezed or swollen there.
+    embed(x,y){const K=4.3,u=Math.PI*x/this.Lu,v=TAU*y/this.Lv+Math.PI/2,cu=Math.cos(u),su=Math.sin(u),cv=Math.cos(v),sv=Math.sin(v);
+      const c2=cu*cu,c4=c2*c2,c6=c4*c2;
+      return [-(2/15)*cu*(3*cv-30*su+90*c4*su-60*c6*su+5*cu*cv*su)*K,
+        -(1/15)*su*(3*cv-3*c2*cv-48*c4*cv+48*c6*cv-60*su+5*cu*cv*su-5*c2*cu*cv*su-80*c4*cu*cv*su+80*c6*cu*cv*su)*K,
+        (2/15)*(3+5*cu*su)*sv*K];},
+    start:{x:25,y:2.5,th:0},stand:{x:23.75,y:3.75},ghost:{x:22.65,y:3.35,th:0},note:'klein',
+    blurb:'Pink edges glued with a twist, cyan edges straight. No inside, no outside.',mapSub:'pink: twisted · cyan: straight',
+    radio:"Klein Bottle Blvd, 33. No inside, no outside, and the neck goes right through the wall. Don't ask me how. Just drive."
+  },
+  spiral:{
+    id:'spiral',name:'a torus glued with a shift',street:'Spiral St',Lu:30,Lv:10,block:2.5,uFlip:false,vGlue:true,vFlip:false,vShift:7.5,bonus:true,
+    // Top edge (x, Lv) is glued to bottom edge (x + shift, 0). Topologically it
+    // is still a torus (the same doughnut), but the flat geometry differs, so
+    // the straight roads spiral and the shortest routes change.
+    embed(x,y){const R=this.Lu/TAU,r=this.Lv/TAU,a=TAU*(x+this.vShift*y/this.Lv)/this.Lu,b=TAU*y/this.Lv,c=R+r*Math.cos(b);
+      return [c*Math.cos(a),c*Math.sin(a),r*Math.sin(b)];},
+    start:{x:6.25,y:2.5,th:0},stand:{x:6.25,y:3.75},ghost:null,note:'spiral',
+    blurb:'Like Doughnut Ave, but top meets bottom a quarter-turn round. Same doughnut, new shortcuts.',mapSub:'cyan: glued with a shift',
+    radio:"Spiral St, 33. Same old doughnut, but the top and bottom edges are off by a quarter. Your usual shortcuts won't work."
+  },
+  trefoil:{
+    id:'trefoil',name:'a knotted Möbius strip',street:'Trefoil Turnpike',Lu:160,Lv:5,block:2.5,uFlip:true,vGlue:false,vFlip:false,bonus:true,
+    // A band with three half-twists whose centre line is a trefoil knot, built
+    // with a parallel-transport frame (corrected so it closes). Its gluing is
+    // exactly the Möbius strip's: the same surface, knotted into space.
+    embed(x,y){[x,y]=canon(this,x,y);const T=trefoilFrames(),f=x/this.Lu*T.N,i=Math.min(T.N-1,Math.floor(f)),w=f-i;
+      const C=lerp3(T.C[i],T.C[i+1],w),D=norm(lerp3(T.D[i],T.D[i+1],w)),s=this.Lv/2-y;return add(C,scl(D,s));},
+    start:{x:6.25,y:2.5,th:0},stand:{x:6.25,y:3.75},ghost:{x:5.15,y:3.35,th:0},note:'trefoil',
+    blurb:'A Möbius strip tied in a trefoil knot. Same gluing as Möbius Mile; does the knot matter?',mapSub:'pink: twisted · red: curb',
+    radio:"Trefoil Turnpike, 33. It's tied in a knot. The city planner says it don't matter. The city planner is a topologist."
+  },
+  boy:{
+    id:'boy',name:'the projective plane',street:"Boy's Town",Lu:20,Lv:20,block:2.5,uFlip:true,vGlue:true,vFlip:true,bonus:true,noUnfold:true,
+    // Both pairs of edges glued with a twist: the real projective plane.
+    // The square becomes the unit disk by a CONFORMAL map (Schwarz–Christoffel,
+    // via Jacobi's cn with k = 1/√2), then Boy's surface by the Bryant–Kusner
+    // formula. Opposite edge points land on opposite circle points, which the
+    // formula sends to the same place. Because the square map is conformal it
+    // obeys Schwarz reflection, and Bryant–Kusner has the symmetry
+    // B(w) = B(−1/w̄), so the picture is SMOOTH across both twisted seams, not
+    // just continuous (the self-test checks the cab's frame there). HONESTY: the projective plane has no flat geometry at
+    // all. The flat square used for driving is flat everywhere except its
+    // corners, which glue into two "cone points" with only 180° around them.
+    // The picture is heavily stretched; it is a bonus ride, not a map.
+    embed(x,y){[x,y]=canon(this,x,y);const W=squareToDisk(2*x/this.Lu-1,2*y/this.Lv-1),m=(a,b)=>[a[0]*b[0]-a[1]*b[1],a[0]*b[1]+a[1]*b[0]],dv=(a,b)=>{const d=b[0]*b[0]+b[1]*b[1];return [(a[0]*b[0]+a[1]*b[1])/d,(a[1]*b[0]-a[0]*b[1])/d];};
+      const w2=m(W,W),w3=m(w2,W),w4=m(w2,w2),w6=m(w3,w3),den=[w6[0]+Math.sqrt(5)*w3[0]-1,w6[1]+Math.sqrt(5)*w3[1]];
+      const a1=dv(m(W,[1-w4[0],-w4[1]]),den),a2=dv(m(W,[1+w4[0],w4[1]]),den),a3=dv([1+w6[0],w6[1]],den);
+      const g1=-1.5*a1[1],g2=-1.5*a2[0],g3=a3[1]-.5,g=g1*g1+g2*g2+g3*g3,K=3.7;return [g1/g*K,g2/g*K,(g3/g+.78)*K];},
+    start:{x:6.25,y:7.5,th:0},stand:{x:6.25,y:8.75},ghost:{x:5.15,y:8.35,th:0},note:'boy',
+    blurb:'Both pairs of edges glued with a twist. Hilbert thought it couldn’t be built in 3-D.',mapSub:'both pairs twisted · can’t unfold',
+    radio:"Boy's Town, 33. Both edges twisted. It folds through itself three ways. Good luck, kid, and I mean that."
+  }
+});
+SURFACES.torus.radio="Cab 33, you're live on Doughnut Ave. Streets wrap around on this beat, so no excuses about gettin' lost.";SURFACES.torus.note=null;
+SURFACES.mobius.radio="Möbius Mile, 33. Heads up: the edges are glued with a twist. Don't let it rattle ya.";SURFACES.mobius.note=null;
+/* Jacobi elliptic sn, cn, dn of a real argument (descending Landen / AGM, as in
+   Numerical Recipes' sncndn); emc is the complementary parameter 1 − k². */
+function sncndn(uu,emc){
+  const em=[],en=[];let a=1,dn=1,c=1,l=0;
+  for(let i=0;i<13;i++){l=i;em[i]=a;emc=Math.sqrt(emc);en[i]=emc;c=.5*(a+emc);if(Math.abs(a-emc)<=1e-9*a)break;emc*=a;a=c;}
+  uu*=c;let sn=Math.sin(uu),cn=Math.cos(uu);
+  if(sn){a=cn/sn;c*=a;for(let i=l;i>=0;i--){const b=em[i];a*=c;c*=dn;dn=(en[i]+a)/(b+a);a=c/b;}
+    a=1/Math.sqrt(c*c+1);sn=Math.sin(uu)>=0?a:-a;cn=c*sn;}
+  return [sn,cn,dn];
+}
+/* Conformal map from the square [−1,1]² onto the unit disk. The disk-to-square
+   map is F(w) = ∫₀ʷ dt/√(1+t⁴) = ½·cn⁻¹((1−w²)/(1+w²), k=1/√2), so here
+   w² = (1 − cn 2z)/(1 + cn 2z) with z the point scaled to F's square. */
+const SQ_S0=0.927037338650685958;   // K(1/√2) / 2
+function squareToDisk(px,py){
+  const u=2*px*SQ_S0,v=2*py*SQ_S0,k2=.5,[s,c,d]=sncndn(u,1-k2),[s1,c1,d1]=sncndn(v,k2),den=c1*c1+k2*s*s*s1*s1;
+  const cr=c*c1/den,ci=-s*d*s1*d1/den;                              // cn(u + iv)
+  const nr=1-cr,ni=-ci,dr=1+cr,di=ci,dd=dr*dr+di*di||1e-30;          // (1 − cn)/(1 + cn)
+  const qr=(nr*dr+ni*di)/dd,qi=(ni*dr-nr*di)/dd,m=Math.hypot(qr,qi),sr=Math.sqrt(Math.max(0,(m+qr)/2));let si=Math.sqrt(Math.max(0,(m-qr)/2));
+  if(qi<0)si=-si;let w=[sr,si];if(w[0]*px+w[1]*py<0)w=[-w[0],-w[1]];   // the branch on the same side as the point
+  return w;
+}
+let _tref=null;
+function trefoilFrames(){
+  if(_tref)return _tref;const N=4096,k=4.4,A=2,   // k: strands stay ~7 apart, wider than the 5-wide band
+  C=[],Tg=[];
+  const c=t=>[k*(Math.sin(t)+2*Math.sin(2*t)),k*(Math.cos(t)-2*Math.cos(2*t)),-k*A*Math.sin(3*t)];
+  for(let i=0;i<=N;i++){const t=TAU*i/N;C.push(c(t));Tg.push(norm(sub(c(t+1e-4),c(t-1e-4))));}
+  // parallel transport of a normal round the knot, then measure the holonomy and spread the
+  // correction, adding three half-twists so the band closes up flipped (a Möbius band)
+  const Nv=[norm(cross(Tg[0],[0,0,1]))];
+  for(let i=1;i<=N;i++){const n=Nv[i-1];Nv.push(norm(sub(n,scl(Tg[i],dot(n,Tg[i])))));}
+  const phi=Math.atan2(dot(cross(Nv[0],Nv[N]),Tg[0]),dot(Nv[0],Nv[N]));
+  const D=[];for(let i=0;i<=N;i++){const th=-phi*i/N+3*Math.PI*i/N,B=cross(Tg[i],Nv[i]);D.push(add(scl(Nv[i],Math.cos(th)),scl(B,Math.sin(th))));}
+  _tref={N,C,D};return _tref;
+}
+const CITIES=['cylinder','torus','mobius','klein','spiral','trefoil','boy'];
+let surf=SURFACES.torus;
+
+/* Tangent vectors ∂/∂x and ∂/∂y of the picture (central differences; every
+   embed here extends smoothly a little past the rectangle's edges). */
+function jac(S,x,y,depth=0){const h=1e-3,ax=S.embed(x+h,y),bx=S.embed(x-h,y),ay=S.embed(x,y+h),by=S.embed(x,y-h);
+  const J=[scl(sub(ax,bx),1/(2*h)),scl(sub(ay,by),1/(2*h))];
+  // a cone point (the projective plane's corners) has no tangent plane: look a hair toward the middle
+  if(depth<4&&!(vlen(cross(J[0],J[1]))>1e-6))return jac(S,x+(S.Lu/2-x)*.004,y+(S.Lv/2-y)*.004,depth+1);
+  return J;}
+/* The cab's 3-D frame. Forward F is the picture of the flat heading. The
+   cab's own left is the flat "left" (−sin, cos), negated when mirrored. Up
+   is F × left, so the frame is continuous across every seam and the cab
+   always rides on the same side of the road it started on. */
+function frameAt(S,x,y,th,m){
+  const [Jx,Jy]=jac(S,x,y),c=Math.cos(th),s=Math.sin(th),sg=m?-1:1;
+  const F=norm(add(scl(Jx,c),scl(Jy,s)));
+  let L=add(scl(Jx,-s*sg),scl(Jy,c*sg));L=norm(sub(L,scl(F,dot(L,F))));
+  return {P:S.embed(x,y),F,L,U:cross(F,L)};
+}
+/* Surface normal for scenery: the chart's own orientation (∂x × ∂y). */
+function chartUp(S,x,y){const [Jx,Jy]=jac(S,x,y);return norm(cross(Jx,Jy));}
+
+/* ---------- The gluing rule, applied exactly ----------
+   Returns the seam events that happened, for the map, counters and sound. */
+function wrapCar(c,S,quiet){
+  const ev=[];
+  for(let guard=0;guard<4;guard++){
+    if(c.x>=S.Lu||c.x<0){
+      const dir=c.x>=S.Lu?1:-1;c.x-=dir*S.Lu;
+      if(S.uFlip){c.y=S.Lv-c.y;c.th=-c.th;c.m^=1;}
+      ev.push({edge:'u',dir});continue;
+    }
+    if(S.vGlue&&(c.y>=S.Lv||c.y<0)){
+      const dir=c.y>=S.Lv?1:-1;c.y-=dir*S.Lv;
+      if(S.vShift){c.x+=dir*S.vShift;c.x=((c.x%S.Lu)+S.Lu)%S.Lu;}   // shifted gluing: (x, Lv) is (x + shift, 0)
+      if(S.vFlip){c.x=S.Lu-c.x;c.th=Math.PI-c.th;c.m^=1;}
+      ev.push({edge:'v',dir});continue;
+    }
+    break;
+  }
+  if(!S.vGlue&&quiet){c.y=clamp(c.y,.05,S.Lv-.05);}
+  else if(!S.vGlue){                                     // curbs: bounce off the edge
+    const lo=.3,hi=S.Lv-.3;
+    if(c.y<lo||c.y>hi){c.y=clamp(c.y,lo,hi);const s=Math.sin(c.th);
+      if((c.y===lo&&s<0)||(c.y===hi&&s>0)){c.th=Math.atan2(-s*.4,Math.cos(c.th));c.vf*=.55;c.vl*=.3;ev.push({edge:'curb',side:c.y===lo?0:1});}}
+  }
+  c.th=Math.atan2(Math.sin(c.th),Math.cos(c.th));
+  return ev;
+}
+
+/* =====================================================================
+   THE CAB: arcade physics in the flat rectangle
+   vf = forward speed, vl = sideways slip (both in the cab's own frame, so
+   they need no change at a seam). Steering turns toward the cab's own left
+   or right; in flat coordinates that is +θ when unmirrored, −θ mirrored.
+   ===================================================================== */
+const VMAX=6,VREV=-2.2;
+const car={x:0,y:0,th:0,m:0,vf:0,vl:0,steer:0,yaw:0,slip:0,drift:false,driftT:0,odo:0,wu:0,wv:0};
+const input={up:0,down:0,left:0,right:0,hand:0};
+function resetCar(){Object.assign(car,{x:surf.start.x,y:surf.start.y,th:surf.start.th,m:0,vf:0,vl:0,steer:0,yaw:0,slip:0,drift:false,driftT:0});camS.eye=null;camS.h=null;camS.hd=null;trail.length=0;smoke.length=0;}
+/* DRIFT. The cab's velocity is a real vector that stays put while the body
+   rotates; tyre grip then pulls the sideways part back toward zero. With
+   normal grip that is just a crisp arcade turn. Pull the handbrake and the
+   rear lets go: the body swings round, the velocity lags behind, and you are
+   sliding. Counter-steer holds the angle; let go of Space with some throttle
+   and the slide winds down into a power slide while grip comes back. */
+function stepCar(dt){
+  const thr=input.up,brk=input.down,st=input.left-input.right,hand=input.hand;
+  let v=car.vf;
+  if(thr)v+=(v<0?9:(hand?2.2:4.4))*dt;
+  if(brk)v-=(v>0?9:3.2)*dt;
+  if(!thr&&!brk)v-=Math.sign(v)*Math.min(Math.abs(v),1.5*dt);
+  if(hand)v-=Math.sign(v)*Math.min(Math.abs(v),.8*dt);          // the handbrake scrubs a little speed
+  car.vf=clamp(v,VREV,VMAX);
+  car.steer+=(st-car.steer)*Math.min(1,dt*9);
+  const sp=car.vf,spd=Math.hypot(car.vf,car.vl),sliding=car.slip>.3;
+  let yawT=car.steer*2.6*clamp(sp/2.2,-1,1)/(1+Math.abs(sp)*.08);
+  if(hand&&spd>1.5)yawT=car.steer*3.1*(sp<0?-1:1);              // rear wheels let go: the body swings freely
+  else if(sliding&&spd>1.5)yawT=car.steer*2.8*(sp<0?-1:1);      // mid-slide: steering sets the drift angle
+  car.yaw+=(yawT-car.yaw)*Math.min(1,dt*(hand?5:10));
+  const dth=car.yaw*dt,c0=Math.cos(dth),s0=Math.sin(dth);
+  let nf=car.vf*c0+car.vl*s0,nl=-car.vf*s0+car.vl*c0;            // velocity stays put while the body turns
+  const slip=Math.atan2(Math.abs(nl),Math.abs(nf)+.3);
+  const grip=hand?1.1:(slip>.3?3.2:14),nl2=nl*Math.exp(-grip*dt);
+  if(!hand&&slip>.3)nf+=(nf<0?-1:1)*Math.abs(nl-nl2)*.45;         // arcade: a slide's sideways speed partly carries on forward
+  car.vf=clamp(nf,VREV,VMAX);car.vl=nl2;car.slip=slip;
+  car.drift=spd>2&&slip>.22;
+  car.driftT=car.drift?(car.driftT||0)+dt:0;
+  const sg=car.m?-1:1,c=Math.cos(car.th),s=Math.sin(car.th);
+  const dx=(car.vf*c-car.vl*sg*s)*dt,dy=(car.vf*s+car.vl*sg*c)*dt;
+  car.x+=dx;car.y+=dy;car.th+=sg*dth;
+  car.odo+=Math.hypot(dx,dy);
+  const ev=wrapCar(car,surf);
+  for(const e of ev)onSeam(e);
+  if(Math.hypot(car.x-(trail.lx??1e9),car.y-(trail.ly??1e9))>.18||ev.length){
+    if(ev.length)trail.push(null);
+    trail.push([car.x,car.y]);trail.lx=car.x;trail.ly=car.y;if(trail.length>700)trail.splice(0,trail.length-700);
+  }
+}
+const trail=[];
+
+/* ---------- Tyre smoke: particles live in 3-D, puffed from the rear wheels ---------- */
+const smoke=[],SMOKE_MAX=420;let smokeAcc=0;
+function stepSmoke(dt){
+  if(car.drift||(input.hand&&Math.abs(car.vf)>1.2)){
+    const fr=frameAt(surf,car.x,car.y,car.th,car.m),rate=40+120*clamp(car.slip,0,1);
+    smokeAcc+=rate*dt;
+    while(smokeAcc>=1&&smoke.length<SMOKE_MAX){smokeAcc--;
+      const side=Math.random()<.5?1:-1,r=()=>Math.random()*2-1;
+      const p=add(add(add(fr.P,scl(fr.F,-.17)),scl(fr.L,.12*side)),scl(fr.U,.03));
+      const v=add(add(scl(fr.U,.18+Math.random()*.25),scl(fr.F,-.12*car.vf*.2)),[r()*.12,r()*.12,r()*.12]);
+      smoke.push({p,v,age:0,life:.9+Math.random()*.7,s0:.12+Math.random()*.06,tint:Math.random()});}
+  }else smokeAcc=0;
+  for(let i=smoke.length-1;i>=0;i--){const q=smoke[i];q.age+=dt;if(q.age>=q.life){smoke.splice(i,1);continue;}
+    q.p=add(q.p,scl(q.v,dt));q.v=scl(q.v,Math.exp(-dt*1.6));}
+}
+
+/* =====================================================================
+   WEBGL
+   ===================================================================== */
+const glc=$('#gl');
+let gl=null;
+try{gl=glc.getContext('webgl',{antialias:true,alpha:false,preserveDrawingBuffer:false})||glc.getContext('experimental-webgl');}catch(e){gl=null;}
+let DPR=1,GW=1,GH=1;
+function resize(){DPR=Math.min(2,window.devicePixelRatio||1);GW=innerWidth;GH=innerHeight;glc.width=Math.round(GW*DPR);glc.height=Math.round(GH*DPR);sizeMap();}
+
+/* ---------- 4×4 matrices, column-major ---------- */
+function persp(fovy,asp,n,f){const t=1/Math.tan(fovy/2);return new Float32Array([t/asp,0,0,0,0,t,0,0,0,0,(f+n)/(n-f),-1,0,0,2*f*n/(n-f),0]);}
+function lookAt(e,c,u){const z=norm(sub(e,c)),x=norm(cross(u,z)),y=cross(z,x);
+  return new Float32Array([x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-dot(x,e),-dot(y,e),-dot(z,e),1]);}
+function mmul(a,b){const o=new Float32Array(16);for(let i=0;i<4;i++)for(let j=0;j<4;j++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+j]*b[i*4+k];o[i*4+j]=s;}return o;}
+
+/* ---------- Shaders ---------- */
+const SURF_VS=`attribute vec3 aP;attribute vec3 aN;attribute vec2 aUV;
+uniform mat4 uVP;varying vec3 vW;varying vec3 vN;varying vec2 vUV;
+void main(){vW=aP;vN=aN;vUV=aUV;gl_Position=uVP*vec4(aP,1.);}`;
+/* The road is painted procedurally in flat (x,y) coordinates, so every lane
+   line, plaza and seam stripe lines up exactly across the glued edges. */
+const SURF_FS=`#extension GL_OES_standard_derivatives : enable
+precision highp float;
+#ifdef GL_OES_standard_derivatives
+#define FW(x) fwidth(x)
+#else
+#define FW(x) 0.03
+#endif
+varying vec3 vW;varying vec3 vN;varying vec2 vUV;
+uniform vec3 uCam;uniform vec2 uL;uniform float uB;uniform float uT;
+uniform float uFlipU;uniform float uFlipV;uniform float uVGlue;uniform float uGlowU;uniform float uGlowV;uniform float uShift;uniform float uChevP;
+uniform vec3 uCarP;uniform vec3 uCarF;uniform float uFog;uniform vec3 uFogC;
+uniform vec3 uPick;uniform vec3 uDrop;
+uniform vec3 uCutA;uniform vec3 uCutB;uniform float uCutR;   // camera → cab sight line, and the cutaway radius at the camera   // (x, y, on) of the pickup and drop-off spots
+/* flat distance from p to the NEAREST copy of q, so rings wrap across seams */
+float flatDist(vec2 p,vec2 q){float best=1e9;
+  for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){
+    if(j!=0&&uVGlue<.5)continue;
+    vec2 c=q;if(i!=0&&uFlipU<0.)c.y=uL.y-c.y;if(j!=0&&uFlipV<0.)c.x=uL.x-c.x;
+    c+=vec2(float(i)*uL.x-float(j)*uShift,float(j)*uL.y);best=min(best,length(p-c));}
+  return best;}
+float h21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float ln(float d,float w){float a=FW(d)+1e-4;return 1.-smoothstep(w-a,w+a,d);}
+void main(){
+  /* LINE-OF-SIGHT CUTAWAY. Where the surface passes through itself (the
+     Klein bottle's neck, Boy's surface) another sheet can come between the
+     camera and the cab. Any fragment inside a cone around the sight line,
+     widest at the camera and closing to nothing at the cab, is dissolved with
+     a screen-door pattern and a neon rim. The road you are on stays, because
+     it lies a full camera-height below the line near the camera and meets it
+     only at the cab, where the cone has closed. */
+  float cutRim=0.;
+  if(uCutR>0.){vec3 ab=uCutB-uCutA;float t=clamp(dot(vW-uCutA,ab)/dot(ab,ab),0.,1.);float d=length(vW-uCutA-ab*t),r=uCutR*(1.-t)*1.15;
+    if(t<.92&&d<r){float k=d/r;float dz=fract(dot(floor(gl_FragCoord.xy),vec2(.5,.25))+.125*mod(floor(gl_FragCoord.y),2.));if(k<.82||dz<.5)discard;cutRim=1.;}}
+  vec2 p=vUV;vec2 cell=p/uB;vec2 id=floor(cell);vec2 f=fract(cell);
+  vec2 dl=min(f,1.-f)*uB;float dr=min(dl.x,dl.y);
+  const float RW=.36;
+  float hb=h21(id+vec2(7.,3.));
+  vec3 hue=.55+.45*cos(6.2831*(hb*.6+vec3(0.,.33,.67))+1.2);
+  vec3 base=vec3(.06,.045,.1)+hue*.04;vec3 em=vec3(0.);
+  float roadM=1.-smoothstep(RW-FW(dr),RW+FW(dr),dr);
+  vec2 g=cell*4.;vec2 gi=floor(g);vec2 gf=fract(g)-.5;
+  float on=step(.58,h21(gi+id*17.31));
+  float sq=1.-smoothstep(.22,.3,max(abs(gf.x),abs(gf.y)));
+  float tw=.7+.3*sin(uT*2.+h21(gi)*50.);
+  float inner=smoothstep(RW+.18,RW+.26,dr);
+  em+=hue*on*sq*tw*inner*.32;base+=hue*sq*inner*.05;
+  em+=hue*ln(abs(dr-(RW+.09)),.022)*1.1;
+  base=mix(base,vec3(.07,.065,.095),roadM);
+  float inH=step(dl.y,RW),inV=step(dl.x,RW);
+  float dashV=step(.45,fract(p.y*.9)),dashH=step(.45,fract(p.x*.9));
+  em+=vec3(1.,.78,.2)*ln(dl.x,.028)*dashV*(1.-inH)*.9;
+  em+=vec3(1.,.78,.2)*ln(dl.y,.028)*dashH*(1.-inV)*.9;
+  em+=vec3(.75,.9,1.)*ln(abs(dl.x-(RW-.05)),.014)*(1.-inH)*.5;
+  em+=vec3(.75,.9,1.)*ln(abs(dl.y-(RW-.05)),.014)*(1.-inV)*.5;
+  /* seam stripes: pink single chevrons on the left/right gluing, cyan double
+     chevrons on the top/bottom gluing; they point along the map's arrows */
+  float ax=min(p.x,uL.x-p.x);
+  float sx=(p.x<uL.x*.5)?(p.y-uL.y*.5):uFlipU*(p.y-uL.y*.5);
+  float stripU=1.-smoothstep(.26-FW(ax),.26+FW(ax),ax);
+  float chevU=step(fract(sx/.9+ax*1.5),.32);
+  base=mix(base,vec3(.12,.03,.09),stripU);
+  em+=vec3(1.,.22,.62)*stripU*(.25+chevU*(.9+1.6*uGlowU)+uGlowU*.8);
+  float ay=min(p.y,uL.y-p.y);
+  if(uVGlue>.5){
+    float sy=(p.y<uL.y*.5)?(p.x-uL.x*.5):uFlipV*(p.x-uL.x*.5)+uShift;
+    float stripV=1.-smoothstep(.26-FW(ay),.26+FW(ay),ay);
+    float t=fract(sy/uChevP+ay*1.5);
+    float chevV=step(t,.16)+step(.27,t)*step(t,.43);
+    base=mix(base,vec3(.02,.08,.12),stripV);
+    em+=vec3(.15,.9,1.)*stripV*(.25+chevV*(.9+1.6*uGlowV)+uGlowV*.8);
+  }else{
+    float curb=1.-smoothstep(.2,.22,ay);
+    em+=mix(vec3(1.,.15,.2),vec3(1.),step(.5,fract(p.x*1.2)))*curb*.8;
+  }
+  if(uPick.z>.5){float d=flatDist(p,uPick.xy);float pr=.62+.08*sin(uT*5.);
+    em+=vec3(1.,.8,.15)*(ln(abs(d-pr),.035)*1.6+(1.-smoothstep(0.,pr,d))*.18);}
+  if(uDrop.z>.5){float d=flatDist(p,uDrop.xy);float pr=.62+.08*sin(uT*5.);
+    vec2 ck=floor((p-uDrop.xy)*7.);float chk=mod(ck.x+ck.y,2.);
+    em+=mix(vec3(1.,.25,.7),vec3(.2,.95,1.),chk)*((1.-smoothstep(pr-.04,pr,d))*.5+ln(abs(d-pr),.035)*1.4);}
+  vec3 n=normalize(vN);vec3 v=normalize(uCam-vW);if(dot(n,v)<0.)n=-n;
+  vec3 Ld=normalize(vec3(.35,.55,.75));
+  float dif=.28+.72*max(dot(n,Ld),0.);
+  float back=max(dot(n,normalize(vec3(-.5,-.4,-.3))),0.)*.25;
+  float spec=pow(max(dot(n,normalize(Ld+v)),0.),48.)*.5;
+  float rim=pow(1.-max(dot(n,v),0.),3.);
+  vec3 col=base*dif*1.6+base*vec3(1.,.4,.8)*back*2.+vec3(.9,.8,1.)*spec*(.3+.7*roadM)+vec3(.45,.2,.9)*rim*.35;
+  vec3 d=vW-uCarP;float dist=length(d);float fw=dot(d,uCarF);
+  col+=vec3(1.,.92,.75)*smoothstep(.6,.9,fw/max(dist,1e-3))*smoothstep(3.4,.2,dist)*.5;
+  col+=vec3(1.,.25,.75)*exp(-dist*dist*22.)*.7;
+  col+=em;col+=vec3(1.,.3,.75)*cutRim*.9;
+  col=mix(uFogC,col,exp(-length(uCam-vW)*uFog));
+  gl_FragColor=vec4(col,1.);
+}`;
+const OBJ_VS=`attribute vec3 aP;attribute vec3 aN;attribute vec4 aC;
+uniform mat4 uVP;uniform mat4 uM;varying vec3 vN;varying vec3 vW;varying vec4 vC;
+void main(){vec4 w=uM*vec4(aP,1.);vW=w.xyz;vN=(uM*vec4(aN,0.)).xyz;vC=aC;gl_Position=uVP*w;}`;
+const OBJ_FS=`precision highp float;varying vec3 vN;varying vec3 vW;varying vec4 vC;
+uniform vec3 uCam;uniform float uFog;uniform vec3 uFogC;uniform vec4 uOver;uniform float uGhost;
+void main(){vec4 C=uOver.a>=0.?uOver:vC;vec3 n=normalize(vN),v=normalize(uCam-vW);vec3 L=normalize(vec3(.35,.55,.75));
+  float dif=.38+.62*max(dot(n,L),0.);float spec=pow(max(dot(n,normalize(L+v)),0.),60.)*.8;
+  float rim=pow(1.-abs(dot(n,v)),3.);
+  vec3 col=C.rgb*dif+vec3(spec)+rim*vec3(1.,.3,.8)*.3;col=mix(col,C.rgb*1.7,C.a);
+  if(uGhost>.5)col=col*.62+vec3(.2,.85,1.)*(rim*.9+.08+.1*step(.5,fract(gl_FragCoord.y*.22)));   // reference cab: a hologram
+  col=mix(uFogC,col,exp(-length(uCam-vW)*uFog));gl_FragColor=vec4(col,1.);}`;
+const SKY_VS=`attribute vec2 aC;varying vec2 vC;void main(){vC=aC;gl_Position=vec4(aC,.9999,1.);}`;
+const SKY_FS=`precision highp float;varying vec2 vC;uniform vec3 uR;uniform vec3 uU;uniform vec3 uF;uniform vec2 uTan;
+void main(){vec3 d=normalize(uF+vC.x*uTan.x*uR+vC.y*uTan.y*uU);
+  vec3 c=mix(vec3(.02,.01,.05),vec3(.08,.025,.13),smoothstep(-1.,1.,d.z));
+  c+=vec3(.9,.15,.55)*pow(max(dot(d,normalize(vec3(.6,.3,-.2))),0.),6.)*.22;
+  c+=vec3(.1,.6,.9)*pow(max(dot(d,normalize(vec3(-.7,-.4,.3))),0.),5.)*.16;
+  float n=sin(d.x*7.+sin(d.y*5.))*sin(d.y*6.+sin(d.z*4.))*sin(d.z*8.+d.x*3.);
+  c+=vec3(.25,.08,.3)*max(n,0.)*.14;gl_FragColor=vec4(c,1.);}`;
+/* stars at infinity (uLocal 0) and nearby drifting city dust (uLocal 1),
+   which gives parallax so speed is easy to feel */
+const PTS_VS=`attribute vec3 aP;attribute vec4 aC;uniform mat4 uVP;uniform float uLocal;uniform float uPx;uniform float uT;varying vec3 vC;
+void main(){vec4 cp=uVP*vec4(aP,1.);float tw=.75+.25*sin(uT*(1.+aC.a*3.)+aC.a*40.);
+  if(uLocal<.5){cp.z=cp.w*.9999;gl_PointSize=uPx*(.7+aC.a*1.7);vC=aC.rgb*tw;}
+  else{gl_PointSize=clamp(uPx*(1.+aC.a)*2.5/max(cp.w,.01),1.,7.*uPx);vC=aC.rgb*tw*exp(-cp.w*.09);}
+  gl_Position=cp;}`;
+const PTS_FS=`precision mediump float;varying vec3 vC;void main(){float r=length(gl_PointCoord-.5);gl_FragColor=vec4(vC*smoothstep(.5,.08,r),1.);}`;
+const BB_VS=`attribute vec2 aC;uniform vec3 uP;uniform vec3 uR;uniform vec3 uU;uniform vec2 uS;uniform vec4 uRect;uniform mat4 uVP;varying vec2 vT;
+void main(){vec3 w=uP+uR*aC.x*uS.x+uU*aC.y*uS.y;vT=uRect.xy+vec2(aC.x+.5,aC.y)*uRect.zw;gl_Position=uVP*vec4(w,1.);}`;
+/* atlas is premultiplied: additive blending uses rgb, "over" blending uses rgb + alpha */
+const BB_FS=`precision mediump float;varying vec2 vT;uniform sampler2D uTex;uniform vec4 uTint;
+void main(){vec4 t=texture2D(uTex,vT);gl_FragColor=vec4(t.rgb*uTint.rgb,t.a)*uTint.a;}`;
+const SMK_VS=`attribute vec3 aP;attribute vec3 aA;uniform mat4 uVP;uniform float uPx;varying float vA;varying float vT;
+void main(){vec4 cp=uVP*vec4(aP,1.);gl_Position=cp;vA=aA.x;vT=aA.z;gl_PointSize=clamp(aA.y*uPx/max(cp.w,.02),1.,300.);}`;
+const SMK_FS=`precision mediump float;varying float vA;varying float vT;
+void main(){vec2 q=gl_PointCoord-.5;float r=length(q);
+  float a=smoothstep(.5,.05,r)*(1.-vA)*(1.-vA)*.42*smoothstep(0.,.08,vA);
+  vec3 c=mix(vec3(.82,.78,.92),mix(vec3(1.,.5,.82),vec3(.5,.9,1.),vT),.32*(1.-vA));
+  gl_FragColor=vec4(c*a,a);}`;
+
+const CROW_N=44;let crowBuf,crowData;
+let P_SURF,P_OBJ,P_SKY,P_PTS,P_BB,P_SMK,arrowMesh,smokeBuf,smokeData,surfMesh=null,carMesh,skyBuf,starBuf,dustBuf,bbBuf,atlasTex;
+function shader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
+  if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s;}
+function program(vs,fs){const p=gl.createProgram();gl.attachShader(p,shader(gl.VERTEX_SHADER,vs));gl.attachShader(p,shader(gl.FRAGMENT_SHADER,fs));gl.linkProgram(p);
+  if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));
+  const a={},u={};
+  for(let i=0,n=gl.getProgramParameter(p,gl.ACTIVE_ATTRIBUTES);i<n;i++){const nm=gl.getActiveAttrib(p,i).name;a[nm]=gl.getAttribLocation(p,nm);}
+  for(let i=0,n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i<n;i++){const nm=gl.getActiveUniform(p,i).name;u[nm]=gl.getUniformLocation(p,nm);}
+  return {p,a,u};}
+function vbuf(data){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);return b;}
+/* bind interleaved attributes: layout = [[name,size],...] */
+function attribs(P,buf,layout){
+  for(let i=0;i<8;i++)gl.disableVertexAttribArray(i);
+  gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+  const stride=layout.reduce((s,l)=>s+l[1],0)*4;let off=0;
+  for(const [nm,sz] of layout){const loc=P.a[nm];if(loc!=null&&loc>=0){gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,sz,gl.FLOAT,false,stride,off);}off+=sz*4;}
+}
+
+/* ---------- Surface mesh: a grid over the flat rectangle ---------- */
+function buildSurfaceMesh(S){
+  const NU=Math.round(S.Lu*8),NV=Math.round(S.Lv*8),data=new Float32Array((NU+1)*(NV+1)*8);let k=0;
+  for(let j=0;j<=NV;j++)for(let i=0;i<=NU;i++){
+    const x=S.Lu*i/NU,y=S.Lv*j/NV,p=S.embed(x,y),[Jx,Jy]=jac(S,x,y),n=norm(cross(Jx,Jy));
+    data[k++]=p[0];data[k++]=p[1];data[k++]=p[2];data[k++]=n[0];data[k++]=n[1];data[k++]=n[2];data[k++]=x;data[k++]=y;
+  }
+  {let lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];for(let q=0;q<data.length;q+=8)for(let a=0;a<3;a++){lo[a]=Math.min(lo[a],data[q+a]);hi[a]=Math.max(hi[a],data[q+a]);}
+    S.center=scl(add(lo,hi),.5);S.radius=vlen(sub(hi,lo))/2;}
+  const idx=new Uint16Array(NU*NV*6);k=0;
+  for(let j=0;j<NV;j++)for(let i=0;i<NU;i++){const a=j*(NU+1)+i,b=a+1,c=a+NU+1,d=c+1;idx[k++]=a;idx[k++]=b;idx[k++]=d;idx[k++]=a;idx[k++]=d;idx[k++]=c;}
+  const ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,idx,gl.STATIC_DRAW);
+  return {vb:vbuf(data),ib,count:idx.length};
+}
+
+/* ---------- The cab: low-poly, built from boxes ----------
+   Local axes: x forward, y the cab's left, z up. Units: the cab is 0.5 long.
+   The pink pennant on the LEFT rear fender is the cab's chirality marker. */
+function boxTris(out,c,s,col,em){
+  const h=[s[0]/2,s[1]/2,s[2]/2];
+  for(const [ax,sg] of [[0,1],[0,-1],[1,1],[1,-1],[2,1],[2,-1]]){
+    const n=[0,0,0];n[ax]=sg;const a1=(ax+1)%3,a2=(ax+2)%3;
+    const corner=(u,v)=>{const p=c.slice();p[ax]+=sg*h[ax];p[a1]+=u*h[a1];p[a2]+=v*h[a2];return p;};
+    let q=[corner(-1,-1),corner(1,-1),corner(1,1),corner(-1,1)];if(sg<0)q=[q[0],q[3],q[2],q[1]];
+    for(const t of [[0,1,2],[0,2,3]])for(const i of t)out.push(...q[i],...n,...col,em);
+  }
+}
+const hex=h=>[parseInt(h.slice(1,3),16)/255,parseInt(h.slice(3,5),16)/255,parseInt(h.slice(5,7),16)/255];
+function buildCar(){
+  const o=[],Y=hex('#ffc21a'),Yd=hex('#e0a000'),K=hex('#121018'),G=hex('#1b2a52');
+  boxTris(o,[0,0,.075],[.5,.25,.08],Y,0);                       // body
+  boxTris(o,[.2,0,.112],[.1,.24,.012],Yd,0);                    // hood crease
+  boxTris(o,[-.035,0,.15],[.27,.225,.07],G,.12);                // glass cabin
+  boxTris(o,[-.035,0,.19],[.24,.205,.016],Y,0);                 // roof
+  for(let i=0;i<8;i++){const col=i%2?[1,1,1]:K;                // checker band, both sides
+    boxTris(o,[-.2+i*.055,.1265,.083],[.055,.004,.02],col,0);boxTris(o,[-.2+i*.055,-.1265,.083],[.055,.004,.02],i%2?K:[1,1,1],0);}
+  for(const [x,y] of [[.155,.12],[.155,-.12],[-.16,.12],[-.16,-.12]])boxTris(o,[x,y,.036],[.1,.045,.072],K,0);
+  for(const y of [.08,-.08]){boxTris(o,[.252,y,.078],[.006,.055,.026],[1,1,.95],1);boxTris(o,[-.252,y,.078],[.006,.05,.024],[1,.12,.15],1);}
+  boxTris(o,[-.2,.118,.15],[.008,.008,.13],[.85,.85,.9],.2);    // pennant pole, LEFT rear fender
+  boxTris(o,[-.232,.118,.198],[.06,.006,.04],hex('#ff3fa4'),.9);  // pennant
+  boxTris(o,[0,0,.012],[.44,.2,.02],hex('#ff3fa4'),.8);          // underglow strip
+  const sgn=[];boxTris(sgn,[-.035,0,.218],[.1,.05,.04],hex('#fff2b0'),.95);   // roof light: lit = for hire
+  return {vb:vbuf(new Float32Array(o)),count:o.length/10,sign:{vb:vbuf(new Float32Array(sgn)),count:sgn.length/10}};
+}
+/* the pointing arrow a fed-up passenger (or dispatch) shows you: flat, glowing */
+function buildArrow(){
+  const o=[],n=[0,0,1],col=[1,.85,.2],e=1,v=(x,y)=>o.push(x,y,0,...n,...col,e);
+  v(.36,0);v(.06,.2);v(.06,-.2);
+  v(.06,.07);v(-.26,.07);v(-.26,-.07);v(.06,.07);v(-.26,-.07);v(.06,-.07);
+  return {vb:vbuf(new Float32Array(o)),count:o.length/10};
+}
+
+/* ---------- Neon sign atlas (drawn once on a 2-D canvas) ---------- */
+const SIGNS=[
+  {t:'HACK STAND',c:'#ffc81a'},{t:'PIZZA',c:'#ff4f6d'},{t:'DINER',c:'#34f0ff'},{t:'HOTEL',c:'#ffd23a'},
+  {t:'BODEGA',c:'#7dff6a'},{t:'CHOWDAH',c:'#ff8a3a'},{t:'LAUNDRO',c:'#b48cff'},{t:'BAGELS',c:'#ff4fd8'},{t:'OPEN 24H',c:'#ff3b3b'},{t:'DONUTS ≅ MUGS',c:'#ffb3e6'}];
+/* (≅ "is homeomorphic to": the classic joke that a topologist can't tell a doughnut from a coffee mug) */
+const ATL=1024,SW=256,SH=128,SLOT_PAX=11,SLOT_FLAG=20,SLOT_HAIL=21,SLOT_GHOST=22,SLOT_CROW=23;
+const slotRect=k=>{const cx=(k%4)*SW,cy=Math.floor(k/4)*SH;return [cx/ATL,1-(cy+SH)/ATL,SW/ATL,SH/ATL];};
+function buildAtlas(){
+  const c=document.createElement('canvas');c.width=c.height=ATL;const g=c.getContext('2d');g.clearRect(0,0,ATL,ATL);
+  {const gr=g.createLinearGradient(0,SH,0,0);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(1,'rgba(255,255,255,0)');  // slot 0: light beam
+    g.fillStyle=gr;g.fillRect(0,0,SW,SH);g.globalCompositeOperation='destination-in';
+    const hz=g.createLinearGradient(0,0,SW,0);hz.addColorStop(0,'rgba(0,0,0,0)');hz.addColorStop(.5,'rgba(0,0,0,1)');hz.addColorStop(1,'rgba(0,0,0,0)');
+    g.fillStyle=hz;g.fillRect(0,0,SW,SH);g.globalCompositeOperation='source-over';}
+  SIGNS.forEach((s,i)=>{
+    const k=i+1,cx=(k%4)*SW,cy=Math.floor(k/4)*SH;
+    g.save();g.translate(cx,cy);
+    g.strokeStyle=s.c;g.lineWidth=4;g.shadowColor=s.c;g.shadowBlur=14;g.beginPath();g.roundRect(10,14,SW-20,SH-28,16);g.stroke();
+    let fs=64;g.font=`800 ${fs}px "Avenir Next","Segoe UI",sans-serif`;while(g.measureText(s.t).width>SW-46&&fs>20){fs-=2;g.font=`800 ${fs}px "Avenir Next","Segoe UI",sans-serif`;}
+    g.textAlign='center';g.textBaseline='middle';
+    g.shadowBlur=22;g.lineWidth=6;g.strokeText(s.t,SW/2,SH/2+2);
+    g.shadowBlur=6;g.fillStyle='#fff';g.fillText(s.t,SW/2,SH/2+2);
+    g.restore();
+  });
+  // passengers (slots 10+), the drop-off flag (slot 20) and a TAXI! hail bubble (slot 21)
+  const emo=(k,ch,px)=>{const cx=(k%4)*SW,cy=Math.floor(k/4)*SH;g.save();g.font=`${px}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
+    g.textAlign='center';g.textBaseline='middle';g.shadowColor='rgba(0,0,0,.6)';g.shadowBlur=8;g.fillText(ch,cx+SW/2,cy+SH/2+6);g.restore();};
+  PAX.forEach((p,i)=>emo(SLOT_PAX+i,p.emoji,104));
+  emo(SLOT_FLAG,'🏁',104);emo(SLOT_CROW,'🐦',84);
+  {const k=SLOT_HAIL,cx=(k%4)*SW,cy=Math.floor(k/4)*SH;g.save();g.translate(cx,cy);g.fillStyle='#fff6d0';g.strokeStyle='#ffc81a';g.lineWidth=5;g.shadowColor='#ffc81a';g.shadowBlur=16;
+    g.beginPath();g.roundRect(40,20,SW-80,SH-52,22);g.moveTo(SW/2-12,SH-32);g.lineTo(SW/2,SH-12);g.lineTo(SW/2+12,SH-32);g.fill();g.stroke();
+    g.shadowBlur=0;g.fillStyle='#2a1a00';g.font='900 44px "Avenir Next","Segoe UI",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('TAXI!',SW/2,SH/2-8);g.restore();}
+  {const k=SLOT_GHOST,cx=(k%4)*SW,cy=Math.floor(k/4)*SH;g.save();g.translate(cx,cy);g.textAlign='center';g.textBaseline='middle';
+    g.strokeStyle='#34f0ff';g.shadowColor='#34f0ff';g.shadowBlur=16;g.lineWidth=3;g.beginPath();g.roundRect(12,22,SW-24,SH-44,12);g.stroke();
+    g.font='800 26px "Avenir Next","Segoe UI",sans-serif';g.fillStyle='#e6fdff';g.shadowBlur=10;g.fillText('THE CAB AS',SW/2,SH/2-14);g.fillText('YOU LEFT ▶',SW/2,SH/2+16);g.restore();}
+  const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  return t;
+}
+
+/* ---------- Stars and dust ---------- */
+function buildStars(){const rng=mulberry32(7),a=[];
+  for(let i=0;i<2600;i++){let z=rng()*2-1,t=rng()*TAU,r=Math.sqrt(1-z*z);const b=rng(),hue=rng();
+    const col=hue<.12?[1,.6,.85]:hue<.25?[.6,.85,1]:[1,.97,.92];a.push(r*Math.cos(t)*100,r*Math.sin(t)*100,z*100,...col.map(v=>v*(.4+.6*b)),b*b);}
+  return vbuf(new Float32Array(a));}
+function buildDust(S){const rng=mulberry32(hashStr('dust'+S.id)),a=[];
+  for(let i=0;i<900;i++){const x=rng()*S.Lu,y=rng()*S.Lv,n=chartUp(S,x,y),d=(.25+rng()*2.4)*(rng()<.5?1:-1),p=add(S.embed(x,y),scl(n,d));
+    const pink=rng()<.5;a.push(...p,...(pink?[1,.45,.8]:[.45,.9,1]),rng());}
+  return vbuf(new Float32Array(a));}
+
+/* ---------- Landmarks: neon signs on the plazas ---------- */
+let landmarks=[];
+function placeLandmarks(S){
+  const rng=mulberry32(hashStr('marks'+S.id)),nb=Math.round(S.Lu/S.block),mb=Math.round(S.Lv/S.block),used=new Set();
+  const st=[Math.floor(S.stand.x/S.block),Math.floor(S.stand.y/S.block)];used.add(st.join(','));
+  landmarks=[{sign:0,x:S.stand.x,y:S.stand.y}];
+  for(let k=1;k<SIGNS.length;k++){let bx,by,g=0;do{bx=Math.floor(rng()*nb);by=Math.floor(rng()*mb);g++;}while(used.has(bx+','+by)&&g<200);
+    used.add(bx+','+by);landmarks.push({sign:k,x:(bx+.5)*S.block,y:(by+.5)*S.block});}
+  for(const L of landmarks){L.P=S.embed(L.x,L.y);L.U=chartUp(S,L.x,L.y);}
+}
+
+function initGL(){
+  gl.getExtension('OES_standard_derivatives');
+  P_SURF=program(SURF_VS,SURF_FS);P_OBJ=program(OBJ_VS,OBJ_FS);P_SKY=program(SKY_VS,SKY_FS);P_PTS=program(PTS_VS,PTS_FS);P_BB=program(BB_VS,BB_FS);
+  P_SMK=program(SMK_VS,SMK_FS);arrowMesh=buildArrow();
+  crowData=new Float32Array(CROW_N*7);crowBuf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,crowBuf);gl.bufferData(gl.ARRAY_BUFFER,crowData.byteLength,gl.DYNAMIC_DRAW);
+  smokeData=new Float32Array(SMOKE_MAX*6);smokeBuf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,smokeBuf);gl.bufferData(gl.ARRAY_BUFFER,smokeData.byteLength,gl.DYNAMIC_DRAW);
+  carMesh=buildCar();skyBuf=vbuf(new Float32Array([-1,-1,3,-1,-1,3]));starBuf=buildStars();bbBuf=vbuf(new Float32Array([-.5,0,.5,0,-.5,1,.5,1]));
+  atlasTex=buildAtlas();
+}
+let ghostFrame=null,ghostScale=null;
+function loadSurface(S){
+  surf=S;placeLandmarks(S);
+  ghostFrame=S.ghost?frameAt(S,S.ghost.x,S.ghost.y,S.ghost.th,0):null;
+  ghostScale=S.ghost?stretchAt(S,S.ghost.x,S.ghost.y,S.ghost.th):null;
+  if(!S.center){S.center=[0,0,0];S.radius=10;}
+  orbit.dist=S.radius*2.3;orbit.el=.6;
+  if($('#gpsSub'))$('#gpsSub').textContent=S.mapSub;
+  if(gl){surfMesh=buildSurfaceMesh(S);dustBuf=buildDust(S);}
+  $('#streetName').textContent=S.street;$('#surfName').textContent='· '+S.name;
+}
+
+/* ---------- Cameras ----------
+   The chase and drone cameras ride ON THE ROAD, not at a fixed offset in
+   space: the camera's spot is found by walking back along your heading on
+   the flat map (through any seam, with its gluing rule) and lifting off the
+   road there. So the camera follows you through tubes, twists and
+   self-intersections the way a car behind you would.
+   • Its height scales with how much the picture is squeezed at the cab, and
+     inside a tube it is capped at half the tube's radius (estimated from how
+     the road curves up around you), so it stays inside the Klein bottle's
+     neck instead of popping out through the wall.
+   • In a slide it swings toward where the cab is actually going.
+   The cab itself is drawn at the same local stretch as the road under it
+   (see stretchAt), so it shrinks into the narrow neck just as the streets do. */
+const CAMS=[
+  {name:'Chase',h:.62,d:1.3,ahead:1.1,lift:.16,stiff:14,fov:66,fog:.03,ride:true,cap:true},
+  {name:'Drone',h:3.6,d:2.4,ahead:.6,lift:0,stiff:5,fov:60,fog:.018,ride:true},
+  {name:'Orbit',fov:48,fog:.004},
+  {name:'Driver',fov:74,fog:.03}];
+const CAM_ORDER=[0,3,1,2];
+let camMode=store.get('cam',0);if(!CAMS[camMode])camMode=0;
+const camS={eye:null,up:null,tgt:null,delta:0};
+const orbit={az:.6,el:.62,dist:15,drag:null};
+/* how much the picture stretches the flat map at (x, y), along the heading and across it */
+function stretchAt(S,x,y,th){const [Jx,Jy]=jac(S,x,y),c=Math.cos(th),s=Math.sin(th);
+  // clamped so the cab stays drivable-looking where the picture is wildly stretched or squeezed
+  let sF=clamp(vlen(add(scl(Jx,c),scl(Jy,s))),.22,2),sL=clamp(vlen(add(scl(Jx,-s),scl(Jy,c))),.22,2);
+  sF=Math.min(sF,sL*3);sL=Math.min(sL,sF*3);return {sF,sL,sU:Math.min(sF,sL)};}
+/* walk dist along a heading on the flat map, obeying every gluing rule (curbs just stop you) */
+function chartWalk(S,x,y,th,m,dist){const c={x,y,th,m,vf:0,vl:0},n=Math.max(1,Math.ceil(Math.abs(dist)/.15)),ds=dist/n;
+  for(let i=0;i<n;i++){c.x+=Math.cos(c.th)*ds;c.y+=Math.sin(c.th)*ds;wrapCar(c,S,true);}return c;}
+/* if the road curves up around you (you're inside a tube), the radius of that tube, else Infinity */
+function tubeRadius(S,c,fr,sL){const h=.3,sg=c.m?-1:1,lx=-Math.sin(c.th)*sg*h,ly=Math.cos(c.th)*sg*h;
+  const a=S.embed(c.x+lx,c.y+ly),b=S.embed(c.x-lx,c.y-ly),k=dot(sub(add(a,b),scl(fr.P,2)),fr.U)/((h*sL)**2);
+  return k>.02?1/k:Infinity;}
+function camera(dt,fr){
+  const M=CAMS[camMode];
+  if(camMode===2){
+    if(!orbit.drag)orbit.az+=dt*.06;
+    const e=[Math.cos(orbit.el)*Math.cos(orbit.az)*orbit.dist,Math.cos(orbit.el)*Math.sin(orbit.az)*orbit.dist,Math.sin(orbit.el)*orbit.dist];
+    return {eye:add(e,surf.center),tgt:surf.center,up:[0,0,1],M};
+  }
+  const st=stretchAt(surf,car.x,car.y,car.th);
+  if(camMode===3){
+    /* Driver's seat, left side, sitting up tall (eyes about at roof height; capped inside narrow
+       tubes). You look partly straight ahead and partly at a spot on the road 1.4 blocks ahead,
+       found by walking the flat map, so on a hump like the doughnut's outer rim the view follows
+       the road down over the brow instead of staring at the stars. */
+    // how sharply the road falls away ahead (a hump): look closer and further down the more it does
+    const hf=.3,pa=surf.embed(car.x+Math.cos(car.th)*hf,car.y+Math.sin(car.th)*hf),pb=surf.embed(car.x-Math.cos(car.th)*hf,car.y-Math.sin(car.th)*hf);
+    const kF=dot(sub(add(pa,pb),scl(fr.P,2)),fr.U)/((hf*st.sF)**2),conv=clamp(-kF*st.sU/.6,0,1);
+    camS.conv=camS.conv==null||dt===0?conv:camS.conv+(conv-camS.conv)*(1-Math.exp(-dt*5));const cv=camS.conv;
+    let hE=(.3+.08*cv)*st.sU;const rT=tubeRadius(surf,car,fr,st.sL);hE=Math.min(hE,.45*rT);
+    camS.hd=camS.hd==null||dt===0?hE:camS.hd+(hE-camS.hd)*(1-Math.exp(-dt*8));
+    const eye=add(add(add(fr.P,scl(fr.F,-.03*st.sF)),scl(fr.L,.055*st.sL)),scl(fr.U,camS.hd));
+    const ah=chartWalk(surf,car.x,car.y,car.th,car.m,(1.4-.8*cv)*clamp(st.sU/st.sF,.55,1.2)),fa=frameAt(surf,ah.x,ah.y,ah.th,ah.m);
+    const road=add(fa.P,scl(fa.U,.03*st.sU)),fwd=add(eye,scl(fr.F,1.4*st.sF));
+    return {eye,tgt:lerp3(fwd,road,.55+.42*cv),up:fr.U,M,near:.004*st.sU};
+  }
+  const dT=car.vf>.5?clamp(Math.atan2(car.vl,car.vf),-.8,.8)*.7:0;
+  camS.delta+=(dT-camS.delta)*(1-Math.exp(-dt*4));
+  const sg=car.m?-1:1,thc=car.th+sg*camS.delta;
+  // boom length follows the cab's drawn size, so a squeezed cab is framed the same as a normal one
+  const zs=clamp(st.sU/st.sF,.55,1.2),back=chartWalk(surf,car.x,car.y,thc,car.m,-M.d*zs),ahead=chartWalk(surf,car.x,car.y,thc,car.m,M.ahead*zs);
+  const fb=frameAt(surf,back.x,back.y,back.th,back.m),fa=frameAt(surf,ahead.x,ahead.y,ahead.th,ahead.m);
+  let h=M.h*Math.max(.25,st.sU);
+  if(M.cap){const sb=stretchAt(surf,back.x,back.y,back.th),r=Math.min(tubeRadius(surf,back,fb,sb.sL),tubeRadius(surf,car,fr,st.sL));h=Math.min(h,.5*r);}
+  camS.h=camS.h==null?h:camS.h+(h-camS.h)*(1-Math.exp(-dt*6));
+  /* Where the road bends UP around the cab (tubes, dips) the camera rides the road behind, as above.
+     Where it bends AWAY (a hump), the road behind would drop out of sight below the cab, so the
+     camera instead holds the cab's own tangent plane, like the old boom. Blend by the road's bend. */
+  const hf=.3,pa=surf.embed(car.x+Math.cos(car.th)*hf,car.y+Math.sin(car.th)*hf),pb=surf.embed(car.x-Math.cos(car.th)*hf,car.y-Math.sin(car.th)*hf);
+  const kF=dot(sub(add(pa,pb),scl(fr.P,2)),fr.U)/((hf*st.sF)**2),wS=clamp((kF+.06)/.12,0,1);
+  const Fc=norm(sub(fa.P,fb.P)),dist3=vlen(sub(fr.P,fb.P));
+  const eyeSurf=add(fb.P,scl(fb.U,camS.h)),eyeTan=add(add(fr.P,scl(fr.F,-dist3)),scl(fr.U,camS.h*1.15));
+  const eyeT=lerp3(eyeTan,eyeSurf,wS),tgtT=add(fa.P,scl(fa.U,M.lift*st.sU)),upT=norm(lerp3(fr.U,norm(add(fb.U,fr.U)),wS));
+  const k=1-Math.exp(-dt*M.stiff);
+  if(!camS.eye||dt===0){camS.eye=eyeT;camS.up=upT;camS.tgt=tgtT;}
+  else{camS.eye=lerp3(camS.eye,eyeT,k);camS.up=norm(lerp3(camS.up,upT,k));camS.tgt=lerp3(camS.tgt,tgtT,Math.min(1,k*1.3));}
+  return {eye:camS.eye,tgt:camS.tgt,up:camS.up,M,near:Math.max(.006,.03*Math.min(1,camS.h/.62)),
+    cut:{a:camS.eye,b:add(fr.P,scl(fr.U,.12*st.sU)),r:Math.max(.7*camS.h,.45*st.sU)}};
+}
+
+/* screen position of a 3-D point under VP: [x, y, w] in CSS pixels */
+function proj2(VP,p){const x=VP[0]*p[0]+VP[4]*p[1]+VP[8]*p[2]+VP[12],y=VP[1]*p[0]+VP[5]*p[1]+VP[9]*p[2]+VP[13],w=VP[3]*p[0]+VP[7]*p[1]+VP[11]*p[2]+VP[15];
+  return [(x/w+1)/2*GW,(1-y/w)/2*GH,w];}
+let wayInfo=null;
+/* The waypoint pin: sits on the goal when it is on screen (even behind the
+   surface), otherwise rides the screen edge pointing toward it. */
+function placeWay(){
+  const el=$('#way');if(!wayInfo||!started){el.hidden=true;return;}
+  const {T,VP,dist,hail}=wayInfo;let [sx,sy,w]=proj2(VP,T);
+  const L=40,R=GW-40,Tp=110,B=GH-150;
+  let edge=w<=0||sx<L||sx>R||sy<Tp||sy>B;
+  if(edge){const cx=GW/2,cy=GH*.45;let dx=sx-cx,dy=sy-cy;if(w<=0){dx=-dx;dy=-dy;}
+    if(Math.abs(dx)<1e-3&&Math.abs(dy)<1e-3)dy=1;
+    const k=Math.min(dx>0?(R-cx)/dx:dx<0?(L-cx)/dx:1e9,dy>0?(B-cy)/dy:dy<0?(Tp-cy)/dy:1e9);
+    sx=cx+dx*k;sy=cy+dy*k;el.style.setProperty('--a',(Math.atan2(dx,-dy)*180/Math.PI).toFixed(0)+'deg');}
+  if(sx>GW-390&&sy>GH-240)sy=GH-240;                       // keep clear of the GPS
+  el.hidden=false;el.classList.toggle('edge',edge);el.classList.toggle('hail',hail);
+  el.style.transform=`translate(${sx.toFixed(0)}px,${sy.toFixed(0)}px) translate(-50%,${edge?'-50%':'-100%'})`;
+  setText('wayIc',hail?PAX[G.hail.pax].emoji:'🏁');
+  setText('wayName',hail?`${PAX[G.hail.pax].name} · ${G.hail.name.replace(/^the /,'')}`:G.ride.dest.name.replace(/^the /,''));
+  setText('wayDist',`as the crow flies · ${(dist/surf.block).toFixed(1)} blocks`);
+}
+/* ---------- Draw one frame ---------- */
+const FOGC=[.035,.016,.07];
+let glowU=0,glowV=0;
+function render(t,dt,camOverride){
+  if(!gl||!surfMesh)return;
+  const fr=frameAt(surf,car.x,car.y,car.th,car.m);
+  // a little body roll and bounce: the cab leans out of its turns
+  const roll=-car.yaw*car.vf*.025,cr=Math.cos(roll),sr=Math.sin(roll);
+  const L2=add(scl(fr.L,cr),scl(fr.U,sr)),U2=add(scl(fr.U,cr),scl(fr.L,-sr));
+  const C=camOverride||camera(dt,fr),M=C.M;
+  gl.viewport(0,0,glc.width,glc.height);
+  const asp=glc.width/glc.height,fov=M.fov*Math.PI/180,proj=persp(fov,asp,C.near||.03,C.near&&C.near<.01?250:400),view=lookAt(C.eye,C.tgt,C.up),VP=mmul(proj,view);
+  const fog=M.fog;
+  gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.depthMask(false);
+  // sky
+  const fz=norm(sub(C.tgt,C.eye)),rx=norm(cross(fz,C.up)),uy=cross(rx,fz),tn=Math.tan(fov/2);
+  gl.useProgram(P_SKY.p);attribs(P_SKY,skyBuf,[['aC',2]]);
+  gl.uniform3fv(P_SKY.u.uR,rx);gl.uniform3fv(P_SKY.u.uU,uy);gl.uniform3fv(P_SKY.u.uF,fz);gl.uniform2f(P_SKY.u.uTan,tn*asp,tn);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+  // stars (rotation only) and dust
+  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);
+  gl.useProgram(P_PTS.p);attribs(P_PTS,starBuf,[['aP',3],['aC',4]]);
+  const vr=view.slice();vr[12]=vr[13]=vr[14]=0;
+  gl.uniformMatrix4fv(P_PTS.u.uVP,false,mmul(proj,vr));gl.uniform1f(P_PTS.u.uLocal,0);gl.uniform1f(P_PTS.u.uPx,DPR*1.15);gl.uniform1f(P_PTS.u.uT,t);
+  gl.drawArrays(gl.POINTS,0,2600);
+  gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.clear(gl.DEPTH_BUFFER_BIT);
+  // the surface
+  gl.useProgram(P_SURF.p);attribs(P_SURF,surfMesh.vb,[['aP',3],['aN',3],['aUV',2]]);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,surfMesh.ib);
+  const u=P_SURF.u;
+  gl.uniformMatrix4fv(u.uVP,false,VP);gl.uniform3fv(u.uCam,C.eye);gl.uniform2f(u.uL,surf.Lu,surf.Lv);gl.uniform1f(u.uB,surf.block);gl.uniform1f(u.uT,t);
+  gl.uniform1f(u.uFlipU,surf.uFlip?-1:1);gl.uniform1f(u.uFlipV,surf.vFlip?-1:1);gl.uniform1f(u.uVGlue,surf.vGlue?1:0);
+  gl.uniform1f(u.uGlowU,glowU);gl.uniform1f(u.uGlowV,glowV);gl.uniform1f(u.uShift,surf.vShift||0);gl.uniform1f(u.uChevP,surf.Lu/Math.round(surf.Lu/1.1));
+  gl.uniform3fv(u.uCarP,fr.P);gl.uniform3fv(u.uCarF,fr.F);gl.uniform1f(u.uFog,fog);gl.uniform3fv(u.uFogC,FOGC);
+  if(C.cut){gl.uniform3fv(u.uCutA,C.cut.a);gl.uniform3fv(u.uCutB,C.cut.b);gl.uniform1f(u.uCutR,C.cut.r);}else gl.uniform1f(u.uCutR,0);
+  gl.uniform3f(u.uPick,G.hail?G.hail.x:0,G.hail?G.hail.y:0,G.hail?1:0);
+  gl.uniform3f(u.uDrop,G.ride?G.ride.dest.x:0,G.ride?G.ride.dest.y:0,G.ride?1:0);
+  gl.drawElements(gl.TRIANGLES,surfMesh.count,gl.UNSIGNED_SHORT,0);
+  /* CABS ARE FLATLANDERS. A cab is really a flat object living IN the surface,
+     so it is drawn on both faces: the model on the +U face and its reflection
+     through the road on the −U face. From either face you see the cab as
+     someone on that face would. That is what makes the mirroring honest: after
+     one lap of the Möbius strip you come back on the other face of the road,
+     and the parked reference cab, seen from your face, is your mirror image. */
+  gl.useProgram(P_OBJ.p);
+  gl.uniformMatrix4fv(P_OBJ.u.uVP,false,VP);gl.uniform3fv(P_OBJ.u.uCam,C.eye);gl.uniform1f(P_OBJ.u.uFog,fog);gl.uniform3fv(P_OBJ.u.uFogC,FOGC);
+  const drawCab=(P0,F0,L0,U0,lift,lit,ghost,sc)=>{
+    gl.uniform1f(P_OBJ.u.uGhost,ghost?1:0);
+    const F=scl(F0,sc.sF),L=scl(L0,sc.sL),U=scl(U0,sc.sU);
+    // the chase cameras always sit on the cab's own face, so its underside twin is only drawn when you might see it
+    for(const side of (ghost||camMode===2)?[1,-1]:[1]){const Us=scl(U,side),P=add(P0,scl(Us,lift));
+      gl.uniformMatrix4fv(P_OBJ.u.uM,false,new Float32Array([F[0],F[1],F[2],0,L[0],L[1],L[2],0,Us[0],Us[1],Us[2],0,P[0],P[1],P[2],1]));
+      attribs(P_OBJ,carMesh.vb,[['aP',3],['aN',3],['aC',4]]);gl.uniform4f(P_OBJ.u.uOver,0,0,0,-1);   // aC = rgb + emissive
+      gl.drawArrays(gl.TRIANGLES,0,carMesh.count);
+      // roof light: lit = for hire, dark = hired (the NYC convention)
+      attribs(P_OBJ,carMesh.sign.vb,[['aP',3],['aN',3],['aC',4]]);
+      if(lit)gl.uniform4f(P_OBJ.u.uOver,1,.95,.7,.95);else gl.uniform4f(P_OBJ.u.uOver,.25,.22,.14,0);
+      gl.drawArrays(gl.TRIANGLES,0,carMesh.sign.count);}
+    gl.uniform1f(P_OBJ.u.uGhost,0);
+  };
+  // the cab is drawn at the picture's local stretch, so it squeezes into narrow necks just like the road
+  const csc=stretchAt(surf,car.x,car.y,car.th);
+  if(camMode!==3)drawCab(fr.P,fr.F,L2,U2,.004+Math.abs(Math.sin(t*23))*.002*Math.min(1,Math.abs(car.vf)),!G.ride,false,csc);
+  const gh=ghostFrame;if(gh)drawCab(gh.P,gh.F,gh.L,gh.U,.004,true,true,ghostScale);
+  // the pointing arrow: shows the SHORTEST way (to the nearest copy) once someone gets fed up
+  const tgtP=G.ride&&G.ride.arrow?G.ride.dest:G.hail&&G.hail.arrow?G.hail:null;
+  if(tgtP){const n=nearestCopy(surf,car.x,car.y,tgtP.x,tgtP.y),[Jx,Jy]=jac(surf,car.x,car.y);
+    const as=csc.sU;let d=add(scl(Jx,n.dx),scl(Jy,n.dy));d=norm(sub(d,scl(fr.U,dot(d,fr.U))));const lf=scl(cross(fr.U,d),as),h=(camMode===3?.3:.42+.04*Math.sin(t*4))*as,Q=add(fr.P,scl(fr.U,h));d=scl(d,as);
+    attribs(P_OBJ,arrowMesh.vb,[['aP',3],['aN',3],['aC',4]]);gl.uniform4f(P_OBJ.u.uOver,0,0,0,-1);
+    gl.uniformMatrix4fv(P_OBJ.u.uM,false,new Float32Array([d[0],d[1],d[2],0,lf[0],lf[1],lf[2],0,fr.U[0]*as,fr.U[1]*as,fr.U[2]*as,0,Q[0],Q[1],Q[2],1]));
+    gl.drawArrays(gl.TRIANGLES,0,arrowMesh.count);}
+  // tyre smoke (premultiplied alpha, soft, no depth writes)
+  gl.enable(gl.BLEND);gl.depthMask(false);
+  if(smoke.length){let k=0;for(const q of smoke){const a=q.age/q.life;smokeData[k++]=q.p[0];smokeData[k++]=q.p[1];smokeData[k++]=q.p[2];smokeData[k++]=a;smokeData[k++]=q.s0+a*.85;smokeData[k++]=q.tint;}
+    gl.useProgram(P_SMK.p);gl.bindBuffer(gl.ARRAY_BUFFER,smokeBuf);gl.bufferSubData(gl.ARRAY_BUFFER,0,smokeData.subarray(0,k));
+    attribs(P_SMK,smokeBuf,[['aP',3],['aA',3]]);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+    gl.uniformMatrix4fv(P_SMK.u.uVP,false,VP);gl.uniform1f(P_SMK.u.uPx,glc.height/(2*Math.tan(fov/2)));gl.drawArrays(gl.POINTS,0,smoke.length);}
+  // glowing things: dust, signs, beams (additive, depth-tested, no depth writes)
+  gl.blendFunc(gl.ONE,gl.ONE);
+  gl.useProgram(P_PTS.p);attribs(P_PTS,dustBuf,[['aP',3],['aC',4]]);
+  gl.uniformMatrix4fv(P_PTS.u.uVP,false,VP);gl.uniform1f(P_PTS.u.uLocal,1);gl.uniform1f(P_PTS.u.uPx,DPR*1.2);gl.uniform1f(P_PTS.u.uT,t);
+  gl.drawArrays(gl.POINTS,0,900);
+  gl.useProgram(P_BB.p);attribs(P_BB,bbBuf,[['aC',2]]);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,atlasTex);gl.uniform1i(P_BB.u.uTex,0);
+  gl.uniformMatrix4fv(P_BB.u.uVP,false,VP);
+  /* Signs are painted IN the surface using the map's orientation, so like any
+     flat writing they read normally from their painted face and backwards from
+     the other (mir). On the torus you never see the back; on the Möbius strip,
+     after one lap, the whole city reads backwards. */
+  const bb=(Pp,U,w,h,slot,col,a,mir)=>{const toC=sub(C.eye,Pp),R=norm(cross(U,toC));if(!isFinite(R[0]))return;
+    if(slot>0)a*=clamp((vlen(toC)-.5)/1.2,0,1);if(a<=.01)return;   // fade signs that are right in your face
+    gl.uniform3fv(P_BB.u.uP,Pp);gl.uniform3fv(P_BB.u.uR,R);gl.uniform3fv(P_BB.u.uU,U);gl.uniform2f(P_BB.u.uS,w,h);
+    // a sign seen upside down (hanging under the surface) gets its lettering turned 180° so it still reads
+    let r=slotRect(slot);if(mir)r=[r[0]+r[2],r[1],-r[2],r[3]];if(slot>0&&dot(U,C.up)<-.2)r=[r[0]+r[2],r[1]+r[3],-r[2],-r[3]];gl.uniform4fv(P_BB.u.uRect,r);
+    gl.uniform4f(P_BB.u.uTint,col[0],col[1],col[2],a);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);};
+  for(const L of landmarks){const s=SIGNS[L.sign],col=hex(s.c),fl=L.sign===8?(Math.sin(t*9)>.85?.35:1):1;
+    // the sign stands on whichever face the camera is on, and reads backwards from the back face
+    const back=dot(sub(C.eye,L.P),L.U)<0,U=back?scl(L.U,-1):L.U;
+    bb(L.P,U,.05,.42,0,col,.55);
+    bb(add(L.P,scl(U,.4)),U,1.15,.575,L.sign+1,[1,1,1],fl,back);
+    if(L.sign===0)bb(L.P,U,.5,6,0,col,.22);}
+  if(camMode===1||camMode===2)bb(fr.P,fr.U,.32,camMode===2?5:2.5,0,[1,.8,.15],.75);
+  // the hail and the drop-off: light beams (additive) ...
+  const spot=(x,y)=>{const P0=surf.embed(x,y),U0=chartUp(surf,x,y),back=dot(sub(C.eye,P0),U0)<0;return {P:P0,U:back?scl(U0,-1):U0,back};};
+  const H=G.hail?spot(G.hail.x,G.hail.y):null,D=G.ride?spot(G.ride.dest.x,G.ride.dest.y):null;
+  if(H)bb(H.P,H.U,.6,camMode===2?8:7,0,[1,.8,.15],.75);
+  if(D)bb(D.P,D.U,.6,camMode===2?8:7,0,[.2,.95,1],.75);
+  // ... then the passenger, their TAXI! bubble and the flag, drawn normally
+  gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+  if(H){const bob=Math.abs(Math.sin(t*5))*.06;bb(add(H.P,scl(H.U,bob)),H.U,1.0,.5,SLOT_PAX+G.hail.pax,[1,1,1],1,H.back);
+    bb(add(H.P,scl(H.U,.5+bob)),H.U,.8,.4,SLOT_HAIL,[1,1,1],1,H.back);}
+  if(D)bb(add(D.P,scl(D.U,.02+.04*Math.sin(t*3))),D.U,1.0,.5,SLOT_FLAG,[1,1,1],1,D.back);
+  /* AS THE CROW FLIES. A dotted straight line through SPACE from the cab to
+     the goal, with a crow flying along it. It is a hint about direction, not
+     a route: the crow can cut through the surface and across the void, and
+     the cab can't. The road the meter pays for may go a very different way. */
+  const goal=G.ride?{x:G.ride.dest.x,y:G.ride.dest.y,hail:false}:G.hail?{x:G.hail.x,y:G.hail.y,hail:true}:null;
+  wayInfo=null;
+  if(goal){const gs=goal.hail?H:D,T=add(gs.P,scl(gs.U,.6)),A0=add(fr.P,scl(fr.U,.35)),dist=vlen(sub(gs.P,fr.P));
+    wayInfo={T,VP,dist,hail:goal.hail};
+    if(dist>1.4){
+      gl.disable(gl.DEPTH_TEST);gl.blendFunc(gl.ONE,gl.ONE);
+      const col=goal.hail?[1,.78,.2]:[.25,.95,1],run=(t*.35)%1;let k=0;
+      for(let i=0;i<CROW_N;i++){const f=(i+.5)/CROW_N,q=lerp3(A0,T,f),near=Math.exp(-Math.pow((f-run)*7,2)),fade=Math.min(1,f*6,(1-f)*6)*(.28+.72*near);
+        crowData[k++]=q[0];crowData[k++]=q[1];crowData[k++]=q[2];crowData[k++]=col[0]*fade;crowData[k++]=col[1]*fade;crowData[k++]=col[2]*fade;crowData[k++]=.5;}
+      gl.useProgram(P_PTS.p);gl.bindBuffer(gl.ARRAY_BUFFER,crowBuf);gl.bufferSubData(gl.ARRAY_BUFFER,0,crowData);attribs(P_PTS,crowBuf,[['aP',3],['aC',4]]);
+      gl.uniformMatrix4fv(P_PTS.u.uVP,false,VP);gl.uniform1f(P_PTS.u.uLocal,1);gl.uniform1f(P_PTS.u.uPx,DPR*1.6);gl.uniform1f(P_PTS.u.uT,0);
+      gl.drawArrays(gl.POINTS,0,CROW_N);
+      // the crow itself, facing the way it flies on screen
+      const cq=lerp3(A0,T,run),sa=proj2(VP,A0),sb=proj2(VP,T),flap=1+.12*Math.sin(t*18);
+      gl.useProgram(P_BB.p);attribs(P_BB,bbBuf,[['aC',2]]);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+      bb(cq,C.up,.7,.35*flap,SLOT_CROW,[1,1,1],.95*Math.min(1,run*8,(1-run)*8),sb[0]>sa[0]);
+      gl.enable(gl.DEPTH_TEST);
+    }
+  }
+  // the reference cab's label, painted like any other sign
+  if(ghostFrame){const g=surf.ghost,Gs=spot(g.x,g.y);bb(add(Gs.P,scl(Gs.U,.42)),Gs.U,.95,.475,SLOT_GHOST,[1,1,1],.9,Gs.back);}
+  gl.disable(gl.BLEND);gl.depthMask(true);
+}
+
+/* =====================================================================
+   GPS MAP: the fundamental domain, with gluing arrows
+   ---------------------------------------------------------------------
+   Drawn with y up (math convention) so the cab's "left" on the map is a
+   counter-clockwise turn. Edges with matching arrows are glued so the
+   arrows line up: pink single arrows (left ↔ right), cyan double arrows
+   (bottom ↔ top). Unfold shows the neighbouring copies of the rectangle,
+   i.e. a patch of the surface's universal cover: a straight line across
+   copies is a straight road on the surface, and the shortest way to a
+   place is a straight line to its NEAREST copy.
+   ===================================================================== */
+const mapC=$('#map'),mx=mapC.getContext('2d');
+let MW=336,MH=150,unfoldOn=store.get('unfold',false),showTrail=store.get('trail',true),follow=store.get('follow',false);
+let flashU=0,flashV=0,flashSide=null;
+function sizeMap(){const r=mapC.getBoundingClientRect();MW=r.width||336;MH=r.height||150;const d=Math.min(2,devicePixelRatio||1);mapC.width=Math.round(MW*d);mapC.height=Math.round(MH*d);mx.setTransform(d,0,0,d,0,0);}
+/* Where copy (i,j) of the rectangle puts flat point (x,y) in the plane. */
+function tilePt(S,x,y,i,j){let X=x,Y=y;if(S.uFlip&&(i&1))Y=S.Lv-Y;if(S.vFlip&&(j&1))X=S.Lu-X;return [X+i*S.Lu-j*(S.vShift||0),Y+j*S.Lv];}
+function arrowHeads(x0,y0,x1,y1,count,col){
+  const dx=x1-x0,dy=y1-y0,L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L,mxp=(x0+x1)/2,myp=(y0+y1)/2;
+  mx.fillStyle=col;
+  for(let k=0;k<count;k++){const cx=mxp+ux*(k-(count-1)/2)*9,cy=myp+uy*(k-(count-1)/2)*9;
+    mx.beginPath();mx.moveTo(cx+ux*5,cy+uy*5);mx.lineTo(cx-ux*4-uy*5,cy-uy*4+ux*5);mx.lineTo(cx-ux*4+uy*5,cy-uy*4-ux*5);mx.closePath();mx.fill();}
+}
+function drawMap(t){
+  const S=surf,W=MW,H=MH;mx.clearRect(0,0,W,H);
+  // LCD backdrop
+  const bg=mx.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#06150f');bg.addColorStop(1,'#020a07');mx.fillStyle=bg;mx.fillRect(0,0,W,H);
+  const unfold=unfoldOn&&!S.noUnfold;
+  const pad=16,nT=unfold?3:1,sc=Math.min((W-2*pad)/(S.Lu*nT),(H-2*pad)/(S.Lv*nT));
+  let ox,oy;   // screen position of flat point (0,0) of the centre copy
+  if(unfold&&follow){ox=W/2-car.x*sc;oy=H/2+car.y*sc;}
+  else{ox=(W-S.Lu*sc)/2;oy=(H+S.Lv*sc)/2;}
+  const toS=(X,Y)=>[ox+X*sc,oy-Y*sc];
+  const tiles=[];const R=unfold?(follow?2:1):0;
+  for(let i=-R;i<=R;i++)for(let j=-R;j<=R;j++)if(S.vGlue||j===0)tiles.push([i,j]);
+  // copies and their street grid
+  for(const [i,j] of tiles){
+    const c=i===0&&j===0,a=toS(i*S.Lu,j*S.Lv),b=toS((i+1)*S.Lu,(j+1)*S.Lv);
+    if(b[0]<-5||a[0]>W+5||a[1]<-5||b[1]>H+5)continue;
+    mx.fillStyle=c?'rgba(40,255,140,.07)':'rgba(40,255,140,.025)';mx.fillRect(a[0],b[1],b[0]-a[0],a[1]-b[1]);
+    mx.strokeStyle=c?'rgba(120,255,180,.16)':'rgba(120,255,180,.07)';mx.lineWidth=1;mx.beginPath();
+    for(let x=S.block;x<S.Lu-1e-6;x+=S.block){const p=toS(i*S.Lu+x,0);mx.moveTo(p[0],a[1]);mx.lineTo(p[0],b[1]);}
+    for(let y=S.block;y<S.Lv-1e-6;y+=S.block){const p=toS(0,j*S.Lv+y);mx.moveTo(a[0],p[1]);mx.lineTo(b[0],p[1]);}
+    mx.stroke();
+    if(!c){mx.strokeStyle='rgba(120,255,180,.12)';mx.strokeRect(a[0],b[1],b[0]-a[0],a[1]-b[1]);}
+  }
+  // landmarks (in every copy)
+  for(const [i,j] of tiles)for(const L of landmarks){const [X,Y]=tilePt(S,L.x,L.y,i,j),p=toS(X,Y);if(p[0]<-4||p[0]>W+4||p[1]<-4||p[1]>H+4)continue;
+    const c=SIGNS[L.sign].c,cen=i===0&&j===0;mx.globalAlpha=cen?1:.45;
+    if(L.sign===0){mx.fillStyle=c;mx.fillRect(p[0]-3,p[1]-3,6,6);}else{mx.fillStyle=c;mx.beginPath();mx.arc(p[0],p[1],2.6,0,TAU);mx.fill();}}
+  mx.globalAlpha=1;
+  // the hail (yellow) and the drop-off (checkered), in every copy: which copy is nearest is for you to spot
+  const pulse=.5+.5*Math.sin(t*6);
+  for(const [i,j] of tiles){const cen=i===0&&j===0;mx.globalAlpha=cen?1:.6;
+    if(G.hail){const [X,Y]=tilePt(S,G.hail.x,G.hail.y,i,j),p=toS(X,Y);
+      mx.strokeStyle='#ffc81a';mx.lineWidth=1.5;mx.beginPath();mx.arc(p[0],p[1],4+pulse*3,0,TAU);mx.stroke();
+      mx.fillStyle='#ffc81a';mx.beginPath();mx.arc(p[0],p[1],2.5,0,TAU);mx.fill();}
+    if(G.ride){const [X,Y]=tilePt(S,G.ride.dest.x,G.ride.dest.y,i,j),p=toS(X,Y),z=3;
+      for(let a=0;a<2;a++)for(let b=0;b<2;b++){mx.fillStyle=(a+b)%2?'#34f0ff':'#ff3fa4';mx.fillRect(p[0]-z+a*z,p[1]-z+b*z,z,z);}
+      mx.strokeStyle='rgba(255,255,255,'+(.4+pulse*.5)+')';mx.lineWidth=1;mx.strokeRect(p[0]-z-1.5,p[1]-z-1.5,2*z+3,2*z+3);}
+  }
+  mx.globalAlpha=1;
+  // trail (in every copy)
+  if(showTrail&&trail.length>1){
+    for(const [i,j] of tiles){const cen=i===0&&j===0;
+      mx.strokeStyle=cen?'rgba(255,200,26,.85)':'rgba(255,200,26,.35)';mx.lineWidth=cen?1.6:1.1;mx.beginPath();let pen=false;
+      for(const q of trail){if(!q){pen=false;continue;}const [X,Y]=tilePt(S,q[0],q[1],i,j),p=toS(X,Y);pen?mx.lineTo(p[0],p[1]):mx.moveTo(p[0],p[1]);pen=true;}
+      mx.stroke();}
+  }
+  // the centre rectangle's edges with gluing arrows
+  const A=toS(0,0),B=toS(S.Lu,0),C2=toS(S.Lu,S.Lv),D=toS(0,S.Lv);
+  const pinkA=.75+flashU*.25,cyanA=.75+flashV*.25;
+  const edge=(p,q,col,w,glow)=>{mx.save();mx.strokeStyle=col;mx.lineWidth=w;mx.shadowColor=col;mx.shadowBlur=glow;mx.beginPath();mx.moveTo(p[0],p[1]);mx.lineTo(q[0],q[1]);mx.stroke();mx.restore();};
+  const pink=`rgba(255,63,164,${pinkA})`,cyan=`rgba(52,240,255,${cyanA})`;
+  const wU=2+flashU*3,wV=2+flashV*3,gU=4+flashU*16,gV=4+flashV*16;
+  edge(A,D,pink,wU,gU);edge(B,C2,pink,wU,gU);
+  arrowHeads(A[0],A[1],D[0],D[1],1,pink);
+  if(S.uFlip)arrowHeads(C2[0],C2[1],B[0],B[1],1,pink);else arrowHeads(B[0],B[1],C2[0],C2[1],1,pink);
+  if(S.vGlue){edge(A,B,cyan,wV,gV);edge(D,C2,cyan,wV,gV);arrowHeads(A[0],A[1],B[0],B[1],2,cyan);
+    if(S.vFlip)arrowHeads(C2[0],C2[1],D[0],D[1],2,cyan);else arrowHeads(D[0],D[1],C2[0],C2[1],2,cyan);}
+  else{mx.save();mx.setLineDash([4,3]);edge(A,B,'rgba(255,90,90,.8)',2.5,3);edge(D,C2,'rgba(255,90,90,.8)',2.5,3);mx.restore();}
+  if(S.vShift){   // matching marks show where the shifted edges meet: top x is bottom x + shift
+    for(const [xt,k] of [[0,0],[S.Lu/2,1]]){const tp=toS(xt,S.Lv),bt=toS((xt+S.vShift)%S.Lu,0);mx.fillStyle=k?'#ffffff':'#34f0ff';
+      for(const q of [tp,bt]){mx.beginPath();mx.moveTo(q[0],q[1]-4);mx.lineTo(q[0]+4,q[1]);mx.lineTo(q[0],q[1]+4);mx.lineTo(q[0]-4,q[1]);mx.closePath();mx.fill();}}}
+  // the cab, in every copy (the copy you are "in" is brightest)
+  for(const [i,j] of tiles){
+    const [X,Y]=tilePt(S,car.x,car.y,i,j),p=toS(X,Y);if(p[0]<-8||p[0]>W+8||p[1]<-8||p[1]>H+8)continue;
+    // heading and the cab's left, carried into this copy (a flipped copy mirrors both)
+    const fl=((S.uFlip&&(i&1))?-1:1)*1,fx=((S.vFlip&&(j&1))?-1:1);
+    const hx=Math.cos(car.th)*fx,hy=Math.sin(car.th)*fl,sg=car.m?-1:1;
+    const lx=-Math.sin(car.th)*sg*fx,ly=Math.cos(car.th)*sg*fl;
+    const cen=i===0&&j===0;mx.globalAlpha=cen?1:.5;
+    if(cen){const k=(t%1.4)/1.4;mx.strokeStyle=`rgba(255,200,26,${1-k})`;mx.lineWidth=1.5;mx.beginPath();mx.arc(p[0],p[1],4+k*10,0,TAU);mx.stroke();}
+    const s=6.5,fxs=hx*s,fys=-hy*s,lxs=lx*s*.6,lys=-ly*s*.6;
+    mx.fillStyle='#ffc81a';mx.strokeStyle='#2a1a00';mx.lineWidth=1;
+    mx.beginPath();mx.moveTo(p[0]+fxs,p[1]+fys);mx.lineTo(p[0]-fxs*.7+lxs,p[1]-fys*.7+lys);mx.lineTo(p[0]-fxs*.7-lxs,p[1]-fys*.7-lys);mx.closePath();mx.fill();mx.stroke();
+    // pink pennant dot on the cab's LEFT rear (chirality marker)
+    mx.fillStyle='#ff3fa4';mx.beginPath();mx.arc(p[0]-fxs*.45+lxs*1.05,p[1]-fys*.45+lys*1.05,2,0,TAU);mx.fill();
+    mx.globalAlpha=1;
+  }
+  if(!unfold){mx.font='600 9px ui-monospace,Consolas,monospace';mx.fillStyle='rgba(160,255,200,.45)';mx.textAlign='left';mx.fillText('x →',B[0]-26,A[1]+11);}
+}
+
+/* =====================================================================
+   SEAM EVENTS, DISPATCH RADIO, FIELD NOTES
+   ===================================================================== */
+const seen=store.get('seen',{});
+let curbT=0;
+function onSeam(e){
+  if((e.edge==='u'||e.edge==='v')&&surf.note&&!seen['city_'+surf.id]){seen['city_'+surf.id]=1;store.set('seen',seen);setTimeout(()=>unlock(surf.note),1800);}
+  if(e.edge==='curb'){const now=performance.now();if(now-curbT<700)return;curbT=now;banner('Curb!','pink');Snd.thud();
+    if(G.ride){G.ride.mood=Math.max(0,G.ride.mood-.04);if(Math.random()<.5)say(pick(CURB_LINES),true);}
+    // the strip's curbs: the "top" and "bottom" curb on the map are one and the same edge
+    seen['curb'+e.side]=1;
+    if(seen.curb0&&seen.curb1&&!seen.oneedge){seen.oneedge=1;unlock('oneedge');}
+    store.set('seen',seen);return;}
+  if(e.edge==='u'&&surf.uFlip||e.edge==='v'&&surf.vFlip){
+    if(car.m&&!seen.mirror){seen.mirror=1;unlock('mirror');setTimeout(()=>radio(LINES.mirror),900);}
+    if(G.ride&&!G.ride.mirSaid){G.ride.mirSaid=1;const p=PAX[G.ride.pax];setTimeout(()=>say(p.mirror||pick(surf.id==='klein'&&Math.random()<.5?KLEIN_LINES:MIRROR_LINES)),1400);}
+    $('#dash').classList.add('flipping');setTimeout(()=>$('#dash').classList.remove('flipping'),700);
+  }
+  if(e.edge==='u'){car.wu+=e.dir;glowU=1;flashU=1;banner(e.dir>0?'↔ Off the right edge, back on the left':'↔ Off the left edge, back on the right','pink');Snd.whoosh();
+    if(!seen.wrapU){seen.wrapU=1;radio(LINES.wrapU);unlock('wrapU');}}
+  else if(e.edge==='v'){car.wv+=e.dir;glowV=1;flashV=1;banner(e.dir>0?'↕ Off the top edge, back on the bottom':'↕ Off the bottom edge, back on the top','cyan');Snd.whoosh();
+    if(!seen.wrapV){seen.wrapV=1;radio(LINES.wrapV);unlock('wrapV');}}
+  if(e.edge==='u'||e.edge==='v'){paxSeam();if(car.drift){setTimeout(()=>banner('✦ SEAM DRIFT ✦',e.edge==='v'?'cyan':'pink'),0);}}
+  if(car.wu!==0&&car.wv!==0&&!seen.both){seen.both=1;radio(LINES.both);unlock('both');}
+  store.set('seen',seen);
+}
+const LINES={
+  get start(){return [`Dispatch to cab 33. You're on ${surf.street} tonight. Five minutes, make 'em count. Capisce?`,surf.radio];},
+  mirror:"33, you're showin' up BACKWARDS on my board. Relax, that's the Möbius. Go around again and you'll come out fine.",
+  cruise:"Off the clock, huh? Take a spin, learn the streets. Meter's off.",
+  wrapU:"You drove off the edge of the map? Relax, pal. Nothin' falls off this town. It's glued.",
+  wrapV:"Went round the tube, huh? Same street, other side. Welcome to the doughnut.",
+  both:"Around the long way AND through the hole. Now you're drivin' like a local.",
+  fast:["Wicked fast, kid. The meter ain't even on.","Easy on the gas. That's a company cab, not a Mustang."],
+  idle:["You parked? This ain't a coffee break. Drive.","Cab 33, you asleep? I can hear you not movin'."],
+  unfold:"Lookin' at the big map? Every one of those copies is the same street. Ain't that somethin'.",
+  reverse:"Backin' up the whole block? Bold. Very bold.",
+  reset:"Back at the stand. Grab a coffee, then get back out there."
+};
+const MIRROR_LINES=["Hey. Why's that sign say AZZIP?","Is it me or did the whole city just go backwards?","Weird. My watch feels like it's on the wrong wrist.",
+  "Did you just... flip? I feel flipped.","I'm not sayin' nothin', but the signs are readin' backwards now."];
+const KLEIN_LINES=["Did we just drive THROUGH the wall? Tell me we didn't drive through the wall.","I've lived here twenty years and I still can't tell if we're inside or outside.","Is this the neck? I hate the neck."];
+const CURB_LINES=["Watch the CURB!","Ow! That's a curb, genius!","You hit that curb like it owed you money.","Easy! I just got my teeth fixed!"];
+const pick=x=>Array.isArray(x)?x[Math.floor(Math.random()*x.length)]:x;
+let radioT=0,lastRadio=-1e9;
+function radio(line){const el=$('#radio');$('#radioSay').textContent=pick(line);el.classList.add('show');clearTimeout(radioT);radioT=setTimeout(()=>el.classList.remove('show'),6500);lastRadio=performance.now();Snd.blip();}
+let banT=0;function banner(m,cls){const b=$('#banner');b.textContent=m;b.className='show '+(cls==='cyan'?'cyan':'');clearTimeout(banT);banT=setTimeout(()=>b.classList.remove('show'),2000);}
+let toastT=0;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),3600);}
+
+/* Field notes: they unlock only after you have driven the idea. */
+const NOTES=[
+  {id:'wrapU',tag:'Gluing',h:'Off the edge, back on the other side',p:'Your GPS shows the whole city as one flat rectangle. The left and right edges carry the same pink arrow, which means they are the same street: drive off one and you are instantly on the other. Mathematicians call that rectangle a fundamental domain, and the arrows are the gluing rule.'},
+  {id:'wrapV',tag:'Gluing',h:'Through the hole',p:'The top and bottom edges carry the cyan double arrows, so they are glued too. Glue the pink edges and the rectangle rolls into a tube; glue the cyan edges and the tube’s two ends meet. That is a torus, the surface of a doughnut, and a flat rectangle with two pairs of glued edges is all it takes to describe one.'},
+  {id:'both',tag:'Loops',h:'Counting the ways around',p:'The WRAPS counter keeps a running total of how many times you have gone around each way: ↔ around the ring, ↕ around the tube. On a torus every closed drive has such a pair of whole numbers, (a, b), and two loops can be slid into each other only if their pairs match. A straight road that comes back after a = 1, b = 1 winds once around each way, like a stripe on a candy cane.'},
+  {id:'unfold',tag:'Shortest routes',h:'Copies of the same street',p:'Unfolding lays copies of the rectangle side by side. Every copy is the same city, so every cab you see there is you. A straight line across copies is a straight road on the surface, and the shortest way from you to any spot is the straight line to whichever copy of that spot is nearest. Sometimes that copy is across a seam.'},
+  {id:'shortcut',tag:'Shortest routes',h:'Two straight roads to the same corner',p:'On an ordinary flat map there is one straight line between two places. Here there are infinitely many: one to each copy of the destination in the unfolded map. They all count as straight roads (geodesics), but only the one to the nearest copy is the shortest, and that one often runs across a seam. The fare pays for that shortest one, so finding it is how you earn.'},
+  {id:'mirror',tag:'Orientation',h:'Back where you started, but mirrored',p:'Once around the Möbius Mile and the map shows your cab flipped: the pennant on its other fender, the steering wheel on the other side, and every neon sign reading backwards. You never turned the wheel the wrong way; the road itself carried you through a twist. A surface where some loop brings you back as your mirror image is called non-orientable: there is no way to agree, all over it, which way is left. Go round a second time and you come back normal again.'},
+  {id:'oneside',tag:'Orientation',h:'One side only',p:'After one lap you pulled up at the hack stand without ever crossing the edge of the road, yet you were underneath it, upside down next to the reference cab. A Möbius strip has only one side: paint it and you paint the whole thing without lifting the brush over an edge. That is why the reference cab looked like your reflection: you two were flat cabs on opposite faces of the same spot.'},
+  {id:'oneedge',tag:'Boundary',h:'One edge, too',p:'Your map shows two curbs, a top one and a bottom one. They are the same curb. The left and right edges are glued with a flip, so the top curb runs straight on into the bottom one. Follow the curb all the way round and it takes two laps to come back: a Möbius strip has a single edge, and it is one long loop.'},
+  {id:'cylinder',tag:'Geometry',h:'The one honest picture',p:'Ring Road is a cylinder: glue only one pair of edges. Roll a sheet of paper into a tube and nothing stretches, so this is the one city where the 3-D picture and the flat map agree exactly, block for block. Glue the second pair as well and you get the doughnut, which can’t be drawn without stretching.'},
+  {id:'klein',tag:'Orientation',h:'No inside, no outside',p:'A Klein bottle is what you get by gluing one pair of edges straight and the other with a twist. Like the Möbius strip it is one-sided, but it has no edge at all: it is closed, like a ball, yet has no inside. It can’t sit in ordinary 3-D space without passing through itself, which is why the neck goes through the wall. In four dimensions it wouldn’t need to. Cut it down the middle and it falls into two Möbius strips.'},
+  {id:'spiral',tag:'Geometry',h:'Same doughnut, different streets',p:'Spiral St glues its top and bottom edges a quarter-turn apart. Topologically nothing has changed: it is still a torus, and you could deform Doughnut Ave into it. But the flat geometry is different, so which straight roads close up, and which copy of a place is nearest, have changed. Topology says what is glued to what; geometry says how far.'},
+  {id:'trefoil',tag:'Topology',h:'Tie it in a knot, it is still a Möbius strip',p:'Trefoil Turnpike has exactly the same gluing as Möbius Mile. It just sits in space tied into a trefoil knot, with three half-twists instead of one. To a driver on the road nothing is different: one side, one edge, a mirror flip each lap. Topology is about the surface itself, not about how it is placed in space.'},
+  {id:'boy',tag:'Topology',h:"Boy's surface",p:"Glue both pairs of edges with a twist and you get the projective plane: every straight line through the middle is a loop that brings you back mirrored. David Hilbert suspected it couldn’t be drawn in 3-D without pinches; in 1901 his student Werner Boy found a way. It has no flat geometry at all: the corners of your map are cone points where the angles add to only 180°, which is why the map won’t unfold."},
+  {id:'flat',tag:'Geometry',h:'Why the doughnut looks stretched',p:'This city is flat: on the rectangle, a block is a block everywhere and triangles add up to 180°. A smooth doughnut in space can’t be flat, because its outer rim is curved like a ball and its inner rim like a saddle (Gauss proved that bending without stretching can’t change curvature). So the 3-D picture stretches the outer streets and squeezes the inner ones. The meter trusts the flat map. A truly flat torus does fit in 3-D, but only as a rippled, fractal-like surface (Nash and Kuiper; first drawn by the Hévea project in 2012).'}
+];
+function unlock(id){if(store.get('notes',[]).includes(id))return;const n=store.get('notes',[]);n.push(id);store.set('notes',n);
+  const note=NOTES.find(x=>x.id===id);toast('📓 New field note: '+note.h);$('#bNotes').classList.remove('pulse');void $('#bNotes').offsetWidth;$('#bNotes').classList.add('pulse');}
+function renderNotes(){const got=store.get('notes',[]);
+  $('#notesList').innerHTML=NOTES.map(n=>got.includes(n.id)?`<div class="note"><div class="tag">${n.tag}</div><h4>${n.h}</h4><p>${n.p}</p></div>`:`<div class="note locked"><div class="tag">${n.tag}</div><h4>Not yet discovered</h4><p>Keep driving.</p></div>`).join('');}
+
+/* =====================================================================
+   FARES (Phase 2)
+   ---------------------------------------------------------------------
+   A shift is five minutes. Dispatch sends a hail; pull up slowly to pick
+   the passenger up; they name a place; drive there and stop.
+   • The FARE is a flat rate set by the SHORTEST route on this surface:
+     $3.00 flag drop + $0.85 per unit of geodesic distance. Driving a longer
+     way earns nothing extra; it only costs time.
+   • The passenger's MOOD falls as the ride drags on, judged against how
+     long the shortest route ought to take. Mood sets the tip: up to 30 %
+     cheerful, about 5 % fed up. If it hits zero they pay the flag drop and
+     walk. Nothing ends the shift early.
+   • SHORTCUT BONUS (+$2): the shortest route crossed a seam, you crossed one
+     too, and you drove no more than 1.3 × the shortest distance.
+   ===================================================================== */
+const SHIFT_LEN=300,FLAG=3,RATE=.85,SHORTCUT=2;
+const PAX=[
+ {id:'sal',name:'Sal',emoji:'🧔',from:'Sal’s Slices, Arthur Ave',drift:0,
+  hi:["Ay, how ya doin'. Take me to {dest}. And step on it, my dough's risin'."],
+  ok:["Nice cab. Smells like a pine tree had a rough night.","You know the trick to a good slice? Ya fold it. Like this whole city. Folded."],
+  meh:["We takin' the scenic route? I didn't order the scenic route.","My cousin Vinnie drives faster and he's got one good eye."],
+  mad:["I coulda WALKED there. I coulda walked there TWICE!","This is worse than pineapple on a pie. And I HATE pineapple on a pie."],
+  seam:"Whoa! We went off the edge! ...and we're fine. Huh. Ya learn somethin' every day.",
+  good:"Beautiful. Keep the change, and come by for a slice.",meh2:"Eh. Ya got me here. Here's ya money.",
+  bail:"Fuggedaboutit. I'm gettin' out. Flag drop, that's ALL you get."},
+ {id:'maureen',name:'Maureen',emoji:'👩‍🦰',from:'Southie',drift:0,
+  hi:["Hiya hon. {dest}, please. I'm wicked late for bingo."],
+  ok:["You want a coffee? Regular? That's cream and sugar, hon, everybody knows that.","My nephew Brendan drove a cab. Well, he did. Before the thing."],
+  meh:["Hon, are we goin' in circles? 'Cause it feels like circles.","I've seen the Pike move faster at five o'clock."],
+  mad:["I am MISSING BINGO for this. Do you know what bingo MEANS to me?","Pissah. Real pissah. My sister's gonna win the whole pot."],
+  seam:"Oh my god, we went right off the map! Wait till I tell the girls.",
+  good:"Wicked good drivin', hon. Here, buy yourself a frappe.",meh2:"Alright. Close enough. Here.",
+  bail:"That's it, I'm walkin'. Don't follow me, I know people."},
+ {id:'feldman',name:'Dr. Feldman',emoji:'👨‍🏫',from:'the math department',drift:0,seamFan:true,
+  hi:["Ah, a cab on a torus. Delightful. To {dest}, please, by the shortest geodesic."],
+  ok:["Did you know a straight road here either closes up or winds around forever, depending on its slope?","Professional hazard: I genuinely cannot tell this street from a coffee mug."],
+  meh:["You do realize the edges are glued? There's a seam RIGHT there.","We are not on a plane, my friend. Please stop driving like we're on a plane."],
+  mad:["I have a lecture in forty minutes and I am going to be late on a COMPACT SURFACE.","A pigeon with no topology training would have found the shortcut."],
+  seam:"Ha! Straight across the identification! Marvelous!",
+  mirror:"An orientation-reversing loop! We are, at this moment, our own mirror images. Thrilling.",
+  good:"Superb. A true geodesic. You have the soul of a topologist.",meh2:"Adequate. Homotopic to a good route, at least.",
+  bail:"I'll walk the universal cover from here, thank you. Good night."},
+ {id:'tony',name:'Tony Two-Lanes',emoji:'🕺',from:'the disco',drift:1,
+  hi:["Ayyy, cab! {dest}, my man, and make it LOOK good."],
+  ok:["This city's got rhythm, ya feel me?","Slide it, baby. Slide it like it's 1978."],
+  meh:["C'mon, we're losin' the groove here.","Where's the flair? Where's the PIZZAZZ?"],
+  mad:["My hair is gonna fall FLAT waitin' on you!","I've seen faster moves at a funeral!"],
+  driftUp:["OHHH! That's what I'm talkin' about!","Smoke 'em! SMOKE 'EM!","Now THAT'S a cab ride, baby!"],
+  good:"You got style, kid. Here's a little somethin' extra.",meh2:"Meh. No flair. Here.",
+  bail:"I'm outta here. I'll moonwalk the rest of the way."},
+ {id:'rose',name:'Grandma Rose',emoji:'👵',from:'bridge club',drift:-1,
+  hi:["Hello dear. {dest}, please. And no funny business, I'm eighty-four."],
+  ok:["You're a nice boy. Are you eating enough?","My Morty drove a cab forty years. Never once drove off the edge of the map."],
+  meh:["Are we lost, dear? It's alright. I'll just sit here and age.","My bridge game started ten minutes ago, sweetheart."],
+  mad:["I've had hip replacements faster than this ride!","That's it. I am calling your MOTHER."],
+  driftDown:["OY! My hip! My HIP!","Straighten UP, young man, this isn't the Indy 500!","I just lost a denture somewhere back there."],
+  seam:"Oh! Oh my. Was that the edge? Morty never did that.",
+  mirror:"Dear, my purse is on the wrong side. I ALWAYS keep it on the left.",
+  good:"Such a good driver. Here, and take a butterscotch.",meh2:"Well. We got here. Here you go, dear.",
+  bail:"I'm getting out. I'll take the bus. The bus has MANNERS."},
+ {id:'chad',name:'Chad',emoji:'🤵',from:'a "networking event"',drift:0,
+  hi:["Bro. {dest}. Time is literally money. I'm kind of billing you for this."],
+  ok:["I'm in crypto. Well, I was. Long story.","Can you go faster? I'm tryna beat the market open."],
+  meh:["Bro, my maps app says we passed it. Twice.","I'm losing, like, basis points sitting here."],
+  mad:["This is the worst ROI of my LIFE.","I'm leaving you a one-star review. On a blockchain. Forever."],
+  seam:"Wait, we just teleported? That's disruptive. I respect that.",
+  good:"Bro, that was efficient. Respect. Tip's on me. Obviously.",meh2:"Whatever. Expense it.",
+  bail:"I'm calling a helicopter. Flag drop, bro. That's what you get."},
+ {id:'doreen',name:'Doreen',emoji:'👩‍⚕️',from:'a double shift at the hospital',drift:-.5,
+  hi:["Just got off a double. {dest}, please. Gently."],
+  ok:["Twelve hours on my feet. This seat's like a cloud.","You drive smooth. I appreciate that, really."],
+  meh:["I'm so tired I can see the edges of the map from here.","Honey, I'm fading. Is it much farther?"],
+  mad:["I've had patients with more urgency than you.","I could triage this ride and it'd come back DOA."],
+  driftDown:["Whoa. Whoa! I just sat down, honey.","Please. No stunts. I've seen what stunts do."],
+  good:"Smooth as anything. Thank you, sweetheart.",meh2:"Thanks. I'm gonna sleep for a week.",
+  bail:"I'll walk. Walking is literally my whole job."},
+ {id:'kevin',name:'Kevin',emoji:'🧢',from:'the bar by the ballpark',drift:.5,
+  hi:["Yo! {dest}! And put the game on, will ya?"],
+  ok:["Sox are takin' it this year. I can feel it in my knee.","You a Yankees fan? Don't answer that. I'll walk."],
+  meh:["We're slower than a rebuild, bro.","Wicked slow, kid. WICKED."],
+  mad:["This is worse than the '78 playoff! You don't even KNOW about '78!","I'm callin' sports radio about this. ON AIR."],
+  driftUp:["HAHA! Sideways! Wicked!","Do that again! Do that again!"],
+  seam:"Did we just go through the Green Monster? Sick.",
+  good:"You're a legend, kid. Wicked ride.",meh2:"Eh, fine. Here.",
+  bail:"I'm out. I'm walkin' to the game. Flag drop, buddy."},
+ {id:'gary',name:'Gary',emoji:'👨‍🦳',from:'a hotel lobby, holding a map upside down',drift:.5,
+  hi:["Howdy! Is {dest} near the Freedom Trail? Take me there!"],
+  ok:["Gosh, a real city cab! Is this New York or Boston? Everything looks so... glued.","Can I take your picture? For my blog. It has eleven readers."],
+  meh:["Is it always this... loop-y?","Back home in Ohio our roads just END. It's very relaxing."],
+  mad:["My wife Linda is going to hear ALL about this.","I'm going to write a strongly worded post. All eleven readers will see it."],
+  seam:"Golly! Did we just go off the edge? Linda's never gonna believe this.",
+  good:"That was the best part of my whole trip! Here, take this!",meh2:"Well, that was an experience. Here you go.",
+  bail:"I'll just... walk. I have a map. It's upside down, but I have it."}
+];
+const G={mode:'cruise',left:SHIFT_LEN,earn:0,fares:0,tips:0,bonus:0,trips:0,bails:0,shortcuts:0,best:0,moodSum:0,
+  hail:null,ride:null,gap:0,over:0,ended:false,paxBag:[],placeBag:[],lastSlow:0};
+
+/* the nearest copy of b as seen from a: flat distance, direction, and which copy */
+function nearestCopy(S,ax,ay,bx,by){let best=null;
+  for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){if(j&&!S.vGlue)continue;const [X,Y]=tilePt(S,bx,by,i,j),d=Math.hypot(X-ax,Y-ay);
+    if(!best||d<best.d)best={d,dx:X-ax,dy:Y-ay,i,j};}
+  return best;}
+const ord=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th');
+/* candidate places: the neon-sign plazas and every street corner */
+function places(S){const out=landmarks.filter(L=>L.sign>0).map(L=>({x:L.x,y:L.y,name:'the '+SIGNS[L.sign].t,sign:L.sign}));
+  const nb=Math.round(S.Lu/S.block),mb=Math.round(S.Lv/S.block);
+  for(let i=0;i<nb;i++)for(let j=0;j<(S.vGlue?mb:mb+1);j++){if(!S.vGlue&&(j===0||j===mb))continue;
+    out.push({x:i*S.block,y:j*S.block,name:`${ord(i+1)} Ave & ${'ABCDEFGH'[j]} St`});}
+  return out;}
+function drawFrom(bag,make){if(!bag.length)bag.push(...make());return bag.splice(Math.floor(Math.random()*bag.length),1)[0];}
+function startShift(){
+  Object.assign(G,{mode:'shift',left:SHIFT_LEN,earn:0,fares:0,tips:0,bonus:0,trips:0,bails:0,shortcuts:0,best:0,moodSum:0,hail:null,ride:null,gap:1.5,over:0,ended:false});
+  resetCar();car.wu=car.wv=0;car.odo=0;setPaxBubble(null);
+  $('#dFlag').textContent='FOR HIRE';
+}
+function startCruise(){Object.assign(G,{mode:'cruise',hail:null,ride:null,ended:false});setPaxBubble(null);}
+function spawnHail(){
+  const P=places(surf);let spot=null;
+  for(let k=0;k<60&&!spot;k++){const c=P[Math.floor(Math.random()*P.length)],d=nearestCopy(surf,car.x,car.y,c.x,c.y).d;if(d>4&&d<15)spot=c;}
+  spot=spot||P[0];
+  const pax=drawFrom(G.paxBag,()=>PAX.map((_,i)=>i));
+  G.hail={...spot,pax,t:0,arrow:false};
+  radio(`Cab 33, pickup at ${spot.name}. ${PAX[pax].name}, comin' from ${PAX[pax].from}.`);
+}
+/* Pick a destination. Two times in three it is one whose shortest route
+   crosses a seam, so the wraparound is usually the winning move. */
+function pickDest(px,py){
+  const P=places(surf),wantSeam=Math.random()<.67;let pick=null;
+  for(let k=0;k<200;k++){const c=P[Math.floor(Math.random()*P.length)],n=nearestCopy(surf,px,py,c.x,c.y);
+    if(n.d<7||n.d>17)continue;const seam=n.i!==0||n.j!==0;if(k<150&&seam!==wantSeam)continue;pick={...c,geo:n.d,seam};break;}
+  if(!pick){const c=P[0],n=nearestCopy(surf,px,py,c.x,c.y);pick={...c,geo:n.d,seam:n.i!==0||n.j!==0};}
+  return pick;
+}
+function pickup(){
+  const h=G.hail,p=PAX[h.pax],dest=pickDest(h.x,h.y);
+  const fare=Math.round((FLAG+RATE*dest.geo)*20)/20;
+  G.ride={pax:h.pax,dest,fare,t:0,mood:1-Math.min(.25,h.t/60),driven:0,seams:0,stage:0,lineT:0,driftCool:0,expect:3+dest.geo/3.6,arrow:false};
+  G.hail=null;Snd.ding();$('#dFlag').textContent='HIRED';
+  say(pick(p.hi).replace('{dest}',dest.name));
+}
+function moodStage(m){return m>.66?0:m>.33?1:2;}
+function tipFrac(m){return m>.66?.15+.15*(m-.66)/.34:m>.33?.05+.1*(m-.33)/.33:.05*m/.33;}
+const money=v=>'$'+v.toFixed(2);
+function dropoff(){
+  const r=G.ride,p=PAX[r.pax],tip=Math.round(r.fare*tipFrac(r.mood)*20)/20;
+  const sc=r.dest.seam&&r.seams>0&&r.driven<=1.3*r.dest.geo?SHORTCUT:0,tot=r.fare+tip+sc;
+  G.earn+=tot;G.fares+=r.fare;G.tips+=tip;G.bonus+=sc;G.trips++;G.best=Math.max(G.best,tot);G.moodSum+=r.mood;if(sc)G.shortcuts++;
+  say(r.mood>.5?p.good:p.meh2);Snd.cash();
+  receipt([['Fare',r.fare],['Tip',tip],...(sc?[['Seam shortcut',sc]]:[])],tot);
+  if(sc&&!seen.shortcut){seen.shortcut=1;store.set('seen',seen);unlock('shortcut');radio("Nice cut across the seam, 33. That's how the pros do it.");}
+  else if(r.driven>1.9*r.dest.geo&&Math.random()<.6)radio("33, you took the long way. Meter don't pay for the scenery.");
+  G.ride=null;G.gap=1.6;$('#dFlag').textContent=G.left>0?'FOR HIRE':'OFF DUTY';
+}
+function bail(){
+  const r=G.ride,p=PAX[r.pax];G.earn+=FLAG;G.fares+=FLAG;G.trips++;G.bails++;G.moodSum+=0;
+  say(p.bail,true);Snd.slam();receipt([['Flag drop only',FLAG]],FLAG,true);
+  G.ride=null;G.gap=2.2;$('#dFlag').textContent=G.left>0?'FOR HIRE':'OFF DUTY';
+  setTimeout(()=>radio(pick(["Another one walked, huh? Shake it off, 33.","They walked? Don't sweat it. Plenty more where that came from."])),2600);
+}
+let slowT=0;
+function stepFares(dt){
+  if(G.mode!=='shift'||G.ended)return;
+  if(G.left>0){G.left-=dt;if(G.left<=0){G.left=0;G.hail=null;
+    if(G.ride){radio("That's the shift, 33. Finish this fare and bring her home.");banner('⏱ Shift over: finish this last fare');}else{endShift();return;}}}
+  else if(G.ride){G.over+=dt;if(G.over>45){bail();endShift();return;}}
+  else{endShift();return;}
+  const spd=Math.hypot(car.vf,car.vl);
+  if(!G.ride&&!G.hail&&G.left>0){G.gap-=dt;if(G.gap<=0)spawnHail();}
+  if(G.hail){const h=G.hail;h.t+=dt;h.arrow=h.t>12;
+    const n=nearestCopy(surf,car.x,car.y,h.x,h.y);
+    if(n.d<.8){if(spd<3)pickup();else if(performance.now()-G.lastSlow>2500){G.lastSlow=performance.now();banner('Slow down to pick up!');}}
+    else if(h.t>12&&h.t-dt<=12)radio(`${PAX[h.pax].name}'s still waitin' at ${h.name}. Follow the arrow, 33.`);}
+  if(G.ride){const r=G.ride,p=PAX[r.pax];r.t+=dt;r.driven+=Math.abs(car.vf)*dt;
+    // patience: fine for half the expected time, then falls; zero at about 2.7× expected
+    let m=r.mood-(r.t>.5*r.expect?dt/(2.2*r.expect):0);
+    if(car.drift){if(p.drift>0)m+=.035*p.drift*dt*3;if(p.drift<0)m+=.06*p.drift*dt*3;
+      r.driftCool-=dt;if(r.driftCool<=0&&car.driftT>.5){r.driftCool=6;if(p.driftUp)say(pick(p.driftUp));else if(p.driftDown)say(pick(p.driftDown),true);}}
+    r.mood=clamp(m,0,1);r.arrow=r.mood<.5;
+    const st=moodStage(r.mood);r.lineT+=dt;
+    if(st!==r.stage){r.stage=st;r.lineT=0;say(pick(st===1?p.meh:p.mad),st===2);}
+    else if(r.lineT>11){r.lineT=0;say(pick(st===0?p.ok:st===1?p.meh:p.mad),st===2);}
+    if(r.mood<=0){bail();return;}
+    const n=nearestCopy(surf,car.x,car.y,r.dest.x,r.dest.y);
+    if(n.d<.8){if(spd<3)dropoff();else if(performance.now()-G.lastSlow>2500){G.lastSlow=performance.now();banner('Slow down to let them out!');}}
+  }
+}
+function paxSeam(){const r=G.ride;if(!r)return;r.seams++;const p=PAX[r.pax];
+  if(p.seamFan)r.mood=Math.min(1,r.mood+.08);
+  if(p.seam&&r.seams===1)say(p.seam);}
+function endShift(){
+  G.ended=true;G.hail=null;G.ride=null;setPaxBubble(null);$('#dFlag').textContent='OFF DUTY';
+  const key='scores.'+surf.id,list=store.get(key,[]),entry={s:Math.round(G.earn*100)/100,t:G.trips,d:new Date().toLocaleDateString()};
+  list.push(entry);list.sort((a,b)=>b.s-a.s);store.set('shifts',store.get('shifts',0)+1);const top=list.slice(0,5);store.set(key,top);
+  const rank=top.indexOf(entry),avg=G.trips?G.moodSum/G.trips:0,stars=Math.max(1,Math.round(avg*5));
+  $('#endBox').innerHTML=`<div class="kind">${surf.street} · shift report</div>
+    <h2>${rank===0?'New best shift!':'Shift over'}</h2>
+    <div class="big-total">${money(G.earn)}</div>
+    <div class="score">
+      <span>Rides</span><span>${G.trips}${G.bails?` (${G.bails} walked)`:''}</span>
+      <span>Fares</span><span>${money(G.fares)}</span>
+      <span>Tips</span><span>${money(G.tips)}</span>
+      <span>Seam shortcuts</span><span>${G.shortcuts} · ${money(G.bonus)}</span>
+      <span>Best single ride</span><span>${money(G.best)}</span>
+      <span>Passenger rating</span><span class="stars">${'★'.repeat(stars)}${'☆'.repeat(5-stars)}</span></div>
+    <div class="kind">Best shifts on ${surf.street}</div>
+    <ol class="hs">${top.map((e,i)=>`<li class="${i===rank?'me':''}"><b>${money(e.s)}</b><span>${e.t} rides · ${e.d}</span></li>`).join('')}</ol>
+    <p class="quip">${shiftQuip(G)}</p>
+    <div class="acts"><button class="btn" id="eCruise">Cruise for a bit</button><button class="btn primary" id="eAgain">Another shift</button></div>`;
+  $('#mEnd').hidden=false;
+  $('#eAgain').onclick=()=>{$('#mEnd').hidden=true;startShift();glc.focus();};
+  $('#eCruise').onclick=()=>{$('#mEnd').hidden=true;startCruise();glc.focus();};
+}
+function shiftQuip(g){
+  if(!g.trips)return "Dispatch: You drove around for five minutes and picked up nobody? Bold strategy, 33.";
+  if(g.shortcuts>=3)return "Dispatch: You cut across those seams like you were born on this doughnut. Keep it up.";
+  if(g.bails>g.trips/2)return "Dispatch: Half your fares walked, 33. Try the seams. The seams are your friend.";
+  return pick(["Dispatch: Not bad, 33. Not bad. Go get some sleep.","Dispatch: Decent night. Next time, look at the map's edges."]);
+}
+
+/* ---------- back-seat speech bubble and the receipt ---------- */
+let paxT=0;
+function say(line,angry){const r=G.ride||G.hail;const p=r?PAX[r.pax]:null;if(!p)return;setPaxBubble(p,line,angry);}
+function setPaxBubble(p,line,angry){const el=$('#pax');if(!p){el.classList.remove('show');return;}
+  $('#paxFace').textContent=p.emoji;$('#paxName').textContent=p.name;$('#paxSay').textContent=line;el.classList.toggle('angry',!!angry);
+  el.classList.add('show');clearTimeout(paxT);paxT=setTimeout(()=>el.classList.remove('show'),6000);}
+let rcT=0;
+function receipt(rows,tot,sad){const el=$('#receipt');
+  el.innerHTML=rows.map(([k,v])=>`<div><span>${k}</span><b>${money(v)}</b></div>`).join('')+`<div class="tot"><span>${sad?'They walked':'Total'}</span><b>${money(tot)}</b></div>`;
+  el.classList.toggle('sad',!!sad);el.classList.add('show');clearTimeout(rcT);rcT=setTimeout(()=>el.classList.remove('show'),3800);}
+
+/* =====================================================================
+   SOUND: engine (two oscillators through a low-pass) and a soft city hum
+   ===================================================================== */
+const Snd={ac:null,on:false,
+  start(){try{
+    if(!this.ac){const ac=new (window.AudioContext||window.webkitAudioContext)();this.ac=ac;
+      const o1=ac.createOscillator(),o2=ac.createOscillator();o1.type='sawtooth';o2.type='square';
+      const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=320;const g=ac.createGain();g.gain.value=0;
+      o1.connect(lp);o2.connect(lp);lp.connect(g);g.connect(ac.destination);o1.start();o2.start();
+      const len=ac.sampleRate*3,buf=ac.createBuffer(1,len,ac.sampleRate),d=buf.getChannelData(0);let l=0;for(let i=0;i<len;i++){l=(l+.02*(Math.random()*2-1))/1.02;d[i]=l*3;}
+      const n=ac.createBufferSource();n.buffer=buf;n.loop=true;const nl=ac.createBiquadFilter();nl.type='lowpass';nl.frequency.value=420;const ng=ac.createGain();ng.gain.value=.05;
+      n.connect(nl);nl.connect(ng);ng.connect(ac.destination);n.start();
+      const sq=ac.createBufferSource();sq.buffer=buf;sq.loop=true;const bp=ac.createBiquadFilter();bp.type='bandpass';bp.frequency.value=1900;bp.Q.value=6;
+      const sg=ac.createGain();sg.gain.value=0;sq.connect(bp);bp.connect(sg);sg.connect(ac.destination);sq.start();
+      Object.assign(this,{o1,o2,lp,g,buf,master:ng,sqg:sg,sqbp:bp});}
+    this.ac.resume();this.on=true;}catch(e){toast('Sound is not available in this browser.');this.on=false;}},
+  stop(){if(this.ac){this.g.gain.setTargetAtTime(0,this.ac.currentTime,.05);this.sqg.gain.setTargetAtTime(0,this.ac.currentTime,.05);this.master.gain.setTargetAtTime(0,this.ac.currentTime,.05);}this.on=false;},
+  update(){if(!this.on||!this.ac)return;const v=Math.abs(car.vf),t=this.ac.currentTime,f=38+v*16+(input.up?6:0);
+    this.o1.frequency.setTargetAtTime(f,t,.06);this.o2.frequency.setTargetAtTime(f*.5,t,.06);this.lp.frequency.setTargetAtTime(240+v*110+(input.up?140:0),t,.08);
+    this.g.gain.setTargetAtTime(paused?0:.035+v*.008,t,.1);
+    this.sqg.gain.setTargetAtTime(paused||!car.drift?0:.5*clamp(car.slip,0,1)*Math.min(1,v/3),t,.05);this.sqbp.frequency.setTargetAtTime(1500+v*90,t,.1);this.master.gain.setTargetAtTime(paused?0:.05,t,.2);},
+  whoosh(){if(!this.on||!this.ac)return;const ac=this.ac,s=ac.createBufferSource();s.buffer=this.buf;const bp=ac.createBiquadFilter();bp.type='bandpass';bp.Q.value=3;
+    bp.frequency.setValueAtTime(300,ac.currentTime);bp.frequency.exponentialRampToValueAtTime(2400,ac.currentTime+.45);const g=ac.createGain();g.gain.setValueAtTime(.0001,ac.currentTime);
+    g.gain.exponentialRampToValueAtTime(.5,ac.currentTime+.08);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+.6);s.connect(bp);bp.connect(g);g.connect(ac.destination);s.start();s.stop(ac.currentTime+.7);},
+  tone(f,t0,dur,type='square',vol=.05){const ac=this.ac,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;
+    g.gain.setValueAtTime(vol,ac.currentTime+t0);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+t0+dur);o.connect(g);g.connect(ac.destination);o.start(ac.currentTime+t0);o.stop(ac.currentTime+t0+dur+.02);},
+  ding(){if(!this.on||!this.ac)return;this.tone(1320,0,.25,'triangle',.08);this.tone(1760,.12,.35,'triangle',.07);},
+  cash(){if(!this.on||!this.ac)return;this.tone(2100,0,.08,'square',.04);this.tone(2600,.07,.08,'square',.04);this.tone(3300,.14,.45,'triangle',.07);},
+  slam(){if(!this.on||!this.ac)return;const ac=this.ac,s=ac.createBufferSource();s.buffer=this.buf;const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=180;
+    const g=ac.createGain();g.gain.setValueAtTime(1.2,ac.currentTime);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+.35);s.connect(lp);lp.connect(g);g.connect(ac.destination);s.start();s.stop(ac.currentTime+.4);
+    this.tone(330,.05,.4,'sawtooth',.03);this.tone(262,.12,.5,'sawtooth',.03);},
+  thud(){if(!this.on||!this.ac)return;this.tone(90,0,.18,'sine',.25);this.tone(60,.02,.22,'triangle',.15);},
+  blip(){if(!this.on||!this.ac)return;const ac=this.ac,o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=1250;
+    g.gain.setValueAtTime(.04,ac.currentTime);g.gain.setValueAtTime(0,ac.currentTime+.06);g.gain.setValueAtTime(.04,ac.currentTime+.1);g.gain.setValueAtTime(0,ac.currentTime+.16);
+    o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+.2);}
+};
+
+/* =====================================================================
+   SELF-TEST: the gluing is exact and the picture agrees with it
+   Runs at startup; results go to the console (window.TT.selfTest()).
+   ===================================================================== */
+function selfTest(S=surf){
+  const out=[],E=(x,y)=>S.embed(x,y),eps=1e-7;
+  let gap=0;for(let i=0;i<=60;i++){const y=S.Lv*i/60;gap=Math.max(gap,vlen(sub(E(S.Lu-eps,y),E(eps,S.uFlip?S.Lv-y:y))));}
+  out.push({test:'left/right edges meet in 3-D',ok:gap<1e-4,value:gap});
+  if(S.vGlue){gap=0;for(let i=0;i<=60;i++){const x=S.Lu*i/60;gap=Math.max(gap,vlen(sub(E(x,S.Lv-eps),E(S.vFlip?S.Lu-x:x+(S.vShift||0),eps))));}
+    out.push({test:'top/bottom edges meet in 3-D'+(S.vShift?' (with the shift)':''),ok:gap<1e-4,value:gap});}
+  const drive=(c,ux,uy,dist)=>{const N=4000,ds=dist/N;let ev=[];for(let i=0;i<N;i++){const sg=c.m?-1:1;c.x+=Math.cos(c.th)*ds;c.y+=Math.sin(c.th)*ds;ev=ev.concat(wrapCar(c,S));}return ev;};
+  // on a twisted strip only the centre line closes after one lap; any other straight line comes back
+  // reflected across the centre line and needs a second lap (tested just below)
+  if(S.uFlip){const c={x:3.3,y:1.7,th:0,m:0,vf:0};drive(c,1,0,S.Lu);
+    out.push({test:'off-centre straight line comes back reflected across the centre line',ok:Math.abs(c.y-(S.Lv-1.7))<1e-6&&Math.abs(c.x-3.3)<1e-6,value:+c.y.toFixed(6)});}
+  {const c={x:3.3,y:S.uFlip?S.Lv/2:4.1,th:0,m:0,vf:0},p0=E(c.x,c.y),f0=frameAt(S,c.x,c.y,c.th,c.m),ev=drive(c,1,0,S.Lu),p1=E(c.x,c.y),f1=frameAt(S,c.x,c.y,c.th,c.m);
+    out.push({test:'once around the ring returns to the same spot',ok:vlen(sub(p0,p1))<1e-6,value:vlen(sub(p0,p1))});
+    out.push({test:'…'+(S.uFlip?'mirrored':'not mirrored')+' (m = '+(S.uFlip?1:0)+')',ok:c.m===(S.uFlip?1:0),value:c.m});
+    out.push({test:S.uFlip?'…on the other face of the strip (one-sided)':'…riding on the same side of the road',ok:S.uFlip?dot(f0.U,f1.U)<-.999:dot(f0.U,f1.U)>.999,value:+dot(f0.U,f1.U).toFixed(6)});
+    out.push({test:'…crossing one seam',ok:ev.filter(e=>e.edge==='u').length===1,value:ev.length});
+    drive(c,1,0,S.Lu);const f2=frameAt(S,c.x,c.y,c.th,c.m);
+    out.push({test:'twice around: same spot, same face, not mirrored',ok:c.m===0&&dot(f0.U,f2.U)>.999&&vlen(sub(p0,E(c.x,c.y)))<1e-6,value:c.m});}
+  if(S.vGlue){const x0=S.vFlip?S.Lu/2:3.3,c={x:x0,y:4.1,th:Math.PI/2,m:0,vf:0},p0=E(c.x,c.y);drive(c,0,1,S.Lv);const p1=E(c.x,c.y);
+    if(S.vShift)out.push({test:'straight up once lands a shift along (the road spirals)',ok:Math.abs(c.x-((x0+S.vShift)%S.Lu))<1e-6&&Math.abs(c.y-4.1)<1e-6,value:+c.x.toFixed(6)});
+    else out.push({test:'once around the tube returns to the same spot',ok:vlen(sub(p0,p1))<1e-6&&c.m===(S.vFlip?1:0),value:vlen(sub(p0,p1))});}
+  // the cab's frame is continuous across each seam (no jump in the picture)
+  for(const [x,y,th] of [[S.Lu-.0005,S.Lv*.3,0],[S.Lu*.4,S.Lv-.0005,Math.PI/2]]){
+    if(y>S.Lv-.01&&!S.vGlue)continue;const c={x,y,th,m:0,vf:0},a=frameAt(S,c.x,c.y,c.th,c.m);
+    c.x+=Math.cos(th)*.001;c.y+=Math.sin(th)*.001;wrapCar(c,S);const b=frameAt(S,c.x,c.y,c.th,c.m);
+    out.push({test:'cab frame is continuous across the '+(th?'top/bottom':'left/right')+' seam',ok:dot(a.U,b.U)>.999&&dot(a.F,b.F)>.999&&dot(a.L,b.L)>.999&&vlen(sub(a.P,b.P))<.01,value:+dot(a.U,b.U).toFixed(6)});}
+  return out;
+}
+
+/* =====================================================================
+   SHELF PREVIEW: a 16:9 PNG for ToolShelf (same base name as this file)
+   ===================================================================== */
+function savePreview(){
+  if(!gl){toast('The preview needs the 3-D view, which this browser can’t show.');return;}
+  // a three-quarter view of the whole surface, swung round to where the cab is
+  const cP=sub(frameAt(surf,car.x,car.y,car.th,car.m).P,surf.center),a=Math.atan2(cP[1],cP[0])-.35,el=.5,D=surf.radius*1.9;
+  const e=add(surf.center,[Math.cos(a)*Math.cos(el)*D,Math.sin(a)*Math.cos(el)*D,Math.sin(el)*D]);
+  render(performance.now()/1000,0,{eye:e,tgt:add(surf.center,[0,0,-surf.radius*.12]),up:[0,0,1],M:{fov:55,fog:.004}});
+  const W=1280,H=720,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
+  const s=Math.max(W/glc.width,H/glc.height);g.drawImage(glc,(W-glc.width*s)/2,(H-glc.height*s)/2,glc.width*s,glc.height*s);
+  const vg=g.createLinearGradient(0,0,0,H*.45);vg.addColorStop(0,'rgba(6,2,14,.8)');vg.addColorStop(1,'rgba(6,2,14,0)');g.fillStyle=vg;g.fillRect(0,0,W,H*.45);
+  g.textBaseline='alphabetic';g.font='800 64px "Avenir Next","Segoe UI",sans-serif';g.fillStyle='#e9feff';g.shadowColor='#34f0ff';g.shadowBlur=24;g.fillText('TOPOLOGY',56,110);const tw=g.measureText('TOPOLOGY').width;
+  g.font='88px "Brush Script MT","Segoe Script",cursive';g.fillStyle='#ffe6f4';g.shadowColor='#ff3fa4';g.shadowBlur=30;g.fillText('Taxi',56+tw+18,118);
+  g.shadowBlur=0;
+  c.toBlob(b=>{if(!b){toast('Could not create the image.');return;}const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='topology-taxi.png';
+    document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},3000);toast('Saved topology-taxi.png. Drop it in the tools folder next to this file.');},'image/png');
+}
+
+/* =====================================================================
+   INPUT & UI WIRING
+   ===================================================================== */
+let paused=false,started=false,lastInput=performance.now(),fastT=0,revT=0,flatOdo=0;
+const KEYMAP={ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',Space:'hand'};
+addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT')return;
+  if(!$('#mWelcome').hidden&&(e.code==='Enter'||e.code==='Space')){e.preventDefault();$('#wGo').click();return;}
+  const k=KEYMAP[e.code];
+  if(k){input[k]=1;e.preventDefault();lastInput=performance.now();return;}
+  const anyModal=!$('#mWelcome').hidden||!$('#mHelp').hidden||!$('#mNotes').hidden||!$('#mEnd').hidden;
+  if(e.code==='Escape'&&!$('#mWelcome').hidden&&!$('#wBack').hidden){$('#wBack').click();return;}
+  if(e.code==='Escape'){if(!$('#mHelp').hidden||!$('#mNotes').hidden){closeModals();return;}if(started)setPause(!paused);return;}
+  if(anyModal&&e.code!=='KeyJ'&&e.code!=='KeyH')return;
+  switch(e.code){
+    case 'KeyC':cycleCam();break;case 'KeyU':toggleUnfold();break;case 'KeyT':toggleTrail();break;case 'KeyG':toggleFollow();break;
+    case 'KeyN':toggleBig();break;
+    case 'KeyJ':$('#mNotes').hidden?openNotes():closeModals();break;case 'KeyH':$('#mHelp').hidden?openHelp():closeModals();break;
+    case 'KeyM':toggleSound();break;case 'KeyP':if(started)setPause(!paused);break;case 'KeyR':resetCar();radio(LINES.reset);break;
+  }
+});
+addEventListener('keyup',e=>{const k=KEYMAP[e.code];if(k){input[k]=0;e.preventDefault();}});
+addEventListener('blur',()=>{for(const k in input)input[k]=0;if(started&&!paused)setPause(true);});
+function setPause(p){paused=p;$('#paused').hidden=!p;}
+function cycleCam(){camMode=CAM_ORDER[(CAM_ORDER.indexOf(camMode)+1)%CAM_ORDER.length];store.set('cam',camMode);camS.eye=null;camS.h=null;syncCam();}
+function syncCam(){$('#camName').textContent=CAMS[camMode].name;document.body.classList.toggle('driver',camMode===3);setTimeout(sizeMap,30);}
+function toggleUnfold(){if(surf.noUnfold){toast("Boy's Town can't be unfolded flat: its corners are cone points, where the angles add up to only 180°.");return;}
+  unfoldOn=!unfoldOn;const unfold=unfoldOn;store.set('unfold',unfold);$('#bUnfold').classList.toggle('on',unfold);if(unfold&&!seen.unfold){seen.unfold=1;store.set('seen',seen);radio(LINES.unfold);unlock('unfold');}}
+function toggleBig(){const g=$('#gps');g.classList.toggle('big');$('#bBig').classList.toggle('on',g.classList.contains('big'));store.set('bigmap',g.classList.contains('big'));sizeMap();setTimeout(sizeMap,300);}
+function toggleTrail(){showTrail=!showTrail;store.set('trail',showTrail);$('#bTrail').classList.toggle('on',showTrail);}
+function toggleFollow(){follow=!follow;store.set('follow',follow);$('#bCenter').classList.toggle('on',follow);if(follow&&!unfoldOn)toggleUnfold();}
+function toggleSound(){if(Snd.on)Snd.stop();else Snd.start();store.set('sound',Snd.on);$('#sndName').textContent=Snd.on?'Sound on':'Sound off';$('#bSound').classList.toggle('on',Snd.on);}
+function openHelp(){closeModals();
+  $('#hof').innerHTML=CITIES.map(id=>{const S=SURFACES[id],L=store.get('scores.'+id,[]),b=L[0];
+    return `<b>${S.street}</b><span>${b?b.t+' rides · '+b.d:'—'}</span><span class="m">${b?money(b.s):''}</span>`;}).join('');
+  $('#mHelp').hidden=false;}
+function openNotes(){closeModals();renderNotes();$('#mNotes').hidden=false;$('#bNotes').classList.remove('pulse');}
+function closeModals(){$('#mHelp').hidden=true;$('#mNotes').hidden=true;glc.focus();}
+$('#bCam').onclick=cycleCam;$('#bBig').onclick=toggleBig;$('#bUnfold').onclick=toggleUnfold;$('#bTrail').onclick=toggleTrail;$('#bCenter').onclick=toggleFollow;
+$('#bSound').onclick=toggleSound;$('#bHelp').onclick=openHelp;$('#bNotes').onclick=openNotes;
+$('#hClose').onclick=closeModals;$('#nClose').onclick=closeModals;$('#hPreview').onclick=savePreview;
+document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m&&m.id!=='mWelcome')closeModals();}));
+/* ---------- city picker: a little picture of each fundamental domain ---------- */
+let cityPick=SURFACES[store.get('city','torus')]?store.get('city','torus'):'torus';
+if(SURFACES[cityPick].bonus&&store.get('shifts',0)<1)cityPick='torus';
+function domainSVG(S){
+  const W=150,H=46,w=Math.min(128,S.Lu/S.Lv*36),h=Math.min(36,w*S.Lv/S.Lu),x0=(W-w)/2,y0=(H-h)/2,P='#ff3fa4',C='#34f0ff';
+  const head=(x1,y1,x2,y2,n,col)=>{const mx=(x1+x2)/2,my=(y1+y2)/2,dx=Math.sign(x2-x1),dy=Math.sign(y2-y1);let o='';
+    for(let k=0;k<n;k++){const cx=mx+dx*(k-(n-1)/2)*7,cy=my+dy*(k-(n-1)/2)*7;o+=`<path d="M${cx+dx*4+dy*0} ${cy+dy*4} L${cx-dx*3-dy*4} ${cy-dy*3+dx*4} L${cx-dx*3+dy*4} ${cy-dy*3-dx*4}Z" fill="${col}"/>`;}return o;};
+  let o=`<svg viewBox="0 0 ${W} ${H}"><rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="rgba(40,255,140,.08)"/>`;
+  o+=`<path d="M${x0} ${y0}V${y0+h}M${x0+w} ${y0}V${y0+h}" stroke="${P}" stroke-width="2.5"/>`;
+  o+=head(x0,y0+h,x0,y0,1,P)+(S.uFlip?head(x0+w,y0,x0+w,y0+h,1,P):head(x0+w,y0+h,x0+w,y0,1,P));
+  if(S.vGlue)o+=`<path d="M${x0} ${y0}H${x0+w}M${x0} ${y0+h}H${x0+w}" stroke="${C}" stroke-width="2.5"/>`+head(x0,y0+h,x0+w,y0+h,2,C)+(S.vFlip?head(x0+w,y0,x0,y0,2,C):head(x0,y0,x0+w,y0,2,C));
+  else o+=`<path d="M${x0} ${y0}H${x0+w}M${x0} ${y0+h}H${x0+w}" stroke="#ff5a5a" stroke-width="2.5" stroke-dasharray="4 3"/>`;
+  return o+'</svg>';
+}
+const bonusOpen=()=>store.get('shifts',0)>=1;
+function renderCities(){
+  const card=id=>{const S=SURFACES[id],best=(store.get('scores.'+id,[])[0]||{}).s,locked=S.bonus&&!bonusOpen();
+    return `<button class="city${id===cityPick?' on':''}${locked?' locked':''}" data-id="${id}" ${locked?'disabled':''}>${domainSVG(S)}<b>${S.street}${S.warmup?' <em>warm-up</em>':''}${S.bonus?' <em>bonus</em>':''}</b><small>${S.blurb}</small><span class="best">${locked?'🔒 finish any shift to unlock':best!=null?'best shift '+money(best):'no shifts yet'}</span></button>`;};
+  $('#cities').innerHTML=CITIES.filter(id=>!SURFACES[id].bonus).map(card).join('')+`<div class="kind bonus-h">Bonus cities</div>`+CITIES.filter(id=>SURFACES[id].bonus).map(card).join('');
+  $('#cities').querySelectorAll('.city:not(.locked)').forEach(b=>b.onclick=()=>{cityPick=b.dataset.id;store.set('city',cityPick);renderCities();});
+}
+function openWelcome(midGame){renderCities();$('#wBack').hidden=!midGame;$('#mWelcome').hidden=false;if(midGame)paused=true;}
+function goCity(shift){
+  $('#mWelcome').hidden=true;store.set('welcomed',true);
+  if(SURFACES[cityPick]!==surf){loadSurface(SURFACES[cityPick]);}
+  resetCar();car.wu=car.wv=0;car.odo=0;
+  if(shift)startShift();else startCruise();beginShift(!shift);
+}
+$('#wGo').onclick=()=>goCity(true);
+$('#wCruise').onclick=()=>goCity(false);
+$('#wBack').onclick=()=>{$('#mWelcome').hidden=true;paused=false;setPause(false);glc.focus();};
+$('#bCity').onclick=()=>openWelcome(started);
+$('#hEnd').onclick=()=>{closeModals();if(G.mode==='shift'&&!G.ended){G.left=0;if(G.ride)bail();endShift();}else toast('You are not on a shift. Press Another shift from the welcome or shift report.');};
+// orbit camera: drag to spin, wheel to zoom
+glc.addEventListener('pointerdown',e=>{if(camMode!==2)return;orbit.drag={x:e.clientX,y:e.clientY,az:orbit.az,el:orbit.el};glc.setPointerCapture(e.pointerId);glc.classList.add('drag');});
+glc.addEventListener('pointermove',e=>{if(!orbit.drag)return;orbit.az=orbit.drag.az-(e.clientX-orbit.drag.x)*.008;orbit.el=clamp(orbit.drag.el+(e.clientY-orbit.drag.y)*.006,-1.45,1.45);});
+const endDrag=()=>{orbit.drag=null;glc.classList.remove('drag');};
+glc.addEventListener('pointerup',endDrag);glc.addEventListener('pointercancel',endDrag);
+glc.addEventListener('wheel',e=>{if(camMode!==2)return;e.preventDefault();orbit.dist=clamp(orbit.dist*Math.exp(e.deltaY*.001),surf.radius*.6,surf.radius*5);},{passive:false});
+addEventListener('resize',resize);
+
+/* =====================================================================
+   MAIN LOOP
+   ===================================================================== */
+let lastT=performance.now(),dashCache={};
+function setText(id,v){if(dashCache[id]!==v){dashCache[id]=v;document.getElementById(id).textContent=v;}}
+function updateDash(){
+  const mph=Math.round(Math.abs(car.vf)*10);setText('dSpeed',String(mph));
+  $('#needle').style.setProperty('--ang',(-120+Math.min(1,Math.abs(car.vf)/VMAX)*240*.5)+'deg');
+  setText('dWu',String(car.wu));setText('dWv',surf.vGlue?String(car.wv):'–');
+  const D=$('#dash');D.classList.toggle('nonor',!!(surf.uFlip||surf.vFlip));D.classList.toggle('mirrored',!!car.m);
+  setText('dMir',car.m?'MIRROR IMAGE':'matches the stand');$('#etch').classList.toggle('mir',!!car.m);$('#pax').classList.toggle('mir',!!car.m);
+  document.querySelector('.wheel svg').style.setProperty('--steer',(-car.steer*80).toFixed(0)+'deg');
+  if(G.mode==='shift'){const L=Math.ceil(G.left);setText('dClock',G.ended?'0:00':G.left>0?`${Math.floor(L/60)}:${String(L%60).padStart(2,'0')}`:'OT');
+    $('#dClock').classList.toggle('low',G.left>0&&G.left<30);setText('dEarn',money(G.earn));}
+  else{setText('dClock','--:--');setText('dEarn','cruising');}
+  const r=G.ride;
+  if(r){const tip=r.fare*tipFrac(r.mood);setText('dFare',money(r.fare).replace('$','$ '));setText('dTip',`tip ${money(tip)} · → ${r.dest.name.replace(/^the /,'')}`);
+    setText('dFace',['😀','😐','😠'][moodStage(r.mood)]+(r.mood<.15?'💢':''));setText('dPaxName',PAX[r.pax].name);$('#dMood').style.width=(r.mood*100).toFixed(1)+'%';}
+  else{setText('dFare','$ --.--');setText('dTip',G.hail?`hail · ${G.hail.name.replace(/^the /,'')}`:'flat rate · shortest route');
+    setText('dFace',G.hail?'🙋':'💺');setText('dPaxName',G.hail?PAX[G.hail.pax].name+' (waiting)':'Back seat');$('#dMood').style.width='0';}
+  const dr=$('#drift');if(car.drift&&car.driftT>.35){dr.classList.add('show');setText('driftT',car.driftT.toFixed(1)+'s');}else dr.classList.remove('show');
+  $('#fresh').style.setProperty('--sway',clamp(car.yaw*car.vf*-4,-35,35).toFixed(1)+'deg');
+  $('#dice').style.setProperty('--sway',clamp(car.yaw*car.vf*-5+car.vl*8,-40,40).toFixed(1)+'deg');
+  if(camMode===3)updateCockpit();
+}
+function beginShift(cruise){started=true;setPause(false);glc.focus();setTimeout(()=>radio(cruise?LINES.cruise:LINES.start),700);}
+function frame(now){
+  const dt=Math.min(.1,(now-lastT)/1000);lastT=now;const t=now/1000;
+  if(started&&!paused&&$('#mEnd').hidden){
+    const n=Math.ceil(dt/(1/60));for(let i=0;i<n;i++)stepCar(dt/n);   // fixed small steps keep seams and steering exact on slow frames
+    stepSmoke(dt);stepFares(dt);
+    if(Math.abs(car.vf)>VMAX*.97){fastT+=dt;if(fastT>6&&now-lastRadio>20000){radio(LINES.fast);fastT=0;}}else fastT=0;
+    if(car.vf<-1.5){revT+=dt;if(revT>4&&now-lastRadio>20000){radio(LINES.reverse);revT=0;}}else revT=0;
+    if(now-lastInput>25000&&now-lastRadio>25000&&Math.abs(car.vf)<.1){radio(LINES.idle);}
+    if(car.m&&!seen.oneside&&nearestCopy(surf,car.x,car.y,surf.stand.x,surf.stand.y).d<2.6){seen.oneside=1;store.set('seen',seen);unlock('oneside');}
+    if(car.odo>120&&!seen.flat){seen.flat=1;store.set('seen',seen);unlock('flat');}
+  }
+  glowU=Math.max(0,glowU-dt*1.2);glowV=Math.max(0,glowV-dt*1.2);flashU=Math.max(0,flashU-dt*1.5);flashV=Math.max(0,flashV-dt*1.5);
+  try{render(t,paused?0:dt);}catch(err){console.error(err);}
+  drawMap(t);updateDash();placeWay();Snd.update();
+  requestAnimationFrame(frame);
+}
+
+/* ---------- The disco dashboard (driver view) ----------
+   Nonsense gauges, all wired to real things:
+   BOOGIES tach = engine (speed + throttle + slide) · COFFEE (regular) = shift time left
+   ATTITUDE = how fed up your passenger is · GROOVE = how sideways you are
+   EULER χ = the Euler characteristic of tonight's surface (V − E + F; 0 for the
+   torus, Möbius strip, Klein bottle and cylinder, 1 for the projective plane)
+   ⇋ FLIP lights when the cab is mirrored relative to the stand · ◆ SEAM blinks
+   as you cross a glued edge · the 8-track plays something for each city. */
+const CHI={torus:0,mobius:0,klein:0,cylinder:0,spiral:0,trefoil:0,boy:1};
+const TRACKS={torus:"Doughnut Disco (12-inch mix)",mobius:"Möbius Boogie · Side B is Side A",klein:"The Klein Bottle Hustle",cylinder:"Round 'n' Round 'n' Round",
+  spiral:"Quarter-Turn Shuffle",trefoil:"Tie Me Up, Turnpike",boy:"Boy's Town Strut (all twisted out)"};
+const NS='http://www.w3.org/2000/svg',svgEl=(tag,a)=>{const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);return e;};
+function buildCockpit(){
+  const tick=(g,r,a0,a1,n,long,col)=>{for(let i=0;i<=n;i++){const a=(a0+(a1-a0)*i/n)*Math.PI/180,L=i%long?6:12,s=Math.sin(a),c=-Math.cos(a);
+    g.appendChild(svgEl('line',{x1:s*(r-L),y1:c*(r-L),x2:s*(r-2),y2:c*(r-2),stroke:i>n*.75?'#ff3fa4':col,'stroke-width':i%long?2:3}));}};
+  tick($('#ckTachTicks'),62,-135,135,20,5,'#34f0ff');
+  [['0',-135],['5',0],['10',135]].forEach(([t,a])=>{const r=a*Math.PI/180;$('#ckTachTicks').appendChild(svgEl('text',{x:Math.sin(r)*40,y:-Math.cos(r)*40+5,'font-size':13,'font-weight':800,'text-anchor':'middle',fill:'#fff','font-family':'monospace'})).textContent=t;});
+  tick($('#ckSprayTicks'),48,-60,60,4,2,'#ffc81a');
+  const gb=$('#ckGrooveBar');for(let i=0;i<12;i++)gb.appendChild(svgEl('rect',{x:6+i*12,y:-1,width:9,height:16,rx:2,fill:'#231a2e','data-i':i}));
+}
+/* THE LOBSTER is a real bobblehead: a head on a spring, with one damped spring per axis.
+   Seen from the driver's seat the two axes look different:
+   • turning (sideways acceleration, yaw × speed) swings his head side to side: inertia throws
+     it to the OUTSIDE of the turn, so a left turn tips him right;
+   • speeding up throws his head back TOWARD you (he looms a little taller), braking pitches it
+     forward, AWAY from you (he foreshortens and ducks).
+   Road buzz adds a small jiggle that grows with speed. */
+const bobble={x:0,vx:0,y:0,vy:0,t:0,lv:0};
+function stepBobble(now){
+  const dt=Math.min(.05,bobble.t?(now-bobble.t)/1000:.016);bobble.t=now;if(dt<=0)return;
+  const aLong=(car.vf-bobble.lv)/dt;bobble.lv=car.vf;
+  const aLat=car.yaw*car.vf,buzz=Math.min(1,Math.abs(car.vf)/VMAX)*(Math.random()-.5);
+  // springs: k = 55, light damping. Steady lean = gain × acceleration / k:
+  // about 2° per unit of sideways acceleration (≈ 15–20° in a hard turn), about 0.025 of height
+  // per unit of forward acceleration (≈ ±0.2 flooring it or braking hard)
+  bobble.vx+=(-55*bobble.x-3.2*bobble.vx+110*aLat+buzz*260)*dt;bobble.x+=bobble.vx*dt;
+  bobble.vy+=(-55*bobble.y-3.2*bobble.vy+1.4*clamp(aLong,-12,12)+buzz*3)*dt;bobble.y+=bobble.vy*dt;
+  const rot=clamp(bobble.x,-32,32),p=clamp(bobble.y,-.35,.35);
+  $('#ckLobHead').setAttribute('transform',`translate(0 -6) rotate(${rot.toFixed(1)}) scale(${(1+p*.2).toFixed(3)} ${(1+p*.75).toFixed(3)}) translate(0 6)`);
+}
+let ckTrackX=160,ckTrackFor='';
+function updateCockpit(){
+  const now=performance.now();
+  $('#ckWheel').setAttribute('transform',`translate(560 935) rotate(${(-car.steer*110).toFixed(1)})`);
+  stepBobble(now);
+  setText('ckMeter',G.ride?G.ride.fare.toFixed(2):(G.mode==='shift'&&!G.ended?'VACANT':'OFF'));
+  const boog=clamp(Math.abs(car.vf)/VMAX*.82+(input.up?.12:0)+car.slip*.25,0,1)+Math.sin(now/37)*.01;
+  $('#ckTach').setAttribute('transform',`rotate(${(-135+270*boog).toFixed(1)})`);
+  const spray=G.mode==='shift'?clamp(G.left/SHIFT_LEN,0,1):1;$('#ckSpray').setAttribute('transform',`rotate(${(-60+120*spray).toFixed(1)})`);
+  const att=G.ride?1-G.ride.mood:.04+.03*Math.sin(now/700);$('#ckAtt').setAttribute('transform',`rotate(${(-90+180*att).toFixed(1)})`);
+  const lit=Math.round(clamp(car.slip*1.7+(car.drift?.25:0),0,1)*12);
+  $('#ckGrooveBar').querySelectorAll('rect').forEach((r,i)=>r.setAttribute('fill',i<lit?`hsl(${190+i*14},100%,60%)`:'#231a2e'));
+  $('#ckFlip').setAttribute('fill',car.m?'#ff3fa4':'#3b3346');$('#ckSeam').setAttribute('fill',Math.max(glowU,glowV)>.15?'#34f0ff':'#3b3346');
+  setText('ckChi',String(CHI[surf.id]??0));
+  const tr=$('#ckTrack'),title='♪ '+TRACKS[surf.id]+'   ♪';if(ckTrackFor!==title){ckTrackFor=title;tr.textContent=title;ckTrackX=160;}
+  ckTrackX-=.7;if(ckTrackX<-tr.getComputedTextLength())ckTrackX=160;tr.setAttribute('x',ckTrackX.toFixed(1));
+}
+
+/* ---------- Boot ---------- */
+(function boot(){
+  buildCockpit();
+  if(gl){try{initGL();}catch(e){console.error(e);gl=null;}}
+  if(!gl)$('#nogl').hidden=false;
+  resize();loadSurface(SURFACES[cityPick]);resetCar();
+  if(store.get('bigmap',false)){$('#gps').classList.add('big');$('#bBig').classList.add('on');}
+  syncCam();$('#bUnfold').classList.toggle('on',unfoldOn);$('#bTrail').classList.toggle('on',showTrail);$('#bCenter').classList.toggle('on',follow);
+  const st=CITIES.flatMap(id=>selfTest(SURFACES[id]).map(r=>({surface:id,...r})));console.table(st);if(st.some(r=>!r.ok))console.warn('Topology Taxi self-test: something is off',st.filter(r=>!r.ok));
+  window.TT={selfTest,car,input,surf:()=>surf,wrapCar,frameAt,SURFACES,G,nearestCopy,places};
+  openWelcome(false);
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

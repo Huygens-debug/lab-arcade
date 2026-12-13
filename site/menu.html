@@ -1,0 +1,1341 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab Arcade</title>
+<style>
+:root{
+  --bg:#04060c;
+  --panel:rgba(12,16,28,.80);--panel-solid:#0c101c;--panel2:rgba(22,28,46,.88);
+  --line:rgba(130,150,210,.16);--line2:rgba(140,175,240,.34);
+  --text:#e9edf8;--soft:#bfc8de;--muted:#8691ad;
+  --cyan:#3ef2ff;--mag:#ff4fd8;--lime:#b8ff45;--amber:#ffc24a;
+  --accent:var(--cyan);--accent-ink:#021219;--warn:var(--amber);--new:var(--lime);
+  --glow-c:0 0 6px rgba(62,242,255,.55),0 0 18px rgba(62,242,255,.25);
+  --glow-m:0 0 6px rgba(255,79,216,.55),0 0 18px rgba(255,79,216,.25);
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+body{min-height:100vh}
+[hidden]{display:none!important}
+#bg{position:fixed;inset:0;width:100vw;height:100vh;z-index:0;display:block;pointer-events:none}
+header,main,footer{position:relative;z-index:1}
+button{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer;transition:border-color .15s,box-shadow .15s,color .15s}
+button:hover{border-color:var(--line2);box-shadow:0 0 12px rgba(62,242,255,.12)}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+button.primary{background:var(--cyan);border-color:var(--cyan);color:var(--accent-ink);font-weight:650;box-shadow:0 0 14px rgba(62,242,255,.35)}
+button.primary:hover{box-shadow:0 0 22px rgba(62,242,255,.6)}
+button.big{padding:11px 22px;font-size:15px;border-radius:10px}
+button.link{background:none;border:0;padding:0;color:var(--cyan);cursor:pointer;box-shadow:none}
+button.link:hover{text-decoration:underline;box-shadow:none}
+
+header{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 20px;background:rgba(4,6,12,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+header::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:linear-gradient(90deg,transparent,var(--cyan) 25%,var(--mag) 75%,transparent);opacity:.55}
+.brand{font-weight:800;font-size:18px;letter-spacing:.6px;margin-right:6px;color:#eaffff;text-shadow:0 0 3px rgba(62,242,255,.9),0 0 12px rgba(62,242,255,.55),0 0 26px rgba(62,242,255,.3)}
+.brand span{color:#ffe9fb;text-shadow:0 0 3px rgba(255,79,216,.9),0 0 12px rgba(255,79,216,.55),0 0 26px rgba(255,79,216,.3)}
+#q{flex:1 1 220px;min-width:150px;max-width:420px;background:rgba(10,14,26,.85);border:1px solid var(--line2);color:var(--text);border-radius:8px;padding:7px 10px;font:inherit}
+#q::placeholder{color:var(--muted)}
+#q:focus{border-color:var(--cyan);box-shadow:0 0 14px rgba(62,242,255,.25);outline:none}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:transparent;color:var(--muted);padding:6px 11px;box-shadow:none}
+.seg button[aria-pressed="true"]{background:rgba(62,242,255,.14);color:var(--cyan);text-shadow:var(--glow-c)}
+.status{margin-left:auto;color:var(--muted);font-size:12.5px;white-space:nowrap}
+
+main{max-width:1400px;margin:0 auto;padding:18px 20px 32px}
+.banner{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:10px 14px;margin-bottom:12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:var(--soft)}
+.banner.warn{border-color:rgba(255,194,74,.4);background:rgba(40,28,6,.82);color:#ffe2a8}
+.banner.action{border-color:rgba(62,242,255,.45);background:rgba(6,30,38,.82);color:var(--text);box-shadow:0 0 18px rgba(62,242,255,.12)}
+.banner .msg{flex:1 1 300px}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:38px 42px}
+.list{display:flex;flex-direction:column;gap:14px}
+.sect{grid-column:1/-1;display:flex;align-items:center;gap:10px;margin:2px 0 -18px;font-size:11.5px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;color:#ffe2a8;text-shadow:0 1px 2px #000,0 0 8px rgba(255,194,74,.55)}
+.sect::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,rgba(255,194,74,.5),transparent)}
+.sect.rest{color:var(--soft);text-shadow:0 1px 2px #000,0 0 8px rgba(62,242,255,.35)}
+.sect.rest::after{background:linear-gradient(90deg,rgba(62,242,255,.35),transparent)}
+.list .sect{margin:6px 0 -6px}
+.list .sect:first-child{margin-top:0}
+.card{position:relative;display:flex;flex-direction:column;min-width:0;background:rgba(8,12,24,.36);backdrop-filter:blur(2.5px) saturate(1.2);-webkit-backdrop-filter:blur(2.5px) saturate(1.2);border:1px solid var(--line);border-radius:12px;overflow:hidden;color:inherit;text-decoration:none;transition:border-color .15s,box-shadow .2s,transform .2s}
+.card:hover,.card:focus-visible{border-color:rgba(62,242,255,.7);box-shadow:0 0 0 1px rgba(62,242,255,.25),0 0 26px rgba(62,242,255,.18),0 0 60px rgba(255,79,216,.08);outline:none}
+.grid .card:hover{transform:translateY(-2px)}
+/* 16:10 matches the 1200x750 thumbnails; contain (no hover zoom) so borders are never clipped */
+.art{position:relative;aspect-ratio:16/10;display:grid;place-items:center;overflow:hidden;border-bottom:1px solid var(--line)}
+.art img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transition:filter .3s}
+.card:hover .art img{filter:brightness(1.12) saturate(1.1)}
+/* favorite star */
+.fav{position:absolute;top:8px;right:8px;z-index:2;display:grid;place-items:center;width:32px;height:32px;padding:0;border-radius:50%;font-size:17px;line-height:1;color:#cfd6ea;background:rgba(4,8,16,.62);border:1px solid rgba(255,255,255,.18);opacity:0;transition:opacity .15s,color .15s,border-color .15s,box-shadow .15s,transform .15s;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+.card:hover .fav,.card:focus-within .fav,.fav.on{opacity:1}
+.fav:hover{transform:scale(1.12);color:var(--amber);border-color:rgba(255,194,74,.7);box-shadow:0 0 14px rgba(255,194,74,.4)}
+.fav.on{color:var(--amber);border-color:rgba(255,194,74,.6);text-shadow:0 0 6px rgba(255,194,74,.95),0 0 14px rgba(255,194,74,.5);box-shadow:0 0 12px rgba(255,194,74,.3)}
+.card.is-fav{border-color:rgba(255,194,74,.32)}
+@media (hover:none){.fav{opacity:1}}
+/* rogue particle: overlay canvas + shattered-tile shards */
+#fx{position:fixed;inset:0;width:100vw;height:100vh;z-index:7;pointer-events:none;display:block}
+#shards{position:absolute;left:0;top:0;width:0;height:0;z-index:3;pointer-events:none}
+.shardset{position:absolute;display:block!important;pointer-events:none}
+.shardset>.card{position:absolute;inset:0;width:100%;height:100%;margin:0;transform-origin:var(--ox) var(--oy);will-change:transform,opacity}
+.card.broken{opacity:0;transition:none}
+.art.has-img{cursor:zoom-in}
+.glyph{font-size:46px;line-height:1;font-weight:700;color:#fff;text-shadow:0 0 8px rgba(255,255,255,.55),0 0 22px rgba(62,242,255,.45)}
+.body{display:flex;flex-direction:column;gap:5px;flex:1;min-width:0;padding:12px 14px 14px}
+.t{display:flex;align-items:flex-start;gap:8px;min-width:0;font-weight:650;font-size:15px;line-height:1.3}
+.t .name{color:#eaffff;text-shadow:0 1px 2px rgba(0,0,0,.9),0 0 2px rgba(62,242,255,.85),0 0 10px rgba(62,242,255,.45),0 0 22px rgba(62,242,255,.2);transition:text-shadow .2s}
+.card:hover .t .name{text-shadow:0 0 3px rgba(62,242,255,1),0 0 14px rgba(62,242,255,.7),0 0 32px rgba(62,242,255,.35)}
+.badge{flex:none;margin-top:1px;font-size:10px;font-weight:800;letter-spacing:.7px;text-transform:uppercase;padding:2px 7px;border-radius:999px;color:#071200;background:var(--lime);box-shadow:0 0 10px rgba(184,255,69,.6)}
+.d{color:#ffe8fb;font-size:13px;text-shadow:0 1px 2px rgba(0,0,0,.95),0 0 2px rgba(255,79,216,.45),0 0 9px rgba(255,79,216,.3);transition:text-shadow .2s}
+.card:hover .d{text-shadow:0 0 2px rgba(255,79,216,.7),0 0 12px rgba(255,79,216,.45)}
+.chip{align-self:flex-start;max-width:100%;font-size:11.5px;color:var(--amber);background:rgba(255,194,74,.1);border:1px solid rgba(255,194,74,.35);border-radius:6px;padding:1px 7px}
+.row{display:flex;align-items:flex-end;gap:10px;margin-top:auto;padding-top:8px;min-width:0}
+.f{color:#9aa6c4;text-shadow:0 1px 2px #000;font:11.5px/1.35 ui-monospace,SFMono-Regular,Consolas,Menlo,monospace;min-width:0;flex:1}
+.open{flex:none;margin-left:auto;font-size:12.5px;font-weight:600;padding:4px 12px;border-radius:7px;border:1px solid rgba(62,242,255,.5);color:var(--cyan);background:rgba(4,10,20,.6)}
+.card:hover .open{background:var(--cyan);border-color:var(--cyan);color:var(--accent-ink);box-shadow:0 0 14px rgba(62,242,255,.55)}
+
+/* grid: everything wraps, nothing is cut off */
+.grid .t .name{overflow-wrap:anywhere}
+.grid .d{white-space:normal;overflow-wrap:anywhere}
+.grid .f{overflow-wrap:anywhere}
+.grid .chip{white-space:normal}
+
+/* list: compact single line */
+.list .card{flex-direction:row;align-items:center}
+.list .fav{position:static;flex:none;width:28px;height:28px;font-size:15px;margin-right:10px}
+.list .art{flex:none;width:72px;height:45px;aspect-ratio:auto;margin:7px 0 7px 9px;border-radius:7px;border:1px solid var(--line)}
+.list .glyph{font-size:22px}
+.list .body{flex-direction:row;align-items:center;gap:14px;padding:6px 12px}
+.list .t{flex:0 1 250px;align-items:center}
+.list .t .name,.list .d,.list .f,.list .chip{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.list .d{flex:1 1 0}
+.list .chip{align-self:center;flex:0 1 auto}
+.list .row{margin:0;padding:0;flex:0 1 auto;align-items:center}
+.list .f{flex:0 1 auto}
+
+/* hover preview */
+#peek{position:fixed;z-index:40;left:0;top:0;pointer-events:none;opacity:0;transform:scale(.97);transition:opacity .14s,transform .14s;background:var(--panel-solid);border:1px solid rgba(62,242,255,.6);border-radius:12px;padding:6px;box-shadow:0 0 0 1px rgba(62,242,255,.2),0 0 30px rgba(62,242,255,.25),0 18px 50px rgba(0,0,0,.6)}
+#peek.show{opacity:1;transform:none}
+#peek img{display:block;width:100%;height:auto;border-radius:8px}
+#peek .cap{padding:6px 4px 1px;font-size:12.5px;font-weight:600;color:#e6fdff;text-shadow:var(--glow-c)}
+
+.empty{max-width:600px;margin:48px auto;text-align:center;background:var(--panel);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line2);border-radius:16px;padding:32px 28px;box-shadow:0 0 40px rgba(62,242,255,.08)}
+.empty h2{margin:0 0 10px;font-size:21px;color:#eaffff;text-shadow:var(--glow-c)}
+.empty p{color:var(--soft);margin:8px 0}
+.empty .sub{color:var(--muted);font-size:13px}
+.empty .actions{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin:18px 0 6px}
+.empty ol{display:inline-block;text-align:left;color:var(--soft);margin:10px auto;padding-left:22px}
+.empty code,.banner code{font:12.5px ui-monospace,Consolas,monospace;background:var(--panel2);padding:1px 5px;border-radius:4px;color:var(--cyan)}
+.note{margin-top:20px;padding-top:14px;border-top:1px solid var(--line);color:var(--muted);font-size:12.5px}
+.nomatch{color:var(--soft);padding:30px 0;text-align:center;text-shadow:0 1px 3px #000}
+
+footer{max-width:1400px;margin:0 auto;padding:0 20px 24px;color:var(--muted);font-size:12.5px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;text-shadow:0 1px 3px #000}
+#bgcap{position:fixed;right:16px;bottom:12px;z-index:0;white-space:nowrap;text-align:right;pointer-events:none;font:11px/1.5 ui-monospace,SFMono-Regular,Consolas,Menlo,monospace;color:rgba(200,250,255,.62);text-shadow:0 0 6px rgba(62,242,255,.45);letter-spacing:.2px}
+#bgcap b{color:#dffcff;font-weight:600;text-shadow:0 0 4px rgba(62,242,255,.9),0 0 12px rgba(62,242,255,.5)}
+#bgcap i{font-style:normal}
+#bgcap .c{color:#3ef2ff;text-shadow:0 0 6px rgba(62,242,255,.8)}
+#bgcap .l{color:#b8ff45;text-shadow:0 0 6px rgba(184,255,69,.8)}
+#bgcap .o{color:#ff7a4a;text-shadow:0 0 6px rgba(255,110,60,.8)}
+#bgcap .a{color:#ffc24a;text-shadow:0 0 6px rgba(255,194,74,.8)}
+#bgcap .m{color:#ff4fd8;text-shadow:0 0 6px rgba(255,79,216,.8)}
+@media (max-width:760px){#bgcap{display:none}}
+#drop{position:fixed;inset:12px;z-index:50;display:grid;place-items:center;border:2px dashed var(--cyan);border-radius:16px;background:rgba(4,6,12,.86);font-size:18px;color:var(--text);text-shadow:var(--glow-c);pointer-events:none;box-shadow:inset 0 0 40px rgba(62,242,255,.15)}
+@media (max-width:640px){.list .t{flex-basis:140px}.list .d{display:none}.status{margin-left:0;width:100%}.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<canvas id="bg" aria-hidden="true"></canvas>
+<div id="bgcap" aria-hidden="true"><b>Backdrop:</b> simulated collider event · <span id="bgev">Run 000000 · Event 0</span><br>
+two <i class="c">beams</i> <i class="m">collide</i>; charged tracks curl in the magnetic field<br>
+<i class="c">hadrons</i> · <i class="l">electrons</i> · <i class="o">muons</i> · <i class="a">photons ┄</i> · bars = calorimeter energy</div>
+<header>
+  <div class="brand">Lab<span>Arcade</span></div>
+  <input id="q" type="search" placeholder="Search tools &amp; games  ( / )" autocomplete="off" spellcheck="false" aria-label="Search tools">
+  <div class="seg" role="group" aria-label="View">
+    <button id="vGrid" type="button" aria-pressed="true">Grid</button>
+    <button id="vList" type="button" aria-pressed="false">List</button>
+  </div>
+  <button id="rescan" type="button">Rescan</button>
+  <span id="status" class="status" aria-live="polite"></span>
+</header>
+<main>
+  <div id="banners"></div>
+  <div id="content"></div>
+</main>
+<footer id="foot"></footer>
+<input id="picker" type="file" webkitdirectory directory multiple hidden>
+<div id="shards" aria-hidden="true"></div>
+<canvas id="fx" aria-hidden="true"></canvas>
+<div id="peek" aria-hidden="true"><img alt=""><div class="cap"></div></div>
+<div id="drop" hidden>Drop your Lab Arcade folder to load it</div>
+
+<script>
+(() => {
+'use strict';
+
+/* ---------- constants & helpers ---------- */
+// Storage keys keep the old 'toolshelf' names on purpose: renaming them would drop the saved folder,
+// cache, view and seen-list for everyone upgrading from the previous menu.
+const LS = 'toolshelf.v1.';          // localStorage prefix (Chrome shares one file:// origin across all local pages)
+const HEAD_BYTES = 16384;            // only the head of each tool file is read
+const FSA = typeof window.showDirectoryPicker === 'function';
+const IMG_RANK = { png: 1, webp: 2, jpg: 3, jpeg: 4 };
+const ZIP_NOTE = "If you unzipped on Windows, extract fully (right-click the zip, Extract All); don't browse inside the zip.";
+// Served by the installed app or the website (http/https) instead of opened from disk.
+const HOSTED = /^https?:$/.test(location.protocol);
+let APP = false;
+try {
+  if (HOSTED && new URLSearchParams(location.search).get('app') === '1') sessionStorage.setItem('la.app', '1');
+  APP = HOSTED && sessionStorage.getItem('la.app') === '1';
+} catch {}
+const $ = s => document.querySelector(s);
+const E = {
+  q: $('#q'), banners: $('#banners'), content: $('#content'), status: $('#status'),
+  rescan: $('#rescan'), vGrid: $('#vGrid'), vList: $('#vList'), foot: $('#foot'),
+  picker: $('#picker'), drop: $('#drop')
+};
+
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(LS + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(LS + k, JSON.stringify(v)); } catch {} },
+  del(k) { try { localStorage.removeItem(LS + k); } catch {} }
+};
+
+const idb = {
+  open() {
+    return new Promise((res, rej) => {
+      let r;
+      try { r = indexedDB.open('toolshelf', 1); } catch (e) { rej(e); return; }
+      r.onupgradeneeded = () => r.result.createObjectStore('kv');
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+      r.onblocked = () => rej(new Error('IndexedDB blocked'));
+    });
+  },
+  async op(mode, fn) {
+    const db = await idb.open();
+    return new Promise((res, rej) => {
+      const tx = db.transaction('kv', mode);
+      const req = fn(tx.objectStore('kv'));
+      tx.oncomplete = () => { db.close(); res(req.result); };
+      tx.onerror = tx.onabort = () => { db.close(); rej(tx.error); };
+    });
+  },
+  get: k => idb.op('readonly', s => s.get(k)),
+  set: (k, v) => idb.op('readwrite', s => s.put(v, k)),
+  del: k => idb.op('readwrite', s => s.delete(k))
+};
+
+function el(tag, attrs, ...kids) {
+  const n = document.createElement(tag);
+  for (const k in attrs || {}) n.setAttribute(k, attrs[k]);
+  for (const c of kids) if (c != null && c !== false) n.append(c);
+  return n;
+}
+function btn(label, onClick, cls) {
+  const b = el('button', { type: 'button', class: cls || '' }, label);
+  b.addEventListener('click', onClick);
+  return b;
+}
+const enc = s => encodeURIComponent(s);
+const keyOf = t => t.file + '|' + (t.mtime || 0);
+const clean = s => (s || '').replace(/\s+/g, ' ').trim();
+
+function pretty(base) {
+  const s = base.replace(/[-_.]+/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').trim();
+  return s ? s.replace(/(^|\s)(\S)/g, (m, a, c) => a + c.toUpperCase()) : base;
+}
+function firstGrapheme(s) {
+  s = (s || '').trim();
+  if (!s) return '';
+  try { if (Intl.Segmenter) return new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(s)[Symbol.iterator]().next().value.segment; } catch {}
+  return Array.from(s)[0];
+}
+function initial(title) { const c = Array.from((title || '').trim())[0]; return c ? c.toUpperCase() : '?'; }
+function hue(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) % 360; }
+function artBg(file) { const h = hue(file.toLowerCase()); return `radial-gradient(circle at 30% 25%, hsl(${h} 85% 45% / .55), transparent 60%), linear-gradient(135deg, hsl(${h} 70% 24%), hsl(${(h + 60) % 360} 75% 12%))`; }
+function ago(ts) {
+  const s = (Date.now() - ts) / 1000;
+  if (s < 45) return 'just now';
+  if (s < 90) return '1 min ago';
+  if (s < 3600) return Math.round(s / 60) + ' min ago';
+  if (s < 5400) return '1 hr ago';
+  if (s < 86400) return Math.round(s / 3600) + ' hr ago';
+  const d = Math.round(s / 86400); return d + (d === 1 ? ' day ago' : ' days ago');
+}
+function reason(e, fallback) {
+  switch (e && e.name) {
+    case 'NotFoundError': return 'File disappeared during scan';
+    case 'NotReadableError': return 'File is locked or unreadable';
+    case 'NotAllowedError': case 'SecurityError': return 'Permission denied';
+  }
+  return clean(e && e.message) || fallback;
+}
+const cmp = (a, b) => ((a.order ?? Infinity) - (b.order ?? Infinity)) ||
+  a.title.localeCompare(b.title, undefined, { numeric: true, sensitivity: 'base' }) || a.file.localeCompare(b.file);
+
+function stableName(file) {
+  const m = String(file).toLowerCase().match(/^(.*?)(\.html?)?$/);
+  return m[1].replace(/[ _-]+v\d+(\.\d+)*$/, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.html';
+}
+
+/* ---------- state ---------- */
+const seen = store.get('seen', null);
+const S = {
+  mode: FSA ? 'fsa' : 'fallback',
+  phase: 'loading',            // loading | firstrun | reconnect | ready | notools
+  handle: null,
+  tools: [], keys: [], hidden: 0, folder: '', rootHasMenu: true, toolsState: 'ok',
+  lastScan: 0, lastAttempt: 0, fresh: false, scanning: false, queued: false,
+  notice: '', zipWarn: false,
+  view: store.get('view', 'grid') === 'list' ? 'list' : 'grid',
+  q: '',
+  baseline: Array.isArray(seen) ? new Set(seen) : null,
+  newKeys: new Set(),
+  favs: new Set((v => Array.isArray(v) ? v.filter(x => typeof x === 'string').map(x => stableName(x)) : [])(store.get('favs', []))),
+  version: '', notes: '', update: null
+};
+const favKey = t => stableName(t.file);          // by name without the version, so favorites survive updates
+const isFav = t => S.favs.has(favKey(t));
+function toggleFav(t) {
+  const k = favKey(t);
+  if (S.favs.has(k)) S.favs.delete(k); else S.favs.add(k);
+  store.set('favs', [...S.favs]);
+  renderContent();
+  const again = Array.from(E.content.querySelectorAll('.card')).find(c => c.dataset.file === t.file);
+  const b = again && again.querySelector('.fav');
+  if (b) b.focus({ preventScroll: false });
+}
+
+/* ---------- metadata parsing (DOMParser: inert, scripts never run, nothing loads) ---------- */
+function parseHead(text) {
+  const doc = new DOMParser().parseFromString(text, 'text/html');
+  const metas = doc.getElementsByTagName('meta');
+  const meta = name => {
+    for (const m of metas) if (clean(m.getAttribute('name')).toLowerCase() === name) return clean(m.getAttribute('content'));
+    return '';
+  };
+  const h1 = doc.querySelector('h1');
+  const ord = parseFloat(meta('menu:order'));
+  return {
+    title: clean(doc.title) || clean(h1 && h1.textContent),
+    desc: meta('description'),
+    icon: firstGrapheme(meta('menu:icon')),
+    order: Number.isFinite(ord) ? ord : null,
+    hidden: /^(true|yes|1)$/i.test(meta('menu:hidden'))
+  };
+}
+
+function classify(name, getFile, htmls, images) {
+  const lower = name.toLowerCase();
+  if (/\.html?$/.test(lower)) { if (lower !== 'menu.html') htmls.push({ name, getFile }); return; }
+  const m = lower.match(/^(.*)\.(png|jpe?g|webp)$/);
+  if (m) {
+    const prev = images.get(m[1]);
+    if (!prev || IMG_RANK[m[2]] < prev.rank) images.set(m[1], { name, rank: IMG_RANK[m[2]] });
+  }
+}
+
+async function readTool(entry, dirName, images) {
+  const name = entry.name, base = name.replace(/\.html?$/i, '');
+  const img = images.get(base.toLowerCase());
+  const rec = {
+    file: name, href: enc(dirName) + '/' + enc(name), title: pretty(base), desc: '', icon: '',
+    order: null, hidden: false, art: img ? enc(dirName) + '/' + enc(img.name) : '', mtime: 0, error: ''
+  };
+  let file, text;
+  try { file = await entry.getFile(); rec.mtime = file.lastModified || 0; }
+  catch (e) { rec.error = reason(e, 'Could not open file'); return rec; }
+  try { text = await file.slice(0, HEAD_BYTES).text(); }
+  catch (e) { rec.error = reason(e, 'Could not read file'); return rec; }
+  if (!text.trim()) { rec.error = 'File is empty'; return rec; }
+  if (text.includes('\u0000')) { rec.error = 'Not a text HTML file'; return rec; }
+  try {
+    const m = parseHead(text);
+    if (m.title) rec.title = m.title;
+    rec.desc = m.desc; rec.icon = m.icon; rec.order = m.order; rec.hidden = m.hidden;
+  } catch { rec.error = 'Could not parse HTML'; }
+  return rec;
+}
+
+async function finish(res, htmls, images, dirName) {
+  if (!htmls.length) { res.toolsState = 'empty'; return res; }
+  const all = await Promise.all(htmls.map(e => readTool(e, dirName, images)));
+  res.keys = all.map(keyOf);
+  res.tools = all.filter(t => !t.hidden).sort(cmp);
+  res.hidden = all.length - res.tools.length;
+  return res;
+}
+const blank = folder => ({ folder, rootHasMenu: true, toolsState: 'ok', tools: [], keys: [], hidden: 0 });
+
+/* ---------- scanners ---------- */
+async function scanHandle(root) {
+  const res = blank(root.name);
+  let toolsDir = null, hasMenu = false;
+  for await (const h of root.values()) {           // throws NotFoundError if the root itself is gone
+    const n = h.name.toLowerCase();
+    if (h.kind === 'directory' && n === 'tools' && (!toolsDir || h.name === 'tools')) toolsDir = h;
+    else if (h.kind === 'file' && n === 'menu.html') hasMenu = true;
+  }
+  res.rootHasMenu = hasMenu;
+  if (!toolsDir) { res.toolsState = 'missing'; return res; }
+  const htmls = [], images = new Map();
+  try {
+    for await (const h of toolsDir.values()) if (h.kind === 'file') classify(h.name, () => h.getFile(), htmls, images);
+  } catch (e) {
+    if (e && e.name === 'NotFoundError') { res.toolsState = 'missing'; return res; }
+    throw e;
+  }
+  return finish(res, htmls, images, toolsDir.name);
+}
+
+function scanFileList(fileList) {
+  const files = Array.from(fileList);
+  const paths = files.map(f => (f.webkitRelativePath || f.name).split('/'));
+  const rootLayout = paths.some(p => p.length === 3 && p[1].toLowerCase() === 'tools');
+  const pickedTools = !rootLayout && paths.length > 0 && paths[0].length === 2 && paths[0][0].toLowerCase() === 'tools';
+  const res = blank(paths[0] ? paths[0][0] : '');
+  const htmls = [], images = new Map();
+  let dirName = 'tools', hasMenu = pickedTools;
+  files.forEach((f, i) => {
+    const p = paths[i];
+    if (p.length === 2 && p[1].toLowerCase() === 'menu.html') hasMenu = true;
+    if (rootLayout && p.length === 3 && p[1].toLowerCase() === 'tools') { dirName = p[1]; classify(p[2], async () => f, htmls, images); }
+    else if (pickedTools && p.length === 2) classify(p[1], async () => f, htmls, images);
+  });
+  res.rootHasMenu = hasMenu;
+  if (!rootLayout && !pickedTools) { res.toolsState = 'missing'; return Promise.resolve(res); }
+  return finish(res, htmls, images, dirName);
+}
+
+const readAll = dir => new Promise((res, rej) => {
+  const r = dir.createReader(), out = [];
+  const next = () => r.readEntries(b => { if (!b.length) res(out); else { out.push(...b); next(); } }, rej);
+  next();
+});
+const entryFile = fe => new Promise((res, rej) => fe.file(res, rej));
+
+async function scanDropped(entries, looseFiles) {
+  const dir = entries.find(e => e && e.isDirectory);
+  const htmls = [], images = new Map();
+  if (dir) {
+    const res = blank(dir.name);
+    const kids = await readAll(dir);
+    let toolsE = kids.find(k => k.isDirectory && k.name.toLowerCase() === 'tools');
+    res.rootHasMenu = kids.some(k => k.isFile && k.name.toLowerCase() === 'menu.html');
+    if (!toolsE && dir.name.toLowerCase() === 'tools') { toolsE = dir; res.rootHasMenu = true; }
+    if (!toolsE) { res.toolsState = 'missing'; return res; }
+    for (const k of await readAll(toolsE)) if (k.isFile) classify(k.name, () => entryFile(k), htmls, images);
+    return finish(res, htmls, images, toolsE === dir ? 'tools' : toolsE.name);
+  }
+  const res = blank('dropped files');
+  for (const f of looseFiles) classify(f.name, async () => f, htmls, images);
+  return finish(res, htmls, images, 'tools');
+}
+
+/* ---------- state transitions ---------- */
+function applyNew(keys) {
+  if (!S.baseline) S.baseline = new Set(keys);     // first-ever run: nothing is "new"
+  S.newKeys = new Set(keys.filter(k => !S.baseline.has(k)));
+}
+
+function commit(res, source) {
+  S.tools = res.tools; S.keys = res.keys; S.hidden = res.hidden; S.folder = res.folder;
+  S.rootHasMenu = res.rootHasMenu; S.toolsState = res.toolsState;
+  S.lastScan = Date.now(); S.fresh = true; S.notice = '';
+  applyNew(res.keys);
+  S.phase = res.toolsState === 'ok' ? 'ready' : 'notools';
+  store.set('cache', { v: 1, source, time: S.lastScan, folder: S.folder, rootHasMenu: S.rootHasMenu,
+    toolsState: S.toolsState, hidden: S.hidden, keys: S.keys, tools: S.tools });
+  render();
+}
+
+function persistSeen() { if (S.fresh && S.keys) store.set('seen', S.keys); }
+
+function forget(msg) {
+  S.handle = null;
+  idb.del('root').catch(() => {});
+  store.del('cache');
+  Object.assign(S, { tools: [], keys: [], hidden: 0, folder: '', lastScan: 0, fresh: false, phase: 'firstrun', notice: msg || '' });
+  render();
+}
+
+function handleScanError(e) {
+  const n = e && e.name;
+  if (n === 'NotFoundError' || n === 'InvalidStateError' || n === 'TypeMismatchError' || n === 'DataCloneError')
+    forget('The Lab Arcade folder chosen before can no longer be found (moved, renamed or deleted). Select it again.');
+  else if (n === 'NotAllowedError' || n === 'SecurityError') { S.phase = 'reconnect'; render(); }
+  else { S.notice = 'Scan failed: ' + reason(e, 'unknown error'); render(); }
+}
+
+async function scan(auto) {
+  if (S.mode !== 'fsa' || !S.handle) return;
+  if (S.scanning) { S.queued = true; return; }
+  if (auto && Date.now() - S.lastAttempt < 1500) return;
+  S.scanning = true; S.lastAttempt = Date.now(); renderStatus();
+  try {
+    const p = await S.handle.queryPermission({ mode: 'read' });
+    if (p !== 'granted') { S.phase = 'reconnect'; render(); return; }   // never prompt from an automatic scan
+    commit(await scanHandle(S.handle), 'fsa');
+  } catch (e) { handleScanError(e); }
+  finally {
+    S.scanning = false; renderStatus();
+    if (S.queued) { S.queued = false; scan(true); }
+  }
+}
+
+async function adoptHandle(h) {
+  S.handle = h; S.mode = 'fsa'; S.notice = ''; S.baseline = null; S.lastAttempt = 0;
+  try { await idb.set('root', h); }
+  catch { S.notice = "This browser couldn't save folder access, so you'll need to select the folder again next time."; }
+  const keepNotice = S.notice;
+  await scan(false);
+  if (keepNotice && !S.notice) { S.notice = keepNotice; render(); }
+}
+
+async function pickFolder() {
+  if (!FSA) { E.picker.click(); return; }
+  let h;
+  try { h = await window.showDirectoryPicker({ id: 'toolshelf', mode: 'read' }); }
+  catch (e) {
+    if (e && e.name === 'AbortError') return;          // user cancelled: change nothing
+    S.notice = 'Could not open that folder: ' + reason(e, 'unknown error'); render(); return;
+  }
+  await adoptHandle(h);
+}
+
+async function reconnect() {
+  if (!S.handle) { pickFolder(); return; }
+  try {
+    const p = await S.handle.requestPermission({ mode: 'read' });
+    if (p === 'granted') { S.notice = ''; S.lastAttempt = 0; await scan(false); }
+    else { S.notice = 'Access was not allowed. Click Reconnect folder and allow the browser to view files.'; render(); }
+  } catch (e) { handleScanError(e); }
+}
+
+function onRescan() {
+  if (S.mode !== 'fsa') { E.picker.click(); return; }
+  if (!S.handle) { pickFolder(); return; }
+  if (S.phase === 'reconnect') { reconnect(); return; }
+  S.lastAttempt = 0; scan(false);
+}
+
+/* ---------- rendering ---------- */
+function renderStatus() {
+  let t = '';
+  if (S.scanning) t = 'Scanning…';
+  else if (S.lastScan) {
+    const n = S.tools.length;
+    t = `${n} tool${n === 1 ? '' : 's'} · ${S.fresh ? 'last scanned' : 'cached, last scanned'} ${ago(S.lastScan)}`;
+  }
+  if (HOSTED && S.tools.length) t = `${S.tools.length} tools · Lab Arcade ${S.version}`;
+  E.status.textContent = t;
+  E.rescan.hidden = HOSTED || ((S.phase === 'firstrun' || S.phase === 'loading') && !S.tools.length);
+  E.rescan.textContent = S.mode === 'fsa' ? (S.phase === 'reconnect' ? 'Reconnect' : 'Rescan') : 'Rescan…';
+  E.rescan.title = S.mode === 'fsa' ? 'Scan the tools folder again' : 'Choose the Lab Arcade folder again to refresh the list';
+}
+
+function banner(kind, msg, ...actions) {
+  return el('div', { class: 'banner ' + kind }, el('span', { class: 'msg' }, msg), ...actions);
+}
+
+function renderBanners() {
+  const b = [];
+  if (S.update) b.push(banner('action', `Lab Arcade ${S.update} is ready.`, btn('Update and restart', installUpdate, 'primary')));
+  if (S.notes) b.push(banner('', `New in ${S.version}: ${S.notes.replace(/^[-*] /gm, '• ')}`, btn('OK', () => { store.set('version', S.version); S.notes = ''; renderBanners(); })));
+  if (S.zipWarn) b.push(banner('warn', "This menu looks like it was opened from inside a zip file, so it can't reach the tools. Close this tab, extract the zip fully (right-click it, Extract All), then open menu.html from the extracted Lab Arcade folder."));
+  if (S.notice) b.push(banner('warn', S.notice));
+  if (S.tools.length) {
+    if (S.phase === 'reconnect')
+      b.push(banner('action', `Showing the cached list. Reconnect to “${S.folder || 'Lab Arcade'}” to refresh it.`, btn('Reconnect folder', reconnect, 'primary big')));
+    else if (S.phase === 'firstrun')
+      b.push(banner('action', 'Showing the cached list. Select your Lab Arcade folder to keep it up to date.', btn('Select Lab Arcade folder', pickFolder, 'primary big')));
+    else if (S.mode === 'fallback' && !S.fresh)
+      b.push(banner('', "Showing the cached list. This browser can't remember folder access, so choose the folder again (or drag it onto this page) to refresh.", btn('Choose folder', () => E.picker.click())));
+  }
+  if (S.phase === 'ready' && !S.rootHasMenu)
+    b.push(banner('warn', `The selected folder “${S.folder}” doesn't contain menu.html. Open buttons link to the tools folder next to this menu, so they may not match what's listed. Select the folder that holds menu.html.`, btn('Change folder', pickFolder)));
+  E.banners.replaceChildren(...b);
+}
+
+function card(t) {
+  const a = el('a', { class: 'card', href: t.href, title: 'Open ' + t.title });
+  if (!APP) { a.target = '_blank'; a.rel = 'noopener'; }   // the app has one window
+  const art = el('div', { class: 'art' });
+  art.style.background = artBg(t.file);
+  const glyph = el('span', { class: 'glyph', 'aria-hidden': 'true' }, t.icon || initial(t.title));
+  if (t.art) {
+    const img = el('img', { alt: '', loading: 'lazy', decoding: 'async', src: t.art });
+    img.addEventListener('error', () => { img.remove(); art.append(glyph); });
+    art.classList.add('has-img'); art.dataset.title = t.title;
+    art.append(img);
+  } else art.append(glyph);
+  const title = el('div', { class: 't' }, el('span', { class: 'name' }, t.title));
+  if (S.newKeys.has(keyOf(t))) title.append(el('span', { class: 'badge' }, 'New'));
+  const body = el('div', { class: 'body' }, title, el('div', { class: 'd', title: t.desc || '' }, t.desc || ''));
+  if (t.error) body.append(el('span', { class: 'chip', title: t.error }, 'Warning: ' + t.error));
+  body.append(el('div', { class: 'row' }, fileLabel(HOSTED ? (t.version || '') : t.file), el('span', { class: 'open' }, 'Open')));
+  const on = isFav(t);
+  const star = el('button', { type: 'button', class: 'fav' + (on ? ' on' : ''), 'aria-pressed': String(on),
+    title: on ? 'Remove from favorites' : 'Add to favorites (pins to the top)', 'aria-label': (on ? 'Unfavorite ' : 'Favorite ') + t.title }, on ? '★' : '☆');
+  // the card is a link: stop the star's clicks from opening the tool
+  star.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); toggleFav(t); });
+  star.addEventListener('auxclick', e => { e.preventDefault(); e.stopPropagation(); });
+  a.dataset.file = t.file;
+  if (on) a.classList.add('is-fav');
+  a.append(art, body, star);
+  return a;
+}
+
+function fileLabel(name) {                 // allow line breaks only after _ - . so names wrap cleanly
+  const f = el('span', { class: 'f', title: name });
+  name.split(/(?<=[_\-.])/).forEach((part, i) => { if (i) f.append(el('wbr')); f.append(part); });
+  return f;
+}
+
+function emptyPanel(title, ...kids) { return el('div', { class: 'empty' }, el('h2', {}, title), ...kids); }
+
+function firstRunPanel() {
+  const kids = [el('p', {}, "This menu lists the tools in the tools folder next to it, but a page opened from disk can't look inside folders by itself. Point it at your Lab Arcade folder (the one that contains menu.html) and it will find everything in tools/.")];
+  if (FSA) {
+    kids.push(el('div', { class: 'actions' }, btn('Select Lab Arcade folder', pickFolder, 'primary big')),
+      el('p', { class: 'sub' }, 'Your browser will ask to let this page view the files in that folder. Nothing is uploaded or changed.'));
+  } else {
+    kids.push(el('div', { class: 'actions' }, btn('Choose Lab Arcade folder', () => E.picker.click(), 'primary big')),
+      el('p', { class: 'sub' }, 'Or drag the Lab Arcade folder onto this page.'),
+      el('p', { class: 'sub' }, 'Your browser may say it is "uploading" files. Nothing leaves your computer; the menu only reads tool names. The list is remembered, so it shows instantly next time.'));
+  }
+  kids.push(el('div', { class: 'note' }, ZIP_NOTE));
+  return emptyPanel('Select your Lab Arcade folder', ...kids);
+}
+
+function noToolsPanel() {
+  const missing = S.toolsState === 'missing';
+  return emptyPanel(missing ? 'No tools folder found' : 'The tools folder is empty',
+    el('p', {}, missing
+      ? `“${S.folder}” doesn't have a tools folder inside it. Make sure you selected the Lab Arcade folder itself, the one that contains menu.html.`
+      : `The tools folder inside “${S.folder}” has no .html files yet.`),
+    el('ol', {},
+      el('li', {}, 'Put your tool .html files in ', el('code', {}, 'Lab Arcade/tools/')),
+      el('li', {}, 'Press Rescan')),
+    el('div', { class: 'actions' },
+      btn(S.mode === 'fsa' ? 'Rescan' : 'Choose folder again', onRescan, 'primary'),
+      S.mode === 'fsa' ? btn('Select a different folder', pickFolder) : null),
+    el('div', { class: 'note' }, ZIP_NOTE));
+}
+
+function renderContent() {
+  let node;
+  if (S.phase === 'loading' && !S.tools.length) node = null;
+  else if (S.phase === 'notools') node = noToolsPanel();
+  else if (S.tools.length) {
+    const terms = S.q.toLowerCase().split(/\s+/).filter(Boolean);
+    const list = terms.length ? S.tools.filter(t => { const h = (t.title + ' ' + t.desc + ' ' + t.file).toLowerCase(); return terms.every(w => h.includes(w)); }) : S.tools;
+    const favs = list.filter(isFav), rest = list.filter(t => !isFav(t));   // filter keeps the usual order within each group
+    const kids = favs.length
+      ? [el('div', { class: 'sect' }, '★ Favorites'), ...favs.map(card), ...(rest.length ? [el('div', { class: 'sect rest' }, 'Everything else'), ...rest.map(card)] : [])]
+      : rest.map(card);
+    node = list.length ? el('div', { class: S.view }, ...kids) : el('div', { class: 'nomatch' }, `Nothing matches “${S.q.trim()}”.`);
+  }
+  else if (S.phase === 'reconnect')
+    node = emptyPanel('Reconnect your Lab Arcade folder',
+      el('p', {}, `The browser needs your permission again to read “${S.folder || 'Lab Arcade'}”.`),
+      el('div', { class: 'actions' }, btn('Reconnect folder', reconnect, 'primary big')),
+      el('p', { class: 'sub' }, "If the folder was moved, use “Select a different folder” instead."),
+      el('div', { class: 'actions' }, btn('Select a different folder', pickFolder)));
+  else if (S.phase === 'firstrun') node = firstRunPanel();
+  else node = el('div', { class: 'nomatch' }, S.hidden ? `All ${S.hidden} tools are marked hidden.` : 'No tools to show.');
+  hidePeek();
+  Rogue.clearShards();
+  E.content.replaceChildren(...(node ? [node] : []));
+}
+
+function renderFoot() {
+  const k = [];
+  if (S.folder) k.push(el('span', {}, 'Folder: ' + S.folder));
+  if (S.hidden) k.push(el('span', {}, `${S.hidden} hidden`));
+  if (S.folder || S.tools.length) k.push(btn('Change folder', pickFolder, 'link'));
+  k.push(btn('Back up my data', backUp, 'link'), btn('Restore a backup', restoreBackup, 'link'));
+  if (APP) k.push(btn('Check for updates', () => checkUpdates(true), 'link'), btn('My Tools folder', () => window.pywebview.api.open_folder(), 'link'));
+  k.push(btn(Backdrop.label(), () => { Backdrop.toggle(); renderFoot(); }, 'link'));
+  E.foot.replaceChildren(...k.flatMap((n, i) => i ? [el('span', { 'aria-hidden': 'true' }, '·'), n] : [n]));
+}
+
+function render() {
+  E.vGrid.setAttribute('aria-pressed', String(S.view === 'grid'));
+  E.vList.setAttribute('aria-pressed', String(S.view === 'list'));
+  renderStatus(); renderBanners(); renderContent(); renderFoot();
+}
+
+
+/* ---------- hover preview of card art ---------- */
+const PEEK = document.getElementById('peek'), PEEK_IMG = PEEK.querySelector('img'), PEEK_CAP = PEEK.querySelector('.cap');
+let peekFor = null;
+function hidePeek() { peekFor = null; PEEK.classList.remove('show'); }
+function placePeek(art, img) {
+  const r = art.getBoundingClientRect(), m = 14, vw = innerWidth, vh = innerHeight;
+  const ratio = (img.naturalHeight / img.naturalWidth) || 9 / 16;
+  const side = Math.max(vw - r.right, r.left) - 2 * m;               // widest gap beside the card
+  let w = Math.min(760, vw * 0.6);
+  if (side >= 420 && side < w) w = side;                              // shrink to sit beside rather than cover
+  let h = w * ratio + 40;                                             // 40 ≈ padding + caption
+  if (h > vh - 2 * m) { w = (vh - 2 * m - 40) / ratio; h = vh - 2 * m; }
+  let x, y;
+  if (r.right + m + w <= vw - m) x = r.right + m;                     // prefer the right side
+  else if (r.left - m - w >= m) x = r.left - m - w;                   // then the left
+  else x = null;
+  if (x !== null) y = Math.min(Math.max(m, r.top + r.height / 2 - h / 2), vh - h - m);
+  else {                                                              // no room beside: go below or above
+    x = Math.min(Math.max(m, r.left + r.width / 2 - w / 2), vw - w - m);
+    y = (r.bottom + m + h <= vh - m) ? r.bottom + m : Math.max(m, r.top - m - h);
+  }
+  PEEK.style.width = w + 'px';
+  PEEK.style.left = x + 'px'; PEEK.style.top = y + 'px';
+}
+E.content.addEventListener('mouseover', e => {
+  const art = e.target.closest && e.target.closest('.art.has-img');
+  if (!art || art === peekFor) return;
+  const img = art.querySelector('img');
+  if (!img || !img.naturalWidth) return;
+  peekFor = art;
+  PEEK_IMG.src = img.currentSrc || img.src;
+  PEEK_CAP.textContent = art.dataset.title || '';
+  placePeek(art, img);
+  PEEK.classList.add('show');
+});
+E.content.addEventListener('mouseout', e => {
+  if (!peekFor) return;
+  if (e.relatedTarget && peekFor.contains(e.relatedTarget)) return;
+  if (e.target.closest && e.target.closest('.art') === peekFor) hidePeek();
+});
+addEventListener('scroll', hidePeek, { passive: true });
+addEventListener('blur', hidePeek);
+
+/* ---------- live STEM backdrop: perspective grid floor, floating molecules,
+   and a 3D collider event display that replays from a new camera angle ---------- */
+const Backdrop = (() => {
+  const cv = document.getElementById('bg'), cx = cv.getContext('2d');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const TAU = Math.PI * 2, rnd = (a, b) => a + Math.random() * (b - a);
+  let W = 0, H = 0, nodes = [], raf = 0, last = 0, start = performance.now(), ev = null;
+  let enabled = store.get('backdrop', true) !== false;
+  const animating = () => enabled && !reduce.matches && document.visibilityState === 'visible';
+
+  /* --- molecules --- */
+  function seed() {
+    const n = Math.round(Math.min(80, Math.max(24, W * H / 20000)));
+    nodes = Array.from({ length: n }, () => ({ x: rnd(0, W), y: rnd(0, H), vx: rnd(-.12, .12), vy: rnd(-.12, .12),
+      r: rnd(1, 2.4), h: Math.random() < .6 ? 186 : 312 }));
+  }
+  function molecules(dt) {
+    for (const n of nodes) {
+      n.x += n.vx * dt * .06; n.y += n.vy * dt * .06;
+      if (n.x < -20) n.x = W + 20; else if (n.x > W + 20) n.x = -20;
+      if (n.y < -20) n.y = H + 20; else if (n.y > H + 20) n.y = -20;
+    }
+    const L = 140, L2 = L * L;
+    cx.lineWidth = 1;
+    for (let i = 0; i < nodes.length; i++) {
+      const a = nodes[i];
+      for (let j = i + 1; j < nodes.length; j++) {
+        const b = nodes[j], dx = a.x - b.x, dy = a.y - b.y, d2 = dx * dx + dy * dy;
+        if (d2 > L2) continue;
+        cx.strokeStyle = `hsla(${a.h},100%,65%,${(1 - Math.sqrt(d2) / L) * .22})`;
+        cx.beginPath(); cx.moveTo(a.x, a.y); cx.lineTo(b.x, b.y); cx.stroke();
+      }
+    }
+    for (const n of nodes) {
+      cx.fillStyle = `hsla(${n.h},100%,70%,.18)`; cx.beginPath(); cx.arc(n.x, n.y, n.r * 3.2, 0, TAU); cx.fill();
+      cx.fillStyle = `hsla(${n.h},100%,80%,.75)`; cx.beginPath(); cx.arc(n.x, n.y, n.r, 0, TAU); cx.fill();
+    }
+  }
+
+  /* --- perspective grid floor, scrolling toward the viewer --- */
+  function floor(t) {
+    const hy = H * .6, vx = W / 2, f = (H - hy) * .55, zFar = 34;
+    const g = cx.createLinearGradient(0, hy, 0, H);
+    g.addColorStop(0, 'rgba(255,79,216,0)'); g.addColorStop(.12, 'rgba(255,79,216,.28)'); g.addColorStop(1, 'rgba(62,242,255,.5)');
+    cx.strokeStyle = g; cx.lineWidth = 1;
+    cx.beginPath();
+    const scroll = (t * .9) % 1;
+    for (let i = 0; i < zFar; i++) {                                  // cross lines
+      const z = .55 + i - scroll; if (z <= .3) continue;
+      const y = hy + f / z; if (y > H + 2) continue;
+      cx.moveTo(0, y); cx.lineTo(W, y);
+    }
+    const span = Math.ceil(W / f * 1.2) + 4;
+    for (let x = -span; x <= span; x++) {                            // rails to the vanishing point
+      const zn = .35, xs = vx + f * x / zn, ys = hy + f / zn;
+      cx.moveTo(vx + f * x / zFar, hy + f / zFar); cx.lineTo(xs, ys);
+    }
+    cx.stroke();
+    const hg = cx.createLinearGradient(0, 0, W, 0);                   // horizon glow
+    hg.addColorStop(0, 'rgba(62,242,255,0)'); hg.addColorStop(.3, 'rgba(62,242,255,.45)');
+    hg.addColorStop(.7, 'rgba(255,79,216,.45)'); hg.addColorStop(1, 'rgba(255,79,216,0)');
+    cx.fillStyle = hg; cx.fillRect(0, hy - 1, W, 2);
+    const haze = cx.createLinearGradient(0, hy - 60, 0, hy + 40);
+    haze.addColorStop(0, 'rgba(255,79,216,0)'); haze.addColorStop(.6, 'rgba(255,79,216,.07)'); haze.addColorStop(1, 'rgba(62,242,255,0)');
+    cx.fillStyle = haze; cx.fillRect(0, hy - 60, W, 100);
+  }
+
+  /* --- collider event: detector units, tracker radius 1, half-length 1.5 --- */
+  const RB = 1, ZB = 1.5, RCAL = 1.3, RMU = 2.05, LAYERS = [.22, .38, .55, .72, .88];
+  const KIND = { had: 186, ele: 88, mu: 14, pho: 44 };
+  const EVLBL = document.getElementById('bgev'), RUN = 380000 + (Math.random() * 9000 | 0);
+  let evNo = 1e6 + (Math.random() * 9e6 | 0);
+  function helix(phi0, cot, r, q) {
+    const pts = [], hits = []; let a = 0, x = 0, y = 0, z = 0, rhoPrev = 0, exit = 'curl';
+    const da = Math.min(.05, .035 / r);
+    pts.push([0, 0, 0]);
+    while (a < TAU * 1.3 && pts.length < 110) {
+      a += da;
+      x = q * r * (Math.sin(phi0 + q * a) - Math.sin(phi0));
+      y = -q * r * (Math.cos(phi0 + q * a) - Math.cos(phi0));
+      z = r * a * cot;
+      const rho = Math.hypot(x, y);
+      for (const L of LAYERS) if (rhoPrev < L && rho >= L) hits.push(pts.length);
+      rhoPrev = rho;
+      pts.push([x, y, z]);
+      if (rho >= RB) { exit = 'barrel'; break; }
+      if (Math.abs(z) >= ZB) { exit = 'endcap'; break; }
+    }
+    return { pts, hits, exit, phiEnd: phi0 + q * a };
+  }
+  function newEvent(t) {
+    const tracks = [], towers = [];
+    const nJets = 1 + (Math.random() * 3 | 0);
+    const jets = Array.from({ length: nJets }, () => ({ phi: rnd(0, TAU), eta: rnd(-1.1, 1.1) }));
+    const add = (kind, phi, cot, r, q) => {
+      const h = helix(phi, cot, r, q), tr = { kind, ...h };
+      if (h.exit !== 'curl') {
+        const [x, y, z] = h.pts[h.pts.length - 1], m = Math.hypot(x, y, z) || 1, e = Math.min(.55, .05 + r * .08 + rnd(0, .12));
+        if (kind !== 'mu') towers.push({ dir: [x / m, y / m, z / m], base: m + .12, len: e, hue: kind === 'had' ? 312 : 44, at: h.pts.length });
+        if (kind === 'mu') {                                           // muon punches through to the outer chambers
+          const d = [Math.cos(h.phiEnd), Math.sin(h.phiEnd), cot], dm = Math.hypot(...d);
+          for (let k = 1; k <= 24; k++) { const s = k * (RMU - RB) / 24 * 1.15; tr.pts.push([x + d[0] / dm * s, y + d[1] / dm * s, z + d[2] / dm * s]); }
+          tr.chamber = tr.pts.slice(-6);
+        }
+      }
+      tracks.push(tr);
+    };
+    const n = Math.round(rnd(26, 48));
+    for (let i = 0; i < n; i++) {
+      const jet = Math.random() < .6 ? jets[i % nJets] : null;
+      const phi = jet ? jet.phi + rnd(-.28, .28) : rnd(0, TAU);
+      const cot = Math.sinh(jet ? jet.eta + rnd(-.3, .3) : rnd(-1.6, 1.6));
+      const r = Math.random() < .28 ? rnd(.14, .42) : rnd(.6, 5);       // low-pT curlers vs stiff tracks
+      add(Math.random() < .08 ? 'ele' : 'had', phi, cot, r, Math.random() < .5 ? 1 : -1);
+    }
+    for (let i = 0, m = 1 + (Math.random() < .5); i < m; i++) add('mu', rnd(0, TAU), Math.sinh(rnd(-.8, .8)), rnd(4, 9), Math.random() < .5 ? 1 : -1);
+    const photons = [];
+    for (let i = 0, m = Math.random() * 3 | 0; i < m; i++) {
+      const phi = rnd(0, TAU), cot = Math.sinh(rnd(-1, 1)), d = [Math.cos(phi), Math.sin(phi), cot], dm = Math.hypot(...d);
+      photons.push(d.map(v => v / dm));
+      towers.push({ dir: d.map(v => v / dm), base: RCAL * 1.05, len: rnd(.25, .6), hue: 44, at: 40 });
+    }
+    evNo += 1 + (Math.random() * 900 | 0);
+    if (EVLBL) EVLBL.textContent = `Run ${RUN} · Event ${evNo.toLocaleString()}`;
+    const sz = Math.min(W, H);
+    ev = { t0: t, tracks, towers, photons, yaw: rnd(0, TAU), pitch: rnd(-.65, .65), spin: rnd(-.06, .06),
+      ox: W * rnd(.38, .62), oy: H * rnd(.36, .52), S: sz * rnd(.27, .36) };
+  }
+  function projector(e, age) {
+    const yaw = e.yaw + e.spin * age, cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(e.pitch), sp = Math.sin(e.pitch), CAM = 5.5;
+    // world: beam along z, transverse x/y; screen up = world y
+    return (x, y, z) => {
+      const x1 = x * cy + z * sy, z1 = -x * sy + z * cy;
+      const y2 = y * cp - z1 * sp, z2 = y * sp + z1 * cp;
+      const k = e.S * CAM / (CAM + z2);
+      return [e.ox + x1 * k, e.oy - y2 * k];
+    };
+  }
+  function polyline(P, pts, n) {
+    cx.beginPath();
+    for (let i = 0; i < n; i++) { const [sx, sy] = P(...pts[i]); i ? cx.lineTo(sx, sy) : cx.moveTo(sx, sy); }
+  }
+  function glowStroke(hue, a, wide, thin, light = 66) {
+    cx.lineWidth = wide; cx.strokeStyle = `hsla(${hue},100%,${light}%,${.12 * a})`; cx.stroke();
+    cx.lineWidth = thin; cx.strokeStyle = `hsla(${hue},100%,${light + 8}%,${.75 * a})`; cx.stroke();
+  }
+  function ring(P, r, z, seg = 64) {
+    const pts = []; for (let i = 0; i <= seg; i++) { const a = i / seg * TAU; pts.push([r * Math.cos(a), r * Math.sin(a), z]); }
+    polyline(P, pts, pts.length);
+  }
+  function beams(P, age, TB, ca) {
+    // two counter-rotating bunches race in along the beam axis and meet at the vertex
+    const ZF = 3.4, u = Math.min(1, age / TB), out = ca > 0 ? Math.max(0, 1 - ca / .45) : 1;
+    for (const [sgn, hue] of [[-1, 186], [1, 312]]) {
+      const head = sgn * ZF * (1 - u), [x0, y0] = P(0, 0, sgn * ZF), [x1, y1] = P(0, 0, head);
+      const g = cx.createLinearGradient(x0, y0, x1, y1);
+      g.addColorStop(0, `hsla(${hue},100%,70%,0)`); g.addColorStop(.7, `hsla(${hue},100%,70%,${.35 * out})`); g.addColorStop(1, `hsla(${hue},100%,82%,${.95 * out})`);
+      cx.strokeStyle = g; cx.lineCap = 'round';
+      cx.beginPath(); cx.moveTo(x0, y0); cx.lineTo(x1, y1);
+      cx.globalAlpha = .3; cx.lineWidth = 9; cx.stroke();
+      cx.globalAlpha = 1; cx.lineWidth = 2.2; cx.stroke();
+      cx.lineCap = 'butt';
+      if (ca < 0) {                                                    // glowing bunch at the head
+        const R = 14, hg = cx.createRadialGradient(x1, y1, 0, x1, y1, R);
+        hg.addColorStop(0, 'rgba(255,255,255,.95)'); hg.addColorStop(.3, `hsla(${hue},100%,72%,.7)`); hg.addColorStop(1, `hsla(${hue},100%,60%,0)`);
+        cx.fillStyle = hg; cx.beginPath(); cx.arc(x1, y1, R, 0, TAU); cx.fill();
+      }
+    }
+  }
+  function event(t, still) {
+    const TB = 1.0, LIFE = TB + 6.8;                                  // beams approach for TB seconds, then the event
+    if (!ev || (!still && t - ev.t0 > LIFE)) newEvent(t);
+    const age = still ? TB + 2.6 : t - ev.t0;
+    const ca = age - TB;                                              // time since collision
+    const fade = ca < 4.3 ? 1 : Math.max(0, 1 - (ca - 4.3) / 2.2);
+    if (fade <= 0) return;
+    const P = projector(ev, age);
+    const wire = fade * Math.min(1, age / .4);
+    const grow = Math.max(0, Math.min(1, ca / 1.5));
+    const reach = ca > 0 ? Math.floor(ca / 1.5 * 46) : 0;             // constant speed; stiff tracks land at ~1.5 s, curlers keep winding
+
+    // detector wireframe
+    cx.lineWidth = 1;
+    for (const [r, a] of [[RB, .26], [RCAL, .17], [RMU, .1]]) {
+      for (const z of [-ZB, ZB]) { ring(P, r, z); cx.strokeStyle = `rgba(120,170,255,${a * wire})`; cx.stroke(); }
+    }
+    ring(P, RB, 0); cx.strokeStyle = `rgba(120,170,255,${.07 * wire})`; cx.stroke();
+    cx.beginPath();
+    for (let i = 0; i < 12; i++) {
+      const a = i / 12 * TAU, c = Math.cos(a), s = Math.sin(a);
+      for (const r of [RB, RCAL]) { const p1 = P(r * c, r * s, -ZB), p2 = P(r * c, r * s, ZB); cx.moveTo(...p1); cx.lineTo(...p2); }
+    }
+    cx.strokeStyle = `rgba(120,170,255,${.06 * wire})`; cx.stroke();
+    cx.beginPath(); cx.moveTo(...P(0, 0, -3.2)); cx.lineTo(...P(0, 0, 3.2));       // beam pipe
+    glowStroke(200, wire * .6, 4, 1);
+
+    if (ca < .45) beams(P, age, TB, ca);
+
+    // collision flash
+    if (ca >= 0 && ca < .7) {
+      const [vx, vy] = P(0, 0, 0), k = 1 - ca / .7, R = ev.S * (.15 + .5 * (1 - k));
+      const g = cx.createRadialGradient(vx, vy, 0, vx, vy, R);
+      g.addColorStop(0, `rgba(255,255,255,${.85 * k})`); g.addColorStop(.25, `rgba(120,240,255,${.45 * k})`); g.addColorStop(1, 'rgba(255,79,216,0)');
+      cx.fillStyle = g; cx.beginPath(); cx.arc(vx, vy, R, 0, TAU); cx.fill();
+    }
+
+    if (ca < 0) return;
+
+    // tracks + tracker hits
+    for (const tr of ev.tracks) {
+      const n = Math.min(tr.pts.length, reach); if (n < 2) continue;
+      polyline(P, tr.pts, n);
+      glowStroke(KIND[tr.kind], fade, tr.kind === 'mu' ? 6 : 4, tr.kind === 'mu' ? 1.6 : 1.1, tr.kind === 'mu' ? 60 : 66);
+      cx.fillStyle = `hsla(${KIND[tr.kind]},100%,85%,${.8 * fade})`;
+      for (const idx of tr.hits) {
+        if (idx >= n) break;
+        const [sx, sy] = P(...tr.pts[idx]); cx.fillRect(sx - 1.4, sy - 1.4, 2.8, 2.8);
+      }
+      if (tr.chamber && n >= tr.pts.length) {
+        cx.fillStyle = `rgba(255,120,80,${.7 * fade})`;
+        for (const c of tr.chamber) { const [sx, sy] = P(...c); cx.fillRect(sx - 2.5, sy - 2.5, 5, 5); }
+      }
+    }
+    // neutral photons: dashed, straight
+    cx.setLineDash([4, 5]);
+    for (const d of ev.photons) {
+      const L = RCAL * grow; cx.beginPath(); cx.moveTo(...P(0, 0, 0)); cx.lineTo(...P(d[0] * L, d[1] * L, d[2] * L));
+      glowStroke(KIND.pho, fade * .9, 3, 1);
+    }
+    cx.setLineDash([]);
+    // calorimeter towers pop out as tracks arrive
+    for (const tw of ev.towers) {
+      const k = Math.max(0, Math.min(1, (reach - tw.at) / 25)); if (!k) continue;
+      const [dx, dy, dz] = tw.dir, b = tw.base, e = b + tw.len * k;
+      cx.beginPath(); cx.moveTo(...P(dx * b, dy * b, dz * b)); cx.lineTo(...P(dx * e, dy * e, dz * e));
+      cx.lineCap = 'round'; glowStroke(tw.hue, fade * .8, 8, 2.6, 60); cx.lineCap = 'butt';
+    }
+  }
+
+  function draw(t, dt, still) {
+    cx.globalCompositeOperation = 'source-over';
+    cx.fillStyle = '#04060c'; cx.fillRect(0, 0, W, H);
+    const g1 = cx.createRadialGradient(W * .18, H * .12, 0, W * .18, H * .12, Math.max(W, H) * .7);
+    g1.addColorStop(0, 'rgba(30,70,140,.28)'); g1.addColorStop(1, 'rgba(0,0,0,0)');
+    cx.fillStyle = g1; cx.fillRect(0, 0, W, H);
+    const g2 = cx.createRadialGradient(W * .88, H * .95, 0, W * .88, H * .95, Math.max(W, H) * .6);
+    g2.addColorStop(0, 'rgba(120,20,110,.22)'); g2.addColorStop(1, 'rgba(0,0,0,0)');
+    cx.fillStyle = g2; cx.fillRect(0, 0, W, H);
+    cx.globalCompositeOperation = 'lighter';
+    floor(t);
+    molecules(dt);
+    event(t, still);
+    cx.globalCompositeOperation = 'source-over';
+  }
+  function resize() {
+    const dpr = Math.min(2, devicePixelRatio || 1);
+    W = innerWidth; H = innerHeight;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    seed(); ev = null;
+    if (!animating()) draw(14, 0, true);
+  }
+  function frame(now) {
+    raf = 0;
+    if (!animating()) return;
+    const dt = Math.min(100, now - last);
+    if (dt >= 32) { last = now; draw((now - start) / 1000, dt, false); }   // ~30 fps
+    raf = requestAnimationFrame(frame);
+  }
+  function kick() {
+    if (animating()) { if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } }
+    else { if (raf) cancelAnimationFrame(raf); raf = 0; draw((performance.now() - start) / 1000, 0, true); }
+  }
+  addEventListener('resize', resize);
+  document.addEventListener('visibilitychange', kick);
+  try { reduce.addEventListener('change', kick); } catch {}
+  resize(); kick();
+  return {
+    toggle() { enabled = !enabled; store.set('backdrop', enabled); kick(); },
+    label() { return reduce.matches ? 'Backdrop: still (reduced motion)' : enabled ? 'Pause backdrop' : 'Animate backdrop'; },
+    active: () => animating()
+  };
+})();
+
+/* ---------- rogue particle: every so often a charged track streaks across the front of the UI,
+   shatters the tile it passes through, and the tile heals itself over a few seconds ---------- */
+const Rogue = (() => {
+  const cv = document.getElementById('fx'), cx = cv.getContext('2d'), layer = document.getElementById('shards');
+  const head = document.querySelector('header');
+  const TAU = Math.PI * 2, STEP = 6, rnd = (a, b) => a + Math.random() * (b - a);
+  const KINDS = [{ hue: 14, light: 62 }, { hue: 14, light: 62 }, { hue: 88, light: 66 }, { hue: 186, light: 66 }]; // muons most often
+  let W = 0, H = 0, dpr = 1, shot = null, sparks = [], rings = [], raf = 0, lastT = 0, timer = 0;
+  const sets = new Set();
+
+  function resize() {
+    dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  }
+
+  function pickTarget() {
+    const top = head ? head.getBoundingClientRect().bottom + 4 : 0;
+    const vis = Array.from(E.content.querySelectorAll('.card:not(.broken)')).filter(c => {
+      const r = c.getBoundingClientRect();
+      return r.width > 0 && r.top >= top && r.bottom <= H - 4 && r.left >= 0 && r.right <= W;
+    });
+    const calm = vis.filter(c => !c.matches(':hover'));                 // spare the tile under the pointer if we can
+    const pool = calm.length ? calm : vis;
+    return pool.length ? pool[Math.random() * pool.length | 0] : null;
+  }
+
+  function fire() {
+    if (shot) return;
+    resize();
+    const card = pickTarget();
+    const fx = rnd(.25, .75), fy = rnd(.22, .62);
+    let P;
+    if (card) { const r = card.getBoundingClientRect(); P = [r.left + r.width * fx, r.top + r.height * fy]; }
+    else P = [rnd(.2, .8) * W, rnd(.3, .8) * H];
+    // a gently curving helix seen end-on: circular arc through P, unit speed in s
+    const th = rnd(0, TAU), k = (Math.random() < .5 ? -1 : 1) / rnd(1400, 4200);
+    const pos = s => [P[0] + (Math.sin(th + k * s) - Math.sin(th)) / k, P[1] - (Math.cos(th + k * s) - Math.cos(th)) / k];
+    const D = Math.hypot(W, H) + 200, m = 30, on = ([x, y]) => x > -m && x < W + m && y > -m && y < H + m;
+    let s0 = 0, s1 = 0;
+    for (let s = 0; s > -D; s -= STEP) { if (on(pos(s))) s0 = s; else break; }
+    for (let s = 0; s < D; s += STEP) { if (on(pos(s))) s1 = s; else break; }
+    s0 -= 20; s1 += 20;
+    const pts = [];
+    for (let s = s0; s <= s1; s += STEP) pts.push(pos(s));
+    const v = Math.min(3400, Math.max(1500, (s1 - s0) / .85));          // px per second
+    const kind = KINDS[Math.random() * KINDS.length | 0];
+    shot = { t0: performance.now(), pts, v, tHit: -s0 / v, tEnd: (s1 - s0) / v, hit: false, card, fx, fy, th, P, kind };
+    start();
+  }
+
+  function impact(now) {
+    const s = shot; s.hit = true;
+    let [x, y] = s.P;
+    if (s.card && s.card.isConnected) {
+      const r = s.card.getBoundingClientRect();
+      x = r.left + r.width * s.fx; y = r.top + r.height * s.fy;
+      shatter(s.card, s.fx, s.fy, s.th);
+    }
+    const dir = s.th;
+    for (let i = 0; i < 26; i++) {
+      const a = Math.random() < .7 ? dir + rnd(-.9, .9) : rnd(0, TAU), sp = rnd(90, 460);
+      sparks.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: rnd(.4, .9), age: 0, hue: Math.random() < .5 ? s.kind.hue : 186 });
+    }
+    rings.push({ x, y, age: 0, life: .5, hue: s.kind.hue });
+  }
+
+  function drawShot(now) {
+    const s = shot, t = Math.max(0, (now - s.t0) / 1000);
+    if (!s.hit && t >= s.tHit) impact(now);
+    const last = Math.max(0, Math.min(s.pts.length - 1, Math.floor(t * s.v / STEP)));
+    const { hue, light } = s.kind;
+    for (const [lw, a0, l] of [[11, .2, light], [4, .35, light + 6], [2, 1, light + 16]]) {
+      cx.lineWidth = lw; cx.lineCap = 'round';
+      for (let i = 1; i <= last; i++) {
+        const a = a0 * Math.exp(-(t - i * STEP / s.v) / .32);
+        if (a < .015) continue;
+        cx.strokeStyle = `hsla(${hue},100%,${l}%,${a})`;
+        cx.beginPath(); cx.moveTo(...s.pts[i - 1]); cx.lineTo(...s.pts[i]); cx.stroke();
+      }
+    }
+    for (let i = 7; i <= last; i += 15) {                              // tracker hits along the track
+      const a = Math.exp(-(t - i * STEP / s.v) / .55); if (a < .03) continue;
+      const [x, y] = s.pts[i];
+      cx.fillStyle = `hsla(${hue},100%,85%,${.85 * a})`; cx.fillRect(x - 1.6, y - 1.6, 3.2, 3.2);
+    }
+    if (t < s.tEnd) {                                                  // white-hot head
+      const [x, y] = s.pts[last], R = 16, g = cx.createRadialGradient(x, y, 0, x, y, R);
+      g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.25, `hsla(${hue},100%,75%,.75)`); g.addColorStop(1, `hsla(${hue},100%,60%,0)`);
+      cx.fillStyle = g; cx.beginPath(); cx.arc(x, y, R, 0, TAU); cx.fill();
+    }
+    if (t > s.tEnd + 1.4) shot = null;
+  }
+
+  function drawBits(dt) {
+    for (const p of sparks) {
+      p.age += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= Math.pow(.12, dt); p.vy *= Math.pow(.12, dt);
+      const a = Math.max(0, 1 - p.age / p.life);
+      cx.strokeStyle = `hsla(${p.hue},100%,72%,${a})`; cx.lineWidth = 1.5;
+      cx.beginPath(); cx.moveTo(p.x, p.y); cx.lineTo(p.x - p.vx * .035, p.y - p.vy * .035); cx.stroke();
+    }
+    sparks = sparks.filter(p => p.age < p.life);
+    for (const r of rings) {
+      r.age += dt; const u = r.age / r.life, a = Math.max(0, 1 - u);
+      cx.lineWidth = 2; cx.strokeStyle = `hsla(${r.hue},100%,75%,${.8 * a})`;
+      cx.beginPath(); cx.arc(r.x, r.y, 6 + 80 * Math.sqrt(u), 0, TAU); cx.stroke();
+      if (u < .35) {                                                   // impact flash
+        const R = 46, g = cx.createRadialGradient(r.x, r.y, 0, r.x, r.y, R), f = 1 - u / .35;
+        g.addColorStop(0, `rgba(255,255,255,${.9 * f})`); g.addColorStop(1, `hsla(${r.hue},100%,60%,0)`);
+        cx.fillStyle = g; cx.beginPath(); cx.arc(r.x, r.y, R, 0, TAU); cx.fill();
+      }
+    }
+    rings = rings.filter(r => r.age < r.life);
+  }
+
+  function loop(now) {
+    raf = 0;
+    const dt = Math.max(0, Math.min(.05, (now - lastT) / 1000)); lastT = Math.max(lastT, now);
+    cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    cx.clearRect(0, 0, W, H);
+    cx.globalCompositeOperation = 'lighter';
+    if (shot) drawShot(now);
+    drawBits(dt);
+    cx.globalCompositeOperation = 'source-over';
+    if (shot || sparks.length || rings.length) raf = requestAnimationFrame(loop);
+    else cx.clearRect(0, 0, W, H);
+  }
+  function start() { if (!raf) { lastT = performance.now(); raf = requestAnimationFrame(loop); } }
+
+  /* --- the tile breaks into glass-like shards around the impact point, then knits back together --- */
+  function shatter(card, fx, fy, th) {
+    const r = card.getBoundingClientRect(), w = r.width, h = r.height;
+    if (!w || !h) return;
+    const px = fx * w, py = fy * h, per = 2 * (w + h);
+    const B = [[0, 0], [w, 0], [w, h], [0, h]];
+    for (let i = 0, n = 3 + (Math.random() * 3 | 0); i < n; i++) {    // extra break points around the edge
+      let u = rnd(0, per);
+      if (u < w) B.push([u, 0]); else if ((u -= w) < h) B.push([w, u]); else if ((u -= h) < w) B.push([w - u, h]); else B.push([0, h - (u - w)]);
+    }
+    B.sort((a, b) => Math.atan2(a[1] - py, a[0] - px) - Math.atan2(b[1] - py, b[0] - px));
+    const M = B.map(([x, y]) => { const f = rnd(.28, .6); return [px + (x - px) * f, py + (y - py) * f]; });
+    const polys = [];
+    for (let i = 0; i < B.length; i++) {
+      const j = (i + 1) % B.length;
+      polys.push({ p: [[px, py], M[i], M[j]], outer: false });
+      polys.push({ p: [M[i], B[i], B[j], M[j]], outer: true });
+    }
+
+    const set = el('div', { class: 'shardset ' + S.view });
+    Object.assign(set.style, { left: r.left + scrollX + 'px', top: r.top + scrollY + 'px', width: w + 'px', height: h + 'px' });
+    const anims = [], dirx = Math.cos(th), diry = Math.sin(th), big = Math.max(w, h);
+    for (const { p, outer } of polys) {
+      const c = card.cloneNode(true);
+      c.classList.remove('broken'); c.removeAttribute('href'); c.removeAttribute('title'); c.inert = true;
+      c.querySelectorAll('img').forEach(i => { i.loading = 'eager'; });
+      c.style.clipPath = `polygon(${p.map(([x, y]) => x.toFixed(1) + 'px ' + y.toFixed(1) + 'px').join(',')})`;
+      const gx = p.reduce((s, q) => s + q[0], 0) / p.length, gy = p.reduce((s, q) => s + q[1], 0) / p.length;
+      c.style.setProperty('--ox', gx + 'px'); c.style.setProperty('--oy', gy + 'px');
+      const ux = gx - px, uy = gy - py, d = Math.hypot(ux, uy) || 1;
+      const push = rnd(10, 24) * (.55 + d / big) * (outer ? 1.25 : .8), kick = rnd(4, 16);
+      const dx = ux / d * push + dirx * kick, dy = uy / d * push + diry * kick, rot = rnd(-10, 10) * (outer ? 1.2 : .6);
+      const T = (x, y, a) => `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) rotate(${a.toFixed(2)}deg)`;
+      set.append(c);
+      anims.push(c.animate([
+        { transform: T(0, 0, 0), offset: 0, easing: 'cubic-bezier(.08,.85,.2,1)' },
+        { transform: T(dx, dy, rot), offset: .09, easing: 'linear' },
+        { transform: T(dx * 1.12, dy * 1.12, rot * 1.12), offset: .3, easing: 'cubic-bezier(.5,0,.25,1)' },
+        { transform: T(0, 0, 0), offset: 1 }
+      ], { duration: rnd(2700, 3300), fill: 'both' }));
+    }
+    // glowing seams along the cracks: flare, dim while apart, flare again as the tile fuses
+    const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('width', w); svg.setAttribute('height', h);
+    Object.assign(svg.style, { position: 'absolute', inset: '0', overflow: 'visible' });
+    const path = document.createElementNS(NS, 'path');
+    path.setAttribute('d', polys.map(({ p }) => 'M' + p.map(q => q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join('L') + 'Z').join(''));
+    path.setAttribute('fill', 'none'); path.setAttribute('stroke', '#bdfbff'); path.setAttribute('stroke-width', '1.2');
+    path.setAttribute('stroke-linejoin', 'round');
+    path.style.filter = 'drop-shadow(0 0 3px rgba(62,242,255,.95)) drop-shadow(0 0 8px rgba(62,242,255,.6))';
+    svg.append(path); set.append(svg);
+    anims.push(svg.animate([{ opacity: 0 }, { opacity: 1, offset: .05 }, { opacity: .45, offset: .45 }, { opacity: .9, offset: .86 }, { opacity: 0 }],
+      { duration: 3300, fill: 'both' }));
+
+    layer.append(set);
+    card.classList.add('broken');
+    const rec = { set, card, done: false };
+    sets.add(rec);
+    const finish = () => {
+      if (rec.done) return; rec.done = true; sets.delete(rec);
+      set.remove(); card.classList.remove('broken');
+    };
+    Promise.all(anims.map(a => a.finished)).then(finish, finish);
+    setTimeout(finish, 4200);                                          // belt and braces if animations get cancelled
+  }
+
+  function clearShards() {
+    for (const rec of [...sets]) { rec.done = true; rec.set.remove(); rec.card.classList.remove('broken'); }
+    sets.clear();
+  }
+
+  function schedule(first) {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      if (Backdrop.active() && E.drop.hidden) fire();
+      schedule(false);
+    }, first ? rnd(6000, 11000) : rnd(16000, 38000));
+  }
+  addEventListener('resize', () => { if (!raf) resize(); });
+  resize(); schedule(true);
+  return { fire, clearShards };
+})();
+
+/* ---------- installed app and website ---------- */
+async function loadHosted() {
+  try {
+    const reply = await fetch('tools.json', { cache: 'no-store' });
+    if (!reply.ok) throw new Error('HTTP ' + reply.status);
+    const data = await reply.json();
+    S.version = data.version;
+    const seenVersion = store.get('version', null);
+    if (seenVersion === null) store.set('version', data.version);       // first run: nothing to announce
+    else if (seenVersion !== data.version) S.notes = data.notes;
+    const all = data.tools;
+    S.tools = all.filter(t => !t.hidden); S.keys = all.map(keyOf); S.hidden = all.length - S.tools.length;
+    S.fresh = true; S.phase = 'ready';
+    applyNew(S.keys);
+  } catch (e) { S.phase = 'ready'; S.notice = 'Could not load the tool list: ' + reason(e, 'unknown error'); }
+  render();
+  if (APP) window.pywebview ? checkUpdates(false) : addEventListener('pywebviewready', () => checkUpdates(false), { once: true });
+}
+
+async function checkUpdates(asked) {
+  const r = await window.pywebview.api.check_updates();
+  if (r.version) S.update = r.version;
+  if (asked) S.notice = r.error ? 'Could not check for updates: ' + r.error : r.version ? '' : 'You have the latest version.';
+  renderBanners();
+  if (asked) scrollTo(0, 0);
+}
+async function installUpdate() {
+  S.update = null; S.notice = 'Downloading the update. Lab Arcade will restart by itself.'; renderBanners();
+  const r = await window.pywebview.api.install_update();
+  if (r && r.error) { S.notice = 'The update failed: ' + r.error; renderBanners(); }
+}
+
+function backUp() {
+  const data = {};
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (k !== LS + 'cache') data[k] = localStorage.getItem(k);
+  }
+  const blob = new Blob([JSON.stringify({ format: 'lab-arcade-backup', version: 1, saved: new Date().toISOString(), data })], { type: 'application/json' });
+  const a = el('a', { href: URL.createObjectURL(blob), download: 'lab-arcade-backup-' + new Date().toISOString().slice(0, 10) + '.json' });
+  document.body.append(a); a.click(); a.remove();
+}
+function restoreBackup() {
+  const input = el('input', { type: 'file', accept: '.json,application/json' });
+  input.addEventListener('change', async () => {
+    try {
+      const b = JSON.parse(await input.files[0].text());
+      if (b.format !== 'lab-arcade-backup' || !b.data) throw new Error('that is not a Lab Arcade backup file');
+      if (!confirm('Restore this backup? Saved items with the same name will be replaced.')) return;
+      for (const k in b.data) localStorage.setItem(k, b.data[k]);
+      location.reload();
+    } catch (e) { S.notice = 'Could not restore: ' + e.message; render(); }
+  });
+  input.click();
+}
+
+/* ---------- events ---------- */
+E.q.addEventListener('input', () => { S.q = E.q.value; renderContent(); });
+document.addEventListener('keydown', e => {
+  if (e.key === '/' && document.activeElement !== E.q && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); E.q.focus(); }
+  else if (e.key === 'Escape' && document.activeElement === E.q) { E.q.value = ''; S.q = ''; renderContent(); E.q.blur(); }
+});
+const setView = v => { S.view = v; store.set('view', v); render(); };
+E.vGrid.addEventListener('click', () => setView('grid'));
+E.vList.addEventListener('click', () => setView('list'));
+E.rescan.addEventListener('click', onRescan);
+
+E.picker.addEventListener('change', async () => {
+  const files = E.picker.files;
+  if (!files || !files.length) return;
+  try { commit(await scanFileList(files), 'fallback'); }
+  catch (e) { S.notice = 'Could not read that folder: ' + reason(e, 'unknown error'); render(); }
+  E.picker.value = '';
+});
+
+const autoScan = () => { if (S.mode === 'fsa' && S.handle && (S.phase === 'ready' || S.phase === 'notools')) scan(true); };
+window.addEventListener('focus', autoScan);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') autoScan(); else persistSeen(); });
+window.addEventListener('pagehide', persistSeen);
+setInterval(renderStatus, 15000);
+
+/* drag and drop */
+const hasFiles = e => e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files');
+let dragDepth = 0;
+document.addEventListener('dragenter', e => { if (HOSTED || !hasFiles(e)) return; e.preventDefault(); dragDepth++; E.drop.hidden = false; });
+document.addEventListener('dragover', e => { if (!hasFiles(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
+document.addEventListener('dragleave', e => { if (!hasFiles(e)) return; dragDepth = Math.max(0, dragDepth - 1); if (!dragDepth) E.drop.hidden = true; });
+document.addEventListener('drop', e => {
+  if (HOSTED || !hasFiles(e)) return;
+  e.preventDefault(); dragDepth = 0; E.drop.hidden = true;
+  // DataTransfer items expire after this event, so grab everything synchronously.
+  const items = Array.from(e.dataTransfer.items || []).filter(i => i.kind === 'file');
+  const handleP = FSA && items.length && typeof items[0].getAsFileSystemHandle === 'function'
+    ? Promise.all(items.map(i => i.getAsFileSystemHandle().catch(() => null))) : null;
+  const entries = items.map(i => (typeof i.webkitGetAsEntry === 'function' ? i.webkitGetAsEntry() : null));
+  const loose = Array.from(e.dataTransfer.files || []);
+  (async () => {
+    try {
+      if (handleP) {
+        const dir = (await handleP).find(h => h && h.kind === 'directory');
+        if (dir) { await adoptHandle(dir); return; }
+      }
+      commit(await scanDropped(entries, loose), 'fallback');
+    } catch (err) { S.notice = 'Could not read what was dropped: ' + reason(err, 'unknown error'); render(); }
+  })();
+});
+
+/* ---------- start ---------- */
+async function init() {
+  if (HOSTED) { await loadHosted(); return; }
+  try { S.zipWarn = /\/temp\d*_[^/]*\.zip\//i.test(decodeURIComponent(location.pathname)) || /\.zip\//i.test(decodeURIComponent(location.pathname)); } catch {}
+  const cache = store.get('cache', null);
+  if (cache && Array.isArray(cache.tools)) {
+    Object.assign(S, { tools: cache.tools, keys: cache.keys || cache.tools.map(keyOf), hidden: cache.hidden || 0,
+      folder: cache.folder || '', lastScan: cache.time || 0, rootHasMenu: cache.rootHasMenu !== false,
+      toolsState: cache.toolsState || 'ok' });
+    applyNew(S.keys);
+  }
+  if (!FSA) { S.phase = S.tools.length ? 'ready' : 'firstrun'; render(); return; }
+
+  let h = null;
+  try { h = await idb.get('root'); } catch {}
+  if (!h || typeof h.queryPermission !== 'function') { S.phase = 'firstrun'; render(); return; }
+  S.handle = h; S.folder = h.name || S.folder;
+  let p;
+  try { p = await h.queryPermission({ mode: 'read' }); }
+  catch (e) { handleScanError(e); return; }
+  if (p === 'granted') { S.phase = S.tools.length ? 'ready' : 'loading'; render(); await scan(false); }
+  else { S.phase = 'reconnect'; render(); }
+}
+render();
+init();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Export my Lab Arcade data</title>
+<style>body{font:16px/1.5 system-ui;max-width:34em;margin:10vh auto;padding:0 20px}button{font:inherit;padding:10px 18px}</style>
+</head><body>
+<h1>Export my saved work</h1>
+<p>Put this file in your old Lab Arcade folder, next to <b>menu.html</b>, and open it in the
+<b>same browser</b> you have been using. Then press the button.</p>
+<p><button id="go" type="button">Save my data to a file</button></p>
+<p id="out" role="status"></p>
+<p>In the new app (or website), scroll to the bottom of the menu, choose <b>Restore a backup</b> and pick that file.</p>
+<script>
+document.getElementById('go').onclick = () => {
+  const data = {};
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (k !== 'toolshelf.v1.cache') data[k] = localStorage.getItem(k);
+  }
+  const n = Object.keys(data).length, out = document.getElementById('out');
+  if (!n) { out.textContent = 'Nothing saved was found in this browser.'; return; }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({ format: 'lab-arcade-backup', version: 1, saved: new Date().toISOString(), data })], { type: 'application/json' }));
+  a.download = 'lab-arcade-backup.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  out.textContent = 'Saved ' + n + ' items to your Downloads folder.';
+};
+</script>
+</body></html>

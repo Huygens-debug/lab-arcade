@@ -1,0 +1,11 @@
+# Lab Arcade
+
+Interactive STEM tools and games.
+
+- **Windows:** open [Releases](../../releases/latest) and download `LabArcade-win-Setup.exe`.
+- **Chromebook, Mac, tablet:** use the web version at `https://huygens-debug.github.io/lab-arcade/`.
+
+Lab Arcade is free software from an independent developer and is not code-signed, so Windows
+will warn you: click **More info**, then **Run anyway**. It installs for your user only, needs
+no administrator rights, and uninstalls from Settings > Apps. Your work in
+`Documents\Lab Arcade` is kept. Some work and school PCs block unsigned apps; use the web version there.

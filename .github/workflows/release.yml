@@ -1,0 +1,75 @@
+# Builds the Windows installer and uploads it as a DRAFT release.
+# Runs when version.txt changes on main, or from the Actions tab (Run workflow).
+name: Build installer
+on:
+  push:
+    branches: [main]
+    paths: [version.txt]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: release
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      REPO_URL: https://github.com/${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Check the version number
+        id: v
+        shell: pwsh
+        run: |
+          $v = (Get-Content version.txt -Raw).Trim()
+          if ($v -notmatch '^\d+\.\d+\.\d+$') { throw "version.txt must look like 1.0.0, not '$v'" }
+          gh release view "v$v" --repo ${{ github.repository }} *> $null
+          if ($LASTEXITCODE -eq 0) { throw "v$v already has a release. Raise version.txt (or delete the draft)." }
+          "version=$v" >> $env:GITHUB_OUTPUT
+          exit 0
+
+      - name: Install the Python packages
+        run: pip install -r requirements.txt
+      - name: Stage the menu and tools
+        run: python app/make_manifest.py --repo ${{ env.REPO_URL }}
+      - name: Build the program
+        run: >
+          pyinstaller --noconfirm --windowed --onedir --name LabArcade --icon app/icon.ico
+          --paths app --collect-binaries velopack
+          --add-data "build/site;site" --add-data "build/build_info.json;."
+          app/lab_arcade.py
+      - name: Smoke test
+        shell: pwsh
+        run: |
+          $p = Start-Process dist/LabArcade/LabArcade.exe -ArgumentList '--smoke-test' -PassThru
+          if (-not $p.WaitForExit(90000)) { $p.Kill(); throw "The built app did not finish its self-test" }
+          if ($p.ExitCode -ne 0) { throw "The built app failed its self-test" }
+
+      - name: Install the packing tool
+        run: dotnet tool install -g vpk --version 1.2.161
+      - name: Fetch the previous release (for small updates)
+        continue-on-error: true
+        run: vpk download github --repoUrl ${{ env.REPO_URL }} --token ${{ secrets.GITHUB_TOKEN }}
+      - name: Make the installer
+        run: >
+          vpk pack --packId LabArcade --packTitle "Lab Arcade" --packVersion ${{ steps.v.outputs.version }}
+          --packDir dist/LabArcade --mainExe LabArcade.exe --icon app/icon.ico
+          --releaseNotes release_notes.md --runtime win-x64 --framework webview2 --noPortable
+      - name: Upload as a draft release
+        run: >
+          vpk upload github --repoUrl ${{ env.REPO_URL }} --token ${{ secrets.GITHUB_TOKEN }}
+          --releaseName "Lab Arcade ${{ steps.v.outputs.version }}" --tag v${{ steps.v.outputs.version }}
+          --targetCommitish ${{ github.sha }}
+      - name: Show the installer checksum
+        shell: pwsh
+        run: |
+          $h = (Get-FileHash Releases/LabArcade-win-Setup.exe).Hash
+          "SHA-256 of LabArcade-win-Setup.exe: $h" >> $env:GITHUB_STEP_SUMMARY

@@ -1,0 +1,1866 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ribosome Rush</title>
+<!-- ToolShelf menu header: kept at the very top so it sits inside the 16 KB the menu reads -->
+<meta name="description" content="Run a cheerful ribosome assembly line: match tRNAs to the codons rolling past, then watch your chain settle into the real, measured shape of the protein.">
+<meta name="menu:icon" content="🧬">
+<meta name="menu:order" content="80">
+<meta name="application-name" content="Ribosome Rush">
+<meta name="keywords" content="translation, ribosome, mRNA, tRNA, codon, anticodon, genetic code, start codon, stop codon, protein folding, PDB, game, learning">
+<style>
+/* Identity: a bright, flat little factory floating in wet cytoplasm. Crisp coral and apricot
+   ribosome with navy outlines, a teal conveyor and sushi-train codon plates, in front of a soft,
+   drifting cell interior (ER, mitochondria, cytoskeleton, jostling molecules). No web fonts. */
+:root{
+  --ink:#23304a; --cream:#fff6e6; --wall:#ffe9c7; --mint:#cdf3e4; --coral:#ff7a6b; --apricot:#ffb562;
+  --teal:#2f6f73; --belt:#2b3a55; --lilac:#c9b6ff; --A:#ff5d73; --U:#3fa7ff; --G:#ffc53d; --C:#3ddc97;
+  --card:#fffdf8; --shadow:0 6px 0 rgba(35,48,74,.18);
+  font-family:"Avenir Next Rounded","Arial Rounded MT Bold","Segoe UI Rounded","Trebuchet MS","Segoe UI",sans-serif;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:#d6f1ea;color:var(--ink);overflow:hidden}
+button{font:inherit;color:inherit}
+#app{display:grid;grid-template-rows:auto 1fr auto;height:100%}
+header{display:flex;align-items:center;gap:14px;padding:10px 16px;background:var(--card);border-bottom:3px solid var(--ink)}
+.brand{font-weight:900;font-size:22px;letter-spacing:.5px;white-space:nowrap}
+.brand b{color:var(--coral)} .brand i{font-style:normal;color:var(--teal)}
+.ticket{display:flex;align-items:center;gap:8px;background:var(--mint);border:2px solid var(--ink);border-radius:10px;padding:4px 10px;font-weight:700;font-size:14px;white-space:nowrap}
+.prog{flex:1;min-width:80px;height:14px;border:2px solid var(--ink);border-radius:8px;background:#fff;overflow:hidden}
+.prog>div{height:100%;width:0;background:repeating-linear-gradient(45deg,var(--C) 0 10px,#5be6ab 10px 20px);transition:width .3s}
+.stat{display:flex;flex-direction:column;align-items:center;min-width:58px;line-height:1.05}
+.stat small{font-size:11px;opacity:.7;font-weight:700;text-transform:uppercase;letter-spacing:.6px}
+.stat b{font-size:20px}
+#mult.hot{color:var(--coral)}
+.btn{background:#fff;border:2px solid var(--ink);border-radius:10px;padding:6px 12px;font-weight:800;cursor:pointer;box-shadow:0 3px 0 var(--ink);transition:transform .06s}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+.btn.primary{background:var(--apricot)}
+.btn.sm{padding:4px 9px;font-size:13px}
+#stage{position:relative;overflow:hidden}
+#scene{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+footer{display:flex;align-items:center;gap:12px;padding:7px 16px;background:var(--card);border-top:3px solid var(--ink);font-size:14px}
+#hint{flex:1;font-weight:600}
+.keys{opacity:.65;font-size:12px;white-space:nowrap}
+kbd{display:inline-block;border:1.5px solid var(--ink);border-radius:5px;padding:0 5px;font:700 12px/1.4 inherit;background:#fff}
+.modal{position:fixed;inset:0;background:rgba(35,48,74,.45);display:grid;place-items:center;z-index:20;padding:16px}
+.modal[hidden]{display:none}
+.card{background:var(--card);border:3px solid var(--ink);border-radius:18px;box-shadow:0 8px 0 var(--ink);padding:20px 22px;max-width:min(980px,100%);max-height:100%;overflow:auto}
+.card h2{margin:0 0 6px;font-size:28px}
+.card h2 em{font-style:normal;color:var(--coral)}
+.card p{margin:8px 0;line-height:1.45}
+.acts{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px}
+.kind{font-size:12px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--teal)}
+#foldWrap{display:grid;grid-template-columns:minmax(300px,560px) minmax(240px,340px);gap:18px;align-items:start}
+@media (max-width:760px){#foldWrap{grid-template-columns:1fr}}
+.viewer{position:relative;aspect-ratio:4/3.3;max-height:56vh;width:100%;border:3px solid var(--ink);border-radius:14px;overflow:hidden;background:radial-gradient(circle at 38% 30%,rgba(255,255,255,.9) 0,rgba(255,255,255,0) 28%),radial-gradient(circle at 50% 45%,#f2fbf7 0,#dcf3eb 55%,#bfe5db 100%)}
+.viewer canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
+.viewer canvas.drag{cursor:grabbing}
+.honest{position:absolute;left:8px;bottom:8px;right:8px;background:rgba(255,253,248,.92);border:2px solid var(--ink);border-radius:9px;padding:5px 8px;font-size:12px;line-height:1.3;pointer-events:none}
+.honest b{color:var(--coral)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;margin:8px 0 0}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend i{width:13px;height:13px;border-radius:50%;border:2px solid var(--ink);display:inline-block}
+.receipt{background:#fff;border:2px dashed var(--ink);border-radius:10px;padding:10px 14px;font-variant-numeric:tabular-nums}
+.receipt .row{display:flex;justify-content:space-between;gap:10px;padding:3px 0;font-size:15px}
+.receipt .row.tot{border-top:2px solid var(--ink);margin-top:6px;padding-top:7px;font-weight:900;font-size:19px}
+.receipt .new{color:var(--coral);font-weight:900}
+.notes{display:grid;gap:10px;max-width:640px}
+.note{border:2px solid var(--ink);border-radius:12px;padding:10px 14px;background:#fff}
+.note h4{margin:0 0 4px;font-size:16px}
+.note p{margin:4px 0;font-size:14px;line-height:1.45}
+.note.locked{background:repeating-linear-gradient(-45deg,#f6eee0 0 8px,#fbf5ea 8px 16px);color:#a99c86}
+.note.locked h4::after{content:" · not yet seen";font-weight:600;font-size:12px}
+.board{display:grid;grid-template-columns:repeat(auto-fill,minmax(185px,1fr));gap:12px;margin-top:12px}
+.tk{position:relative;text-align:left;background:#fff;border:2.5px solid var(--ink);border-radius:12px;padding:10px 12px 12px;cursor:pointer;box-shadow:0 4px 0 var(--ink);font:inherit;color:inherit;transition:transform .08s}
+.tk:hover{transform:translateY(-2px)}
+.tk .nm{font-weight:900;font-size:18px;padding-right:44px}
+.tk .meta{font-size:12px;opacity:.75;margin-top:2px}
+.tk .tease{font-size:13px;margin-top:7px;color:var(--teal);font-weight:700;line-height:1.3}
+.tk .done{position:absolute;top:9px;right:10px;font-weight:900;color:#2f9e78;font-size:14px}
+.tk.next{background:#fff3df}
+.tk.locked{background:repeating-linear-gradient(-45deg,#eaf4f1 0 8px,#f6faf9 8px 16px);color:#8c9a98;cursor:default;box-shadow:none;border-style:dashed}
+.tk.locked:hover{transform:none}
+.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;max-width:920px}
+.jar{border:2.5px solid var(--ink);border-radius:14px;background:#fff;padding:8px;cursor:pointer;text-align:center;font:inherit;color:inherit;box-shadow:0 4px 0 var(--ink)}
+.jar canvas{width:100%;aspect-ratio:1/1;border-radius:10px;display:block;background:radial-gradient(circle at 38% 30%,rgba(255,255,255,.9) 0,rgba(255,255,255,0) 30%),radial-gradient(circle at 50% 45%,#f2fbf7 0,#d6f1ea 65%,#c4e8df 100%)}
+.jar .nm{font-weight:900;margin-top:6px}.jar .meta{font-size:12px;opacity:.75}
+.jar.locked{cursor:default;box-shadow:none;border-style:dashed}.jar.locked .nm{color:#8c9a98}
+.vtoggle{position:absolute;top:8px;left:8px;display:flex;border:2px solid var(--ink);border-radius:10px;overflow:hidden;z-index:2}
+.vtoggle button{border:0;background:#fff;padding:5px 10px;font-weight:800;font-size:13px;cursor:pointer}
+.vtoggle button.on{background:var(--apricot)}
+.chips{display:grid;gap:8px;margin-top:10px}
+.chip{border:2px solid var(--ink);border-radius:10px;background:#fff;padding:7px 10px;font-size:13px;line-height:1.4}
+.chip b.mut{color:#d35400}
+.chip .rule{display:block;margin-top:3px;color:#5b6b6a}
+.outcome{font-weight:900;font-size:15px;margin:8px 0 2px}
+#kitStat b{color:#2f9e78}
+.proc{margin-bottom:8px}
+.proc .segs{display:flex;height:28px;border:2.5px solid var(--ink);border-radius:8px;overflow:hidden;background:#fff}
+.proc .seg{display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;white-space:nowrap;overflow:hidden;transition:flex-grow .9s ease,opacity .9s ease;border-right:2px solid var(--ink);min-width:0}
+.proc .seg:last-child{border-right:0}
+.proc .seg.cut{flex-grow:.0001!important;opacity:0}
+.proc .cap{font-size:12.5px;margin-top:4px;min-height:2.6em;line-height:1.3}
+#bFF.on{background:#9ff0cf}
+.acts.sticky{position:sticky;bottom:-20px;background:var(--card);padding:10px 0 4px;margin-bottom:-4px}
+#introC{width:100%;height:auto;display:block;margin:10px 0 6px;border:2.5px solid var(--ink);border-radius:12px;background:radial-gradient(circle at 30% 25%,#fff 0,#e6f6f0 55%,#cfeee5 100%)}
+#introB p{margin:7px 0;line-height:1.5}
+.about{background:#fff;border:2px solid var(--ink);border-radius:12px;padding:8px 12px;margin-top:10px;font-size:13.5px;line-height:1.45}
+.about p{margin:5px 0}
+.about b{color:#2f6f73}
+.howto{border:2px solid var(--ink);border-radius:12px;padding:10px 14px;background:#fff8ea}
+.howto h4{margin:0 0 4px}
+#toast{position:fixed;left:50%;top:76px;transform:translateX(-50%) translateY(-20px);background:var(--ink);color:#fff;padding:8px 14px;border-radius:10px;font-weight:700;opacity:0;transition:.25s;pointer-events:none;z-index:30;max-width:90vw;text-align:center}
+#toast.on{opacity:1;transform:translateX(-50%)}
+#thumbM .card{max-width:min(1260px,100%)}
+#thumbM canvas{width:100%;height:auto;border:3px solid var(--ink);border-radius:10px;display:block}
+@media (max-width:820px){.stat.opt,.keys{display:none}.brand{font-size:18px}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand"><b>Ribosome</b> <i>Rush</i></div>
+    <div class="ticket" title="Today's order"><span>🎫</span><span id="orderName">Trp-cage</span></div>
+    <div class="prog" title="Codons translated"><div id="progBar"></div></div>
+    <div class="stat"><small>Score</small><b id="score">0</b></div>
+    <div class="stat"><small>Streak</small><b id="mult">×1</b></div>
+    <div class="stat opt"><small>Accuracy</small><b id="acc">–</b></div>
+    <div class="stat" id="kitStat" hidden title="Repair kits left"><small>Repair kits</small><b id="kits">0</b></div>
+    <button class="btn sm" id="bFF" title="Fast-forward codons you have matched three times in this order (F)">⏩ off</button>
+    <button class="btn sm" id="bOrders" title="Order board (O)">Orders</button>
+    <button class="btn sm" id="bShelf" title="Protein shelf (S)">Shelf</button>
+    <button class="btn sm" id="bNotes" title="Field notes (J)">Notes</button>
+    <button class="btn sm" id="bMute" title="Sound (M)">🔊</button>
+  </header>
+  <section id="stage"><canvas id="scene"></canvas></section>
+  <footer><span id="hint"></span><span class="keys" id="keys"></span></footer>
+</div>
+
+<div class="modal" id="startM"><div class="card" style="max-width:860px">
+  <div class="kind">Cell factory · ribosome bay 1</div>
+  <h2>Ribosome <em>Rush</em></h2>
+  <p>Messages roll in on plates. Hang the right tRNA in the glowing window and keep the line moving. Today’s tickets:</p>
+  <div class="board" id="board"></div>
+  <div class="acts"><button class="btn" id="sShelf">Protein shelf</button><button class="btn" id="sNotes">Field notes</button><button class="btn primary" id="sResume" hidden>Back to the line</button></div>
+</div></div>
+
+<div class="modal" id="shelfM" hidden><div class="card">
+  <div class="kind">Everything this bay has made</div><h2>Protein shelf</h2>
+  <div class="shelf" id="shelfGrid"></div>
+  <div class="acts"><button class="btn" id="shOrders">Order board</button><button class="btn primary" id="shClose">Close</button></div>
+</div></div>
+
+<div class="modal" id="foldM" hidden><div class="card">
+  <div class="kind" id="foldKind">Folding bay</div>
+  <h2 id="foldTitle">Trp-cage</h2>
+  <div id="foldWrap">
+    <div>
+      <div class="proc" id="procStrip" hidden></div>
+      <div class="viewer"><canvas id="foldGL"></canvas><canvas id="foldUI"></canvas>
+        <div class="vtoggle" id="vtoggle" hidden><button data-v="yours" class="on">Your protein</button><button data-v="wt">Wild type</button></div>
+        <div class="honest" id="honest"></div></div>
+      <div class="legend" id="legend"></div>
+    </div>
+    <div>
+      <div class="receipt" id="receipt"></div>
+      <p style="font-size:13px;margin-top:10px" id="foldNote"></p>
+    </div>
+  </div>
+  <div class="acts sticky"><button class="btn" id="fReplay">Replay fold <kbd>R</kbd></button><button class="btn" id="fNotes">Field notes</button><button class="btn" id="fShelf">Shelf</button><button class="btn" id="fAgain">Run it again</button><button class="btn primary" id="fNext">Next order</button></div>
+</div></div>
+
+<div class="modal" id="notesM" hidden><div class="card">
+  <div class="kind">Pinned above the bench</div><h2>Field notes</h2>
+  <div class="notes" id="notesList"></div>
+  <div class="acts"><button class="btn primary" id="nClose">Back to work</button></div>
+</div></div>
+
+<div class="modal" id="thumbM" hidden><div class="card">
+  <div class="kind">ToolShelf preview</div><h2>Thumbnail</h2>
+  <canvas id="thumbC" width="1200" height="750"></canvas>
+  <p style="font-size:13px">Save it as <b>ribosome-rush.webp</b> next to <b>ribosome-rush.html</b> in the tools folder. ToolShelf prefers a .png over a .webp with the same name, so don't keep a .png alongside it.</p>
+  <div class="acts"><button class="btn" id="tClose">Close</button><button class="btn primary" id="tSave">Download WebP</button></div>
+</div></div>
+<div class="modal" id="introM" hidden><div class="card" style="max-width:600px">
+  <div class="kind">New on the line</div><h2 id="introT"></h2>
+  <canvas id="introC" width="1040" height="400"></canvas>
+  <div id="introB"></div>
+  <div class="acts"><span id="introN" style="margin-right:auto;align-self:center;font-size:13px;opacity:.7"></span><button class="btn primary" id="introOk">Got it</button></div>
+</div></div>
+<div id="toast"></div>
+
+<script>
+(() => {
+'use strict';
+
+/* =====================================================================
+   DATA — generated by ribosome_data.py (2026-11-20) from real sources:
+   RCSB PDB coordinate files, UniProt sequences, NCBI RefSeq/GenBank CDS,
+   ClinVar records, and human codon usage counted from NCBI MANE Select CDS.
+   Cα coordinates are int16 hundredths of an Å, centred, base64; -32768 = unresolved.
+   Nothing here was typed from memory.
+   ===================================================================== */
+const DATA = {"built":"2026-11-20","codonUsageSource":"NCBI MANE Select human CDS (n=19226)","proteins":[{"key":"trpcage","name":"Trp-cage","pdb":{"id":"1L2Y","title":"NMR STRUCTURE OF TRP-CAGE MINIPROTEIN CONSTRUCT TC5B","organism":"","method":"SOLUTION NMR","resolution":null},"chains":[{"chain":"A","seq":"NLYIQWLKDGGPSSGRPPPS","first":1,"ss":"HHHHHHHHHHHHHHHCCCCC","gaps":[],"ssbonds":[],"ca":"OfxsAVL/qv3DAf/+Jf5EAVYATP0FADEA+v2+/+L+Tv/z/5H/8v4N/7gAaP7v/dn/xf/Z/TX/ZACd/ZMAnQAK/wQBDwI1/3ABVwLI/QIBFQIf/o7/RwP7/jn/bwI7ACb/PAJnARYA3wDFAZwADQDBAtH/6/8dBHQA"}],"hets":[],"mrna":{"kind":"back","source":"back-translated","nt":"AUGAACCUGUACAUUCAGUGGCUAAAAGAUGGCGGGCCAAGUAGUGGGAGACCCCCCCCCUCUUAA","note":"Designed miniprotein: no natural gene. Back-translated with human codon usage from 19226 MANE Select CDS; Met start added for translation."},"uniprot":null,"initMetRemoved":true},{"key":"crambin","name":"Crambin","pdb":{"id":"1CRN","title":"WATER STRUCTURE OF A HYDROPHOBIC PROTEIN AT ATOMIC RESOLUTION. PENTAGON RINGS OF WATER MOLECULES IN CRYSTALS OF CRAMBIN","organism":"Crambe Hispanica Subsp. Abyssinica","method":"X-RAY DIFFRACTION","resolution":1.5},"chains":[{"chain":"A","seq":"TTCCPSIVARSNFNVCRLPGTPEAICATYTGCIIIPGATCPGDYAN","first":1,"ss":"EEEECCHHHHHHHHHHHHHCCCHHHHHHHHCEEEECCCCCCCCCCC","gaps":[],"ssbonds":[[2,39],[3,31],[15,25]],"ca":"5QIbAev+rgGYAJj/mgFMAAwBbQCg/64B9f+k/xYDp/8w/jEDv//t/GcCRv76/BcCdP5e/o0Blv/q/a0Azv67/C4Apv2m/dz/lf6Z/jP/If+G/VD+vv0h/ef9Zf2R/qr9kf6m/sD8Mf50/e37W/03/vb6Xf5Q/9/6vf1CANr7qv5kASz8b/87AWv92f59Avn9d/3uAen95v2gAHj+kP5jAZT/Uf0PAgkAi/zRANP/b/0EALgAIf7vAKkBcv+uAP0ASADhAawAKwFRApX/fQLuAu//iwN7AxP/pQS+AsX/3gRJAff/1gQoAXIBfgPsAAcCRANbAW0DCQNlAIYEkAGiAJUEcgFPAB0DTAIc/y4DiwE4/kEC"}],"hets":[],"mrna":{"kind":"back","source":"back-translated","nt":"AUGACAACCUGUUGUCCGUCAAUCGUUGCCCGCUCAAACUUCAAUGUUUGCCGGCUUCCCGGCACGCCCGAAGCUAUAUGUGCGACCUACACAGGAUGCAUUAUCAUCCCCGGUGCUACGUGCCCAGGUGAUUACGCCAAUUGA","note":"Back-translated with human codon usage (crambin is a plant protein; no cDNA used). Met start added."},"uniprot":"P01542","initMetRemoved":true},{"key":"ubiquitin","name":"Ubiquitin","pdb":{"id":"1UBQ","title":"STRUCTURE OF UBIQUITIN REFINED AT 1.8 ANGSTROMS RESOLUTION","organism":"Homo Sapiens","method":"X-RAY DIFFRACTION","resolution":1.8},"chains":[{"chain":"A","seq":"MQIFVKTLTGKTITLEVEPSDTIENVKAKIQDKEGIPPDQQRLIFAGKQLEDGRTLSDYNIQKESTLHLVLRLRGG","first":1,"ss":"EEEEEEECCEEEEEEEECCCCCHHHHHHHHHHHHCCCCCEEEEEECCEEECCCCCHHHHCCCCEEEEEEEEECCCC","gaps":[],"ssbonds":[],"ca":"Xv6Y/g37mf4BAHb7W/5pAN78kf67AYj9SP/wAdP+7f4/A3f/6v/DA3MArP/BBIsBYgDVBcwAbv/XBaz/SwAUBcH+pv/pAxr+gADYAob9BgDoAXz8ewB/AIj8TgBZ/5z78f8k/lz8O//Z/Eb8M/5q/EL9Ef8/+4n9IwAf/BH+YAAe/IX/VQBX/VoAywEn/ZsAAwI+/SP/NQF5/gL/AwIb/xYAQwO7/lz/vwJe/xv+dQKcAOH+1wOWAHT/aARlABn+qQOPAYz9mwOOAqj+pgQOApP/0gPXAccATgSuAJgBRQOd/7UBXgOh/zID2gIHATQDrgG7AFQCTACEANYCWP84ALcB4/10AOgBwPwFAAsBUPsNAGUBsPtZAMoCh/wj//oCA/4q/y0Dlv4//iYCcf8h/aUCtgC+/PQBcQBL+68BF/97+xQB4f7G+6H/G/7q/Az/EP3t+6P+3vyP+xIAWPzu/EkAjvsC/QT/Yvwl/oH+9PtY/hT9kfwo//z7qvybADz8evx8ALL9Lf13AZX+7/0EAcr/Vv4AAtUAwP8CAksBBAB8Aq4CcgGGAhwD2AEFAnIENwOJAsAEEwTfAcIFdATyArUG4QM4BDMH"}],"hets":[],"mrna":{"kind":"back","source":"back-translated","nt":"AUGAUGCAAAUCUUCGUGAAAACCCUGACUGGCAAGACAAUCACCUUGGAGGUUGAGCCGUCUGACACAAUCGAGAACGUUAAGGCUAAAAUUCAGGAUAAAGAAGGCAUCCCCCCAGAUCAGCAGCGCCUGAUCUUUGCCGGCAAACAGUUGGAGGAUGGCAGAACUCUGAGUGAUUAUAACAUUCAGAAGGAAUCCACAUUGCACCUCGUGCUGAGACUGAGGGGCGGCUGA","note":"Back-translated with human codon usage (the real UBC gene is a head-to-tail polyubiquitin repeat). Met start added."},"uniprot":"P0CG48","initMetRemoved":true},{"key":"insulin","name":"Insulin","pdb":{"id":"3W7Y","title":"0.92A STRUCTURE OF 2ZN HUMAN INSULIN AT 100K","organism":"Homo Sapiens","method":"X-RAY DIFFRACTION","resolution":0.92},"chains":[{"chain":"A","seq":"GIVEQCCTSICSLYQLENYCN","first":1,"ss":"HHHHHHHHHCCHHHHHHHCCC","gaps":[],"ssbonds":[[5,10],{"a":["A",7],"b":["B",7]},{"a":["A",20],"b":["B",19]}],"ca":"NwCTAvoC3P9/AQkCPAHuAP8BQAHKAHgD2P9RAJMDCgA5/5cCPQG7/k8D3ADm/r8Eb/+J/okEvv4g/kUDN/7n/iECRf21/gEBfv3c/o3/fPz2/5v/TP2wAJsAfP6BALr/uf0KAZL+uv1iAjr/Kf9wAtf+8v47AmP9Lv9lA338"},{"chain":"B","seq":"FVNQHLCGSHLVEALYLVCGERGFFYTPKT","first":1,"ss":"CCCCCCCHHHHHHHHHHHHHHHHEEECCCC","gaps":[],"ssbonds":[{"a":["A",7],"b":["B",7]},{"a":["A",20],"b":["B",19]}],"ca":"7ft1/Fn/lvw0/KcAWP0I/ZwB0v4N/YYBAAAP/WsCBwHH/ZsBYQI2/gcCiQPA/kcBlAN2/tT/UwKo/e3/kQHs/hoAFAJ3/9H+yQEw/hz+YwBR/pb+RwC+/yr+zwBc/9X8u/9a/qf8oP4t/zb99f5kAG78g//Z/yn7t//gAB36IP/rAQD7ZADmAcH7hgAwAjL9OgHrAkX+AAIvAk7/EQITA3sAnQKBAsABkgJGAwED1AMGBDsD"}],"hets":[],"mrna":{"kind":"real","source":"NM_000207.3_cds_NP_000198.1_1","nt":"AUGGCCCUGUGGAUGCGCCUCCUGCCCCUGCUGGCGCUGCUGGCCCUCUGGGGACCUGACCCAGCCGCAGCCUUUGUGAACCAACACCUGUGCGGCUCACACCUGGUGGAAGCUCUCUACCUAGUGUGCGGGGAACGAGGCUUCUUCUACACACCCAAGACCCGCCGGGAGGCAGAGGACCUGCAGGUGGGGCAGGUGGAGCUGGGCGGGGGCCCUGGUGCAGGCAGCCUGCAGCCCUUGGCCCUGGAGGGGUCCCUGCAGAAGCGUGGCAUUGUGGAACAAUGCUGUACCAGCAUCUGCUCCCUCUACCAGCUGGAGAACUACUGCAACUAG","note":"Real human mRNA coding sequence (NCBI RefSeq)."},"uniprot":"P01308","processing":{"signal":[1,24],"B":[25,54],"C":[55,89],"A":[90,110]}},{"key":"myoglobin","name":"Myoglobin","pdb":{"id":"1A6M","title":"OXY-MYOGLOBIN, ATOMIC RESOLUTION","organism":"Physeter Catodon","method":"X-RAY DIFFRACTION","resolution":1.0},"chains":[{"chain":"A","seq":"VLSEGEWQLVLHVWAKVEADVAGHGQDILIRLFKSHPETLEKFDRFKHLKTEAEMKASEDLKKHGVTVLTALGAILKKKGHHEAELKPLAQSHATKHKIPIKYLEFISEAIIHVLHSRHPGDFGADAQGAMNKALELFRKDIAAKYKELGY","first":1,"ss":"CCCHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHCHHHHHHCCCCCCCCCHHHHHCCHHHHHHHHHHHHHHHHHHHHCCCCHHHHHHHHHHHHHCCCCCHHHHHHHHHHHHHHHHHHCHHHCCHHHHHHHHHHHHHHHHHHHHHHHHHCC","gaps":[],"ssbonds":[],"ca":"SvkX/ocCZfp6/UsDFvrR/JMEy/oo/dIFhvvg+7MF9vs6/FMEbfyT/cAEMv3x/NoF6P0U/OAEMP5C/QAEsf4h/hcFev8K/boFTADf/IIEUgBW/kQE7wCN/pwFCgKp/SAFMQKK/ukDTgK+/7YEigM0/04FQQRy//sDYQNaADUDcwS7AD8C6ARc/+YBiAPu/qQBSgMgAM8AfQTP//v/HgRj/sn/vALF/m//DQPZ/3T+GwQH/9L9MAPf/av9KQLL/h39GgNn/yL8sAMZ/rb7ZAJh/Zv7qwGD/vb6mgJt/0T6gwFWANj5bwHBAET71wI9AU37kgIaAiT6lwHhAvj6tAJhA9X7hgN6BED7YARMBH78pgTgAjT8hwSRAsb6Awa8Apn6LwZ4AWD7dQZVAHH66QY4/1f7hQak/qH82Af//jP9owdrAM/8TQZlAHL92AbT/7T+6wfeALr+/AYGApf+xwbCAt3/tAWOAzv/+ARLAur+JgXXAVIAmgQjA9IAbQMEA+//KgOjAWUAFgMsAscBHAI0A1QBQQEqAq8AQwEzAc8BEQFEAtUC1P+zAh0CXP9JAfkBmv/6AGYD0P4sAtIDsv2vAfcCwf1FAHUDuf21AOEEbPxkAZ0E1vsHAF4E/fqBAEIDqfrWAdgDovt3AucC1/pxAyACo/udBIgC6/z0AzMCe/yFA90A+fvPBF8ARv1zBRwA5f0vBKr/2PzeA6z+1vxDBTP+Tf5OBfb9Yv72A2H9Pf0tBHX8ev2RBQv86v7cBTH8rf+UBCr8tf7kAz37wf6PAtn7v/2OAWT7Dv22AGL8sv2K/8L7BP8QADD8ff4UAJX9L/6i/mP9mP9u/vb8KAAc/y3+O/9S/gb/yv8S/XT+KQGO/br+zQDk/SIAPACK/FoAagHh+8D/ZAKh/JUAnQFq/NMBnQH1+o0BFQPx+lYBaAPD+4gCYQJF+4AD+QHg+SoDogGC+ZEErwCn+qcEPACQ+kEDov86+RMDcv4Q+TkCfv2l+SsDTf7k+ksDjf7s+tIBGP3e+pMB1fzy+48C4/3T/P0BWf2V/KEAAvwC/SMBlPw+/sABSP2d/n8ADvxO/rb/TPs+/5gAVfxHAF8ANfwaAOf+uPoUAPH+rPpcAaf/svsFAtH++/qLAZr9uPkvAgz+b/p5Ay7+EvtKA9n8tfkQA0b8MflTBOH8U/oKBT78MPpsBPD6aPuZA/v6"}],"hets":[{"type":"heme_fe","chain":"A","xyz":[0.86,7.33,-3.68]}],"mrna":{"kind":"back","source":"back-translated","nt":"AUGGUUCUGAGCGAGGGGGAAUGGCAGCUUGUGCUUCAUGUCUGGGCUAAGGUGGAGGCGGACGUGGCCGGACAUGGCCAGGAUAUCUUGAUCAGACUGUUCAAAUCACACCCAGAAACCCUGGAGAAGUUUGAUCGGUUUAAACAUCUCAAGACCGAGGCUGAAAUGAAAGCAAGCGAAGACCUGAAAAAACACGGAGUGACGGUGUUAACCGCUUUAGGCGCUAUCCUGAAGAAGAAGGGGCACCACGAAGCUGAACUGAAACCUCUGGCUCAGAGUCACGCGACUAAACACAAAAUUCCUAUAAAAUACCUGGAGUUUAUCUCAGAAGCCAUCAUUCAUGUACUCCACAGUAGGCACCCAGGAGACUUCGGGGCGGAUGCCCAGGGCGCCAUGAACAAAGCAUUGGAACUGUUCCGAAAAGACAUUGCCGCCAAGUAUAAGGAGCUGGGCUAUUGA","note":"Back-translated with human codon usage (sperm whale mRNA not used)."},"uniprot":"P02185","initMetRemoved":true},{"key":"hbA","name":"Hemoglobin \u03b2 (HbA)","pdb":{"id":"2HHB","title":"THE CRYSTAL STRUCTURE OF HUMAN DEOXYHAEMOGLOBIN AT 1.74 ANGSTROMS RESOLUTION","organism":"Homo Sapiens","method":"X-RAY DIFFRACTION","resolution":1.74},"chains":[{"chain":"A","seq":"VLSPADKTNVKAAWGKVGAHAGEYGAEALERMFLSFPTTKTYFPHFDLSHGSAQVKGHGKKVADALTNAVAHVDDMPNALSALSDLHAHKLRVDPVNFKLLSHCLLVTLAAHLPAEFTPAVHASLDKFLASVSTVLTSKYR","first":1,"ss":"CCHHHHHHHHHHHHHHHHCHHHHHHHHHHHHHHHHHHHHHHHCCCCCCCHHHHHHHHHHHHHHHHHHHHHHCCCCCCCCHHHHHHHHHCCCCCHHHHHHHHHHHHHHHHHHHCCCCCHHHHHHHHHHHHHHHHHHHHHCCC","gaps":[],"ssbonds":[],"ca":"2wOtBggBSQV6BrsAIAYtB78BZAfWB0MBJAi7BuIBTwfHBRIBrgeKBtn/Hwl9BjIABAkEBWgAUwi/BB3/TQmdBV3+bAruBPX+8gmSA7j+eQnQA1j9vwqCBBX9bAs0A139dAqFAnn89QpqA2j7GQu3AiL6hQprAYj6NAkPAqj6pgheAXz5NAkHANH5pggwADD7VQecAJv6Qwdb/9H5pgd+/vL6lQYY/9D7lgXP/rr6BQZk/aH69AVI/R78kwTO/RP8GATg/P/6ogSy+7n7PAQP/Bz97QKr/MP8aQL/+4z7KgHI/Ib79QHw/Qr7MQI5/cT5xQCC/Wb5NgHh/v/4RgJb/hD4lQFT/Tv3OALx/QX2oQPG/Yf2kgSt/Gz2yQSF/Nr34gWM+8D3IAfY+3v49Afb/M/3+AY5/cT2NQeA/hX20gX1/mv2EwbM/uP3bAdn/9P33AaFAAn3wAW9APz3sQajACr5fAfEAZj4RQaTAmj42gVUAs75MgerAk76SAfwA4j5/AViBBP6fQYZBHH7twfVBCP74gb8Ba36HgbyBfT7XAftBc/81wcaBwT8lQbRB0v8PAZHB5v9tgWaCAj+xQSnCN/8ZQRDB4n8+wKRByn8dQN2CA/7lQSdB7j6ygNWBof6kQIEB/r5qgJRBq340gL+BFP5swExBUT6zACFBRz5RAFMBGT4BwFlA4f5uf8HBOT5Iv8cBIf4vf8NA7X3cAD7AXb4h/8AAqb5UAAdAYX6nf/XAMv7TwCbAeD8lwBnAKn9pQH//7H8ewI3AfT8wAKnAFL+NgNh/7r9KgQCAMT8pwTtANz98wS8/7v+tQUX/539egZRAE792AZqAMD+RQf9/rr+FAg8/4L9vwhqACD+BQmn/17/qAmO/pb+jgp//9r94wqNANj+ZwvK/wsAGwz+AJ4AEQsLAmIA0AlNAcAAxgmxASwChQi3AfoCYggoA8sClwgWA1YBpgfuATcBowbCAucB5gbrAwUB2AYdA8v/kAVxAi4A+gTBA28AewVJBCb/6AQnA2D+nANbAxX/mQPJBKj+6QN0BEL9ygJzA0/94QF6BNz9MgJ2Bc78DAJxBLr7sQASBD/8SAB8BX38av+wBVT7vf5fBE77b/3uBLz7"},{"chain":"B","seq":"VHLTPEEKSAVTALWGKVNVDEVGGEALGRLLVVYPWTQRFFESFGDLSTPDAVMGNPKVKAHGKKVLGAFSDGLAHLDNLKGTFATLSELHCDKLHVDPENFRLLGNVLVCVLAHHFGKEFTPPVQAAYQKVVAGVANALAHKYH","first":1,"ss":"CCCHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHCCCCCCCCHHHHHHHHHHHHHHHHHHHHHHHHHHHCCCCCCCCHHHHHHHHHCCCCCHHHHHHHHHHHHHHHHHHHCCCCCHHHHHHHHHHHHHHHHHHHHHCCC","gaps":[],"ssbonds":[],"ca":"MALN93oAjwJE9y3/9wNc98v+kASN9rv9sgW09Tb+mwae9oL9Aga/9zv+FgYQ94n/hAey9lH/2Aca+PL+Ogek+DQA5wee9w0BOQnL92sASglH+aAAvggw+f0B3glM+GICuAp5+S8C7Alh+hADWgra+msEAQnO+v0EUQm2+yAG7wnD/EoF7Ai7/DIE3Qe3/DwFYgj5/d0Fjwid/osENQdN/ggEfAay/kUFPQfz/18FDgdSAPYDmwUEACIEkAUEATQFWgYCAnEEswXsARgDUATJAaYDXgSJAu0E9wJHAk8FYAPeAJ4FFAR9AcwGuwKBAXYH8QIkABcIUARuAJgIVgShAXoJxAS8AJ0KBgahANIJpgb3ARkKQwffAhwJsQa+AsAH4wYuBF8H3QcLBEUGRwj9Ak0FjAnLAgcG1QinAlQH6QemAcUG8AjaABYGxwnYAFEHtQiSAE8I7whH//gIfgcF/zYJNwcv/8oHVAg+/ncHzwdB/XQIbQZT/ewH8QYu/Y4Gogf4++sGdwZf+4YHlwW1+1gGkQYx+1oF2wbx+R0GaAWe+QsGcQX0+Z0EngYM+W4E9AXu9xsFyAQm+DQEpAXt9wEDtgWE9msDNQRn9k8D7wMY9woC7QIC9skBHgJ49u8CYALb92MD/AAH+NsDGwHx9tMEewJd9zYFDQLF+HsFrACN+AIG+gDU+G4H1wH8+RcHuACC+kIGx/9t+mgHuwAW+0cIAwE0/F8Hj/92/DIH+/4//I8IEQC3/GkJCAGJ/aMIDAA8/rkH/ABI/pIGTACu/kcFvACY/VYEJAGi/lgDYgK4/iwEuQJT/coDrwKz/VsChAPp/pUCgAQO/k8DiQQP/TgC2AQf/jcB7AWz/g8CdQZT/UUCjAYn/cwASQd2/q4ALwgC/r0BfQi8/BUBvAh3/dX/rglj/n8AYApF/S0BewpY/AMAoQpS/eL+pQqg/Jj9YApJ+y3+AwnJ+37+kAiS+xv9MQfg+4/8xwZr+q38SAdX+g/+kwad+2n+VAUK+9f9cgXS+bL+rAWk+un/ggR/+5D/qANP+pj/OQTn+ekAEAQ2+4cBqwJc+wwBYAL4+Y0B6gJJ+uUCIgKO+/cC6QDV+pACJwHE+Y8DWAHB+qQEGwB3+0EERf88+iIEs/4t+n8FXP6k+5QF6vzn+/AF"},{"chain":"C","seq":"VLSPADKTNVKAAWGKVGAHAGEYGAEALERMFLSFPTTKTYFPHFDLSHGSAQVKGHGKKVADALTNAVAHVDDMPNALSALSDLHAHKLRVDPVNFKLLSHCLLVTLAAHLPAEFTPAVHASLDKFLASVSTVLTSKYR","first":1,"ss":"CCHHHHHHHHHHHHHHHHCHHHHHHHHHHHHHHHHHHHHHHHCCCCCCCHHHHHHHHHHHHHHHHHHHHHHCCCCCCCCHHHHHHHHHCCCCCHHHHHHHHHHHHHHHHHHHCCCCCHHHHHHHHHHHHHHHHHHHHHCCC","gaps":[],"ssbonds":[],"ca":"KP5DB6b9yvy4B+P9I/xnCL/8HvtzCQT9G/pyCKr8rfp+B6X9nfqNCLH+OPnbCF3+5vhiB2v+iPk4B7n/5fhvCFkAm/f+B9n/tPeZBlYASvjzBqgBQvcDCMQBKPb/BrAB6PY+Br0Cx/ZoB50DbPYLB/kEjPaNBc4EAfisBY0EVPgaBeIFaffzA70F+felA2cEYPm7A+wEFPmzAvQFa/jQAfEEmvnyAQkEf/qDAS0FovlaAH0Fnvn6/w8EH/sQAAsEUftA/0cFbfok/sYE4foj/loDW/xd/p0DpPzM/fAEGf4o/tkEqP2T/x4FPv0y/4IGrf4O/+AGt/6OAAoHmf2LAAcI8/2E/xEJd/15ABwKGPycAJQJ3PrQ/7oJk/qQ/0QIQfno/oMIFfha/8MHjveiAFMIzPjyABoJ1/hcApoJTPpdAlsJG/oUAukHAPkOA9QH1/kSBHQI/PrQA5IHEfrRA2UGofkuBcUGCfupBdAGW/sPBXwFJ/qlBecEZ/r8BnMFzPv/BugENvunBokDOPq/B7YDYfuiCAAEFvwfCMsC5vplCOoB0frPCXACQPz+CR8CYfwxCfEASP03CkoAMv4vCnQBIP7SCAcCkf+qCGwCeP/FCWsDHP5zCeUDgv4JCDAE6/9cCKMEwf/wBwkGFP+sBqIFLwBbBqsEJAGWBssFUgC2BaUGPgCQBL0FpwGyBEkFUgLOBJ0GbQEwBJsHYQBHAw0HQwHPAvAFLwAaAi8FsgBrAfwDTgAxAsMCnf//AC0Ch/4iASgDG/51AqkCoP3XAWoB0/zeADMCH/zmAQED6/u6AscBO/uUARoBYvpiAVECAfrIAlYCnPm1AugAyfiBATUBH/g2AlMC0vdoA34BTveAAmYAafbVAWUB2vUgA+MB0fX/A7IAEPUrA67/2/RjBNn+FvY0BQL/DPcVBMr+Hvc2BE79Q/imA4783PgABW/8rPhIBd/9RPnzAzb+d/pOBGn9ofqiBQ/+c/oUBW3/evsFBDH/bPwRBbb+IPznBdz/XfzKBN8Aov15BCwAEP7iBUkAt/3jBb4Bef6dBOQBqP80BTMBqv9kBhsCgf+QBVcDsgC5BPMChAHfBW4CbQLxBZoDqwKDBNkDDwSSBGAD"},{"chain":"D","seq":"VHLTPEEKSAVTALWGKVNVDEVGGEALGRLLVVYPWTQRFFESFGDLSTPDAVMGNPKVKAHGKKVLGAFSDGLAHLDNLKGTFATLSELHCDKLHVDPENFRLLGNVLVCVLAHHFGKEFTPPVQAAYQKVVAGVANALAHKYH","first":1,"ss":"CCCHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHCCCCCCCCHHHHHHHHHHHHHHHHHHHHHHHHHHHCCCCCCCCHHHHHHHHHCCCCCHHHHHHHHHHHHHHHHHHHCCCCCHHHHHHHHHHHHHHHHHHHHHCCC","gaps":[],"ssbonds":[],"ca":"Zvv9+PQA9/rP+FMCrPlj+b8C9vgk+QIElveh+LMDCffs+RkE7Pej+iQDiPeh+RkCIvbX+VACTvZP+1YC+fZE+/8A+/VQ+moAyfQQ+90AMvVg/F0AofXO+xP/R/Q8+8v+yPOm/Lj+2vQh/cf9efRo/V/8wPXz/M77n/Wv/Yv6WPX+/jL7Wvbe/lH8XvdZ/l37O/eK/3H6SfdxAJv7f/jQ/zH8RPnI/+362vgsAZj6Q/mwAen7kvoCAcz71vqyAYr6Z/oCAxr7Dfv+Amr8T/xVAvT7aPzLAov6tv0eAj/65/zeADn6VvxdAe/4pP3dAF749vyP/xf4w/sOAGv3G/z4AFP2TfssAGD1HvqVADH2vvnhAb31pfksA2n2LvogA9D3fPqQBPH3ePkFBfP4x/hVBBP6ffdjBFf5FfjSAx/4tvixAuL4ePdfAqr5mPZhAnn4kPeqAZT36fZrACb3Lvil//z2g/j9/2j4Kvd9/9b4Tvc9/gr4pPjs/Yz4Q/hN/uv5N/dD/dj5Kvg8/FH5H/l1/G36Ivhy/Ir7gPdA++76yfiB+hH77Pgc+2n8kveP+r389fc8+VL8GflG+U39M/iQ+W7+r/c2+Cn+DPmh92b+j/lv+Ib/TPpA9wAAJ/sx98/+Svt6+Cj+oPwg+JX9HPzy9tj85Pqt92P8qvvV+NP77fwh+FL7iPw/+Ob5J/yu+fj5ZP3r+cv6Ov5p+a/5c/0u+qz4l/17+2D5FP86+4H5dP+e+jD4e/4/+0H3+f15/Ob3Lv/u/Kj4Xv6C/cX5I//m/QD7df4p/Rf8ef5p/uj8Qf3A/hH8hfyW/bH8uPw7/gj+PPyN/5H9APv0/vv8xPov/kH+xfp0/wT/7fksAAv+9vgN/xT+4fgy/5H/nPinAF7/h/dSAGf+4/ZR/03/5vZVAGgAU/ZgAYH/RvV2AAb/3/TK/1AAE/XnAEcB9PSOALYCxfQe/2ECNPYN/wMCpfYH/2oDC/j//uYDAfiD/RUEc/dN/bcChPgw/isCivlj/eQCCvkm/EQCBfm//OcAZ/pE/RgB4/rl+1sBNPpr+yMAsfpw/DH/GfxH/Lv/5fvQ+oP/b/sE+x7+jfz0+879f/3/+lj+5Pzg+Zb9/Pyn+k/8bP4C+4/81f6f+ef8R/80+Yn7FQBi+jb7fQEj+tX6"}],"hets":[{"type":"heme_fe","chain":"A","xyz":[8.14,5.05,-16.11]},{"type":"heme_fe","chain":"B","xyz":[9.04,-8.95,17.58]},{"type":"heme_fe","chain":"C","xyz":[-5.79,10.04,14.68]},{"type":"heme_fe","chain":"D","xyz":[-11.92,-8.74,-15.92]}],"mrna":{"kind":"real","source":"NM_000518.5_cds_NP_000509.1_1","nt":"AUGGUGCAUCUGACUCCUGAGGAGAAGUCUGCCGUUACUGCCCUGUGGGGCAAGGUGAACGUGGAUGAAGUUGGUGGUGAGGCCCUGGGCAGGCUGCUGGUGGUCUACCCUUGGACCCAGAGGUUCUUUGAGUCCUUUGGGGAUCUGUCCACUCCUGAUGCUGUUAUGGGCAACCCUAAGGUGAAGGCUCAUGGCAAGAAAGUGCUCGGUGCCUUUAGUGAUGGCCUGGCUCACCUGGACAACCUCAAGGGCACCUUUGCCACACUGAGUGAGCUGCACUGUGACAAGCUGCACGUGGAUCCUGAGAACUUCAGGCUCCUGGGCAACGUGCUGGUCUGUGUGCUGGCCCAUCACUUUGGCAAAGAAUUCACCCCACCAGUGCAGGCUGCCUAUCAGAAAGUGGUGGCUGGUGUGGCUAAUGCCCUGGCCCACAAGUAUCACUAA","note":"Real human mRNA coding sequence (NCBI RefSeq)."},"uniprot":"P68871","player":"B","initMetRemoved":true},{"key":"hbS","name":"Hemoglobin \u03b2 (HbS)","pdb":{"id":"2HBS","title":"THE HIGH RESOLUTION CRYSTAL STRUCTURE OF DEOXYHEMOGLOBIN S","organism":"Homo Sapiens","method":"X-RAY DIFFRACTION","resolution":2.05},"chains":[{"chain":"A","seq":"VLSPADKTNVKAAWGKVGAHAGEYGAEALERMFLSFPTTKTYFPHFDLSHGSAQVKGHGKKVADALTNAVAHVDDMPNALSALSDLHAHKLRVDPVNFKLLSHCLLVTLAAHLPAEFTPAVHASLDKFLASVSTVLTSKYR","first":1,"ss":"CCHHHHHHHHHHHHHHHHCHHHHHHHHHHHHHHHHHHHHHHHCCCCCCCHHHHHHHHHHHHHHHHHHHHHHCCCCCCCCHHHHHHHHHCCCCCHHHHHHHHHHHHHHHHHHHCCCCCHHHHHHHHHHHHHHHHHHHHHCCC","gaps":[],"ssbonds":[],"ca":"vPsI9YP1A/1I9FL1rf2r9BD0wf7Y827zyf+89AT0Jf+O9Fr1Lf8V8zL1lQAw88D0+wAI9Or1SwAp8+b29QDw8V72SwKT8lf2KAIb87r3lAHg8U34lAIB8aL3owPF8Vb48wKJ8aL5IwMY8FX5awM17336RgNh8GX7zAFn8Cn7hQG773T8WwKq8EL9xgHf8Zb8cABN8dD8uQA78UT+VwGW8lP+JgA486v9Q/+L8qb+FwAL88r/IQBx9D//p/5e9Bv/Z/7s84EARP8D9Q0B1f4i9icAZf3A9SMADv0W9XEBo/vh9AkBFPzR8xQAcvz18j8BAPu/8pEB8/qw8YMAGvz18BsBsvvK8IoCN/xm75ACjv3K7wYC1f7777kCFP9b8TwCZgB/8eUCkgHq8RYCHgKz8G8B5ADj76cB8QCR7vcAgP/E7rUAq/8T8AQAywB/7z//5f9g7uH+xf5A73X+r/8p8Lb9IQAB7+T8t/6n7or8Zf4M8CL8qP8f8Fj7Uf/X7qf6+v1X70T6nf6U8LT5pP/L7/f4g/4A72r4w/098BP48/7D8Fn3EP9475v2o/2O7yv2lf0H8Rf2yPzp8Nj0xvsJ8If10Pt58PT2W/pL8EL3VfrX7uv2svuk7nn3R/s978f43vm77sz4BPrf7QH6wvrl7sz6tvnh7276pvj27vL6a/nB7jL8gfk08IH8H/h88BD8cvdj78v8U/gA7+79WfkG8Ef+fPgy8fP9jvk38hX+A/mU8979cPkS9IH8IvpA9Rb9Nvtn9Kv9qvvv81b8LPxR9Q788PxM9VD9n/0E9P/84P1z9Jn7iP6w9RX8Z//q9AL9xv/v8/D7KwAW9Rb79QCt9Tb8oAFZ9Gb8/QE79PT6gQKk9fT6YANS9R386QMd9Gv79QN79Pz5tgTH9ej5AQWn9XX4ugME9Qn4vQLg9b34rALx9rH3gwHf94/39wAM93H2JAHD9TD3kQBn9mb4Vv/B9qD3Of9n9QL3Xf+39FL4W/6a9fL4af1I9db3vP3U8/X3d/3K8275N/yN9C35u/uM8y/4EPxx8h/5UPsc8zb6KfpT8035KPrg8ev4Mfp28Vb6CPlZ8qf6N/j/8XT5UvcH8Sj6BffF8Wv7r/U78vD6"},{"chain":"B","seq":"VHLTPVEKSAVTALWGKVNVDEVGGEALGRLLVVYPWTQRFFESFGDLSTPDAVMGNPKVKAHGKKVLGAFSDGLAHLDNLKGTFATLSELHCDKLHVDPENFRLLGNVLVCVLAHHFGKEFTPPVQAAYQKVVAGVANALAHKYH","first":1,"ss":"CCCHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHCCCCCCCCHHHHHHHHHHHHHHHHHHHHHHHHHHHCCCCCCCCHHHHHHHHHCCCCCHHHHHHHHHHHHHHHHHHHCCCCCHHHHHHHHHHHHHHHHHHHHHCCC","gaps":[],"ssbonds":[],"ca":"yv6U+08Cnf5q+j4DAADh+TUDuwAn+UYEFALF+Y0ErAKU+OUD1QHP+LECKAJD+rQCngME+ssCaQMH+bMBuQLy+cMAsgMG+xQB8gQ6+u4AhwS5+Zj/DgQK+xr/XwWm+2f//gXZ+k7+7QQy+1j9PQUa/Df84AOw/AX8OwQZ/aP6eASx+zL6XQMN+/T6bwIs/Kr6iQIC/DL5egKH+l35QAGP+jL6dwCG+2X57gDh+iT4fACJ+Zb4MP8Y+g354f6a+rH3VP9R+RD3rf5S+Pn3bf0c+SX4SP3W+df2CPyT+jb32/xn+yP4aP0U/O72HPzT/Nr2w/zv/Zv3A/77/c32mf05/mP1hf5j/171rP9//qT1nv/7/UL02/+X/NDziP+X+970I/+F+ufzMwCN+UD09gAu+Xz1LgK/+df0fgEF+3v0/AAw++H1QwLb+o72GQO/+7f1IwLg/LX1wgIU/lv2gQGh/vD2NAFL/Yv3iQJL/TP4VAK0/qD4/wB9/jj5ggFA/d35lAIC/oz6mQEF/wr7nAAE/ov7qAE1/Tz8QgJ0/sD89wDS/mX9zQBr/eX9KQKI/X/+tgHJ/iv/lAAF/sH/iwEH/VQAOgIg/hAB6QB2/rEBTAAl/QMCr//F/TYD2/6p/l0CjP4a/gcBOP29/ucAvf0PAFAB5v7y/2cAGf6E/zf/5PxcAHP/O/1TAV7+lP1CAGL9TvyI/7T9cPu1AGP9QvzyAC38H/yP/6P7qPqi/9/7TPoAAXT7UPtWAXD61vsOAOj5n/ox/xz6afv2/Wn6n/rG/Nj6Pftk/Cz8S/v6+rX7f/xl++36R/2p+yz8BP1C+pn8eP27+Uf7tf6N+l/78/4S+sD87P6n+FD8yv/v+CL7xgCb+Qj82ABq+O78JQGR97z7MAKL+FP71gKJ+Kz80wIO96P8bAMN90n7egQL+KD72wSB9/n8uAQL9s/86ARI9RD+9gSJ9uL+gwO09p7+GgOq9Zf/rQFJ9d3/qwEY9hwBRgJJ93IAOAEm92b/IwAi92wArwBn+P0AqgD9+J7/Sv+C+Ff/0P5K+YUAl/9++h0AGP9z+rj+sv1B+jT/1/1f+y4AYP5J/CL/QP3x+zj+Rfw3/E7/5/yG/Zz/zfzp/S3+YvuB/Rn+8Pos/lz/hPqC/8v+r/ns/rb9Q/hR/6/9"},{"chain":"C","seq":"VLSPADKTNVKAAWGKVGAHAGEYGAEALERMFLSFPTTKTYFPHFDLSHGSAQVKGHGKKVADALTNAVAHVDDMPNALSALSDLHAHKLRVDPVNFKLLSHCLLVTLAAHLPAEFTPAVHASLDKFLASVSTVLTSKYR","first":1,"ss":"CCHHHHHHHHHHHHHHHHCHHHHHHHHHHHHHHHHHHHHHHHCCCCCCCHHHHHHHHHHHHHHHHHHHHHHCCCCCCCCHHHHHHHHHCCCCCHHHHHHHHHHHHHHHHHHHCCCCCHHHHHHHHHHHHHHHHHHHHHCCC","gaps":[],"ssbonds":[],"ca":"kvWE8jz4L/Ty8vD3SfPF8f/37/Gw8Vf3UPEB8qf4NfIx88L41/Gj82T3YPCL86X3g/A+9Pb4PvFk9Vv4UvB19TD3Hu959RD4qO+E9vr4JPBj9+L31O4t9z73Pu7E93j4N+/k+HD4sO4t+RT3iu6d+r32LO/6+gr4f/CO+oL3+/Dw+1j3ifB5/Kj4E/FM+2X5XPJ8+7P4Z/Lq/Bv5EPKO/IH6IfOE+4n6JPSI/Br6u/N+/Sn7zvNs/DH8KPUT/K37sfV3/af7LfWp/Qv9j/Va/Kb93vY6/Pv8W/eg/bX8l/gk/Qj8zPe0/Nn6mPcp/pX6A/lF/iL6kPi1/dP4i/fD/pb4S/gIANH4mPeiAKP3PPZPACX4PvUmAdL4IPU4AP75NfQJAdL68vJ6AFj7/PFMADz6+fKJACX5Z/JWAMj3w/Pj/2P3w/PJ/mb4X/J1/vj3xvJg/on27fOD/dv2D/Op/Lb3NvJp/IT2YPP9+7P14PMQ+8D2evKN+t/2WfJM+mn1pvOU+V/1JvOo+G721vFv+ML1oPIN+JD0dvMk92H1QPJ19uj1wPFR9oT0CfOo9Sj0RPPx9G31sPPI85T00PR89ObzIfW49av0j/bM9Tn0IvYP9tHyB/X49jjz4fXJ9yT0D/fV9z/zIPdM+fny4/ai+Wb08Pe2+Oj08fha+Qn0cfiz+m30pvh1+uH16Pm0+av1oPqm+sf09Pn2+9X0Uvkc/Cr2Sfo4++D2bPkS+xX4GfpE+iD5a/nt+Df5Ifkc+az6Ffgd+lf6N/cp+Zj57vZ6+OP6fPbI+XL7iPUV+lz6AvWv+GX6xPTK+Nr7C/QU+qj7PfN7+Yz60vJe+HH7a/JN+Yj8n/Eg+pf7+PDm+BP7s/Bo+HX8FfC6+c38LO+u+aL72e45+ID7P+7E98n8iu2W9jH8k+4T9kj70O9V9g/81e/39Kf8GvFW9CT9NvGN8+D79/C39Pj67/F29c/78vJm9I/7rvJe9Bf6wfLZ9fj5B/Tr9bb6mPTb9Nn5HPSO9aP4t/Tc9gb5BPY19lP5/vWX9fT3r/Xj9kj31PZ+9wb4rvdX9qT3VveQ9jf2mfcF+F328PjX9/32WPm09h32NPqD9zT17/pR+Df2MfyX9+71"},{"chain":"D","seq":"VHLTPVEKSAVTALWGKVNVDEVGGEALGRLLVVYPWTQRFFESFGDLSTPDAVMGNPKVKAHGKKVLGAFSDGLAHLDNLKGTFATLSELHCDKLHVDPENFRLLGNVLVCVLAHHFGKEFTPPVQAAYQKVVAGVANALAHKYH","first":1,"ss":"CCCHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHCCCCCCCCHHHHHHHHHHHHHHHHHHHHHHHHHHHCCCCCCCCHHHHHHHHHCCCCCHHHHHHHHHHHHHHHHHHHCCCCCHHHHHHHHHHHHHHHHHHHHHCCC","gaps":[],"ssbonds":[],"ca":"kPjb++MBBPg2/TICkfZ//UUCHfbr/kMC//RZ/ykDAPRB/w4CePTk/aYBZfRa/QkDB/Pn/S8Dj/JZ/eIBC/MC/FICafLx+6kDIfGX/EkD3/CJ+0YCZ/Fv+h0DWPDC+hYEV+9S+hIDDPAI+dcCmu+291oD7PAU96wDV/C09bkDwu/H9V0C3vCN9rwB5/Gw9VwCUfF89LwBLPEl9WkAj/Ko9V4AQfNs9NEAZfKS8/b/mPJj9L7+DPRi9Az/GfTl8vr+SPPn8rz99PMB9Pr8XPWl82D9T/Um8or9tfb/8QL+Rfad8k3/h/Vd8aH/1fbE8AMArvZC8WgBTvW48IoBXPVO7xMBsvTj7lcCh/PM7x8C8fK37koBcvLK7uT/5vIF8DH/2PJ478/9x/Fl8Fn9UfHN8ZT9E/BO8Tb+1fBW8A//w/Fp8X//tvBv8rr/zu+J8XwA5vDt8EsBoPA68b4CEvIy8RMDW/I48goCTvEZ86ECw/Hh8gUEJvM685oDvvJs9NECDPL39AIERvPE9NMEPvRr9egDTfOO9roDEfOy9i4FhfTy9lcFhvTW9yQEZ/OS+MkENfTK+AYGUvVX+TgFZfRO+o4EEvTd+uUFf/VC+wYG7vWr+6oEE/dn/EIFoPcv++MFiPce+toE5/iS+RUFwPhu+YoGX/fl+HoGw/fV94IFI/mJ9wQGwvhE9rUG7/e+9ZUFDPkZ9qsE+fkz9WsF7Pgq9HgFsvgo9P8DJPoM9MQDofof89QEcPlC8hAFm/hl8tYDqPmg8ssCvvh28/0BWfk89N8AAvmx9R8Bn/jP9a//Wvcg9RYADPdN9vUAFPco97//OfY/9vH+NvU59ggASfW09xgA4vTi96/+0/PY9sz+TvOS9/v/O/PW+DX/cvId+Cb+hPGQ9y3/S/Hr+ML/B/F1+Wb+EPBa+Bf+ce+D+Gz/UO//+XH/Ie9I+gD+J++8+6/9fO8L/Bv/1/B7+97+SfG4/C7+pfL3/Jn9GPPG/cj+mvK4/Lr/SfOm++z+jfRr/OH+hPR6/F8AQPQE+3sAZPW4+pP/TvZu+4IAwfW7+rABzvVm+QoBPPej+aQAh/cb+gYC8/bo+K0CtvcB+MQB9vi/+BMCt/i2+IsDbvhA93gDqfn79qwCgfrb94YDAfvR9ncEc/vd9WsD2vxo9X8D"},{"chain":"E","seq":"VLSPADKTNVKAAWGKVGAHAGEYGAEALERMFLSFPTTKTYFPHFDLSHGSAQVKGHGKKVADALTNAVAHVDDMPNALSALSDLHAHKLRVDPVNFKLLSHCLLVTLAAHLPAEFTPAVHASLDKFLASVSTVLTSKYR","first":1,"ss":"CCHHHHHHHHHHHHHHHHCHHHHHHHHHHHHHHHHHHHHHHHCCCCCCCHHHHHHHHHHHHHHHHHHHHHHCCCCCCCCHHHHHHHHHCCCCCHHHHHHHHHHHHHHHHHHHCCCCCHHHHHHHHHHHHHHHHHHHHHCCC","gaps":[],"ssbonds":[],"ca":"HQjnCpoKZwmdC8YKCAo0CwwMIQvzC70MKQwMCycMkgtFC80KmwvCDPcKCA20DGALXw3RCzsKvQy9DEEJaw3yDdEJvA5BDdYJnA7CDHAIDA4HDucHEg/UDqAIFBAfDsoHWQ9uDogGmg/cD9QG6Q+8EK0Fvg+VD8QERw57DwEFAg4sELkD1A5ID9wCTw4XDpMD8QyaDlcDNg3DDuMB0w1pDdkBpQzGDH0CzAtyDXUBrQz1DFoApwyTC+UAKguiCwcB8QoZDKD/1gsJCxb/XQvrCfb/7wlPCuv/qgkUC6X+PggqCwP/nAg/DP7/AAkZDdT+kAdZDX/+lgdZDpr/rQglD/v+MghbD5b9xAi7EJn9IApLEAn+dAsXEG/9pgu7DgL+6gxlDk79Hw4QDh3+tA5ID7f+dw0VEIz+lQ1YEU7/Gww/EYP/QAzrDyMAXA12EPwAiAycEW8BWQvEEL4BOQzPD3kCrwzuEFUDRwtPEagD6QrqDwcEKwzID9IE7QsPEYsFjAqfEOYFIAtgD3EGGwwqEDwH8wrsEMgHOAqpDxEIZAsgD9MIgQtgEKMJDwo2EPgJAgq9DhoKLQnzDlELLAjMD6EKOQhvDy8JxAaTD+MIzQYNESgJKghFEZ0IvQeYEFsHXAYnEVcHlAYOEiwGOgf4EGUFFQYKEKcFHwUKER8F+wU6Ee8DCwbJD5ADpASED/cD/AOiED0D4AQEER4C4gX6D8MB+wTYDh8CFwbZDfwBjQV4DCQC9gX7C4ADrAbLCvACuweuC2wCMAgXDMYDpwivCgAEeAm2CsYCGwr+CyQDWgp+C4cEBQtFCgEE7AsNCxsDQwz2CzcEpwzOChIFdA1GCu0DHw6bC8QDeg60CzUF/g5OCjYF2A+bCgcEXhDLC8AEbBB0CzAGEBEaCkIGdBFECqwHLRDYCi0ILg8MCmkHHQ/3CGcI9Q0HCIsIZw3WCK0JlA0gCvYIBQ1+CbsHywsiCYAInwt5CiMJ0AsqC9UHzwpJCjAH0AmTCkMIJAoEDCgI7wkcDK4GrwhXC+MGMQhUDOYHgwh8DQUHyQfXDOYFogacDM8GlwYPDiwHwgaADsUFkgWsDWYFtgTrDZUG1gPrDucFjwM7Dp0ELQLxDQ8F"},{"chain":"F","seq":"VHLTPVEKSAVTALWGKVNVDEVGGEALGRLLVVYPWTQRFFESFGDLSTPDAVMGNPKVKAHGKKVLGAFSDGLAHLDNLKGTFATLSELHCDKLHVDPENFRLLGNVLVCVLAHHFGKEFTPPVQAAYQKVVAGVANALAHKYH","first":1,"ss":"CCCHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHCCCCCCCCHHHHHHHHHHHHHHHHHHHHHHHHHHHCCCCCCCCHHHHHHHHHCCCCCHHHHHHHHHHHHHHHHHHHCCCCCHHHHHHHHHHHHHHHHHHHHHCCC","gaps":[],"ssbonds":[],"ca":"XwppBSP+FQucBdX8cAw2BuP8IA3VBr/7gA5OBmr7JQ9xBx/8SQ5BB1L9gA7LBVL9+A8HBkT96Q8LB1r+NA8WBkD/HxD4BO7+XRHHBRP/9hBHBmoAfBDzBOMAzhFdBJIAYxI5BaIBWRHeBKACqBHwA7sDURBCA9IDjRDBAjIF2RAWBMkF0g/PBPkEyQ7GAzkF+g7YA68G8w5TBacGuA1aBdQF9AxcBKIGVg39BPAH8wxeBoAHpQvdBf8GYAtRBVoIywuXBgQJJwubByAI3AnYBvgHvgkRBj0JdwhjBdwIRQmEBPMH1wneAykJkwgVAzMJNAkDAl8IfAr1AR8JJArJAY8K3gp9AJIKIww4AUYKPgypAa8LiAwIAy4MBgwVBEALvgsfBUoMugwpBuELbg2TBqAKsA4BBi4LCg63BIgLcg2aBCsKrw70BG0JjQ8QBDoKng7nAjsKRQ+/AYUJ+Q0vAQIJnw2CAm0I9Q6JAsUH1w4mAUMHdw1fAboG9Q2hAhoG/g7uAU8FBQ7oANsECg3zAXUECg7DArYDrA6JASgDXQ0lAZECSQ2OAhkCmA5gAmQBAA41AbEA8AwQAiMA9A0EA5z/ig7jAdr+NQ2PAUb+pwzmAvn9FQxPArr8MwtrAYb98QrvAeb+lQlbAQj/CwoEAJ7+QAsaAHr/dgqFAK0APQmy/3MAiQm4/okB+wnC/4ECwQiOADgC4Qdi/3kCoAgQ/7kDhAhzAEMEDQdnAAgEqwYH/2sErwer/nEFOgjv//sF/wbKANoFzwcDApIFCgcyAxkFwgeZA9cDvQcHBUQE7giaBBAFuAlWBNIDfQnABWgD6wlABsAEKQtrBa4EaAvqBU4DcgtWB8QDVQweB+8EOQ1aBgYEUQ2QBycDqg1gCFoEsw5hB8cETw9lB2wDVg/kCHAD5g/kCM8E9xDvB2UEWhF6CA4DJBHqCVYDWBHGCiQCehGTCUcBBhBLCX0Bmw9XCoQAMQ6+CjsALQ7yCfv+xQ6+CKn/vQ3jCLkArQz0CLD/JQ2sBxP/Jg0PB20AwguDB7gAWQvEBoD/EAyFBd7/kQuSBUMBKArEBc0AVwqnBNT/0AqzA90AsAkfBMEBrAjhA7EASAmSAlIAOAkoAsEByweQAtsBVwftAZgA8AaYACgBGwYjAUICsQSzAEAC"},{"chain":"G","seq":"VLSPADKTNVKAAWGKVGAHAGEYGAEALERMFLSFPTTKTYFPHFDLSHGSAQVKGHGKKVADALTNAVAHVDDMPNALSALSDLHAHKLRVDPVNFKLLSHCLLVTLAAHLPAEFTPAVHASLDKFLASVSTVLTSKYR","first":1,"ss":"CCHHHHHHHHHHHHHHHHCHHHHHHHHHHHHHHHHHHHHHHHCCCCCCCHHHHHHHHHHHHHHHHHHHHHHCCCCCCCCHHHHHHHHHCCCCCHHHHHHHHHHHHHHHHHHHCCCCCHHHHHHHHHHHHHHHHHHHHHCCC","gaps":[],"ssbonds":[],"ca":"BgKZDZ4HrAAZDQEIwv9BDu8HZv5WDpUIyP0MDkMHq/7bDC4HQ/5eDIcI1/yYDCkIB/3QC+gGxP21CpAHwfybCqQIn/uaCq4HP/yXCckGnfy1COoHQPvjCHAIo/ofCFEHqfsLB2oHKPvRBskI8PpjBRgJjPsFBckH5vxrBUUIU/0CBHsI3PyVAyIHjf26BHkG1v6IBC4H2/4dA8MGhP6EA14Flf+OBFoFjwCFA8kFJgCKAsAEPgCdA7gDngHyAzQELQKQAjYEogFgAtgCDQKtAz4CWAPJA/gC5ANoAj8DHwXqAusDRwRPAxUFDwTZAVMFdwW8AcsFAQVLAhsH+QM9AUwHsQTv/xwHBgRj/1IIsAKy/8AHuQHj/vsGnQHa/9cFoAAW/w0FYf+2/5AEZP7L/6oFbv+I/7AG6P6r/xIIPwAsAHMILwBBAW4Hz/6ZAeMHPf+uAU4JXwCSAv4Ie/9mAyAInP6mA0sJx/8GBCgKQAAABR8J6P6aBekIvf66BWQKAwB7Bn0Ki/9hB2QJQf6YBx4KA/8ACFML3P/jCHUKpv6VCe8JKP7FCVILef9mCpcLvv8uC1oKRABIDDYLAgFmCyUMiQFaCjcL6QIsCsELUwLsCRoNSQH5CJ8MNAI1CLgLWAMaCKwMRQOgBuEMPgNiBmgLXgRKBxELKwWYBhsMwwRABZgLDAWMBSwKUQZDBncK8gZOBWcLUAb/AyULswXiA8oJpQbMBBsJ2QXiBN8Higa+BdwG3gUZB8EGlQXmBk8FjQThBaIFrgPVBlsGaAOHBw8F+gI7BnUEAALmBYYFhgFQB4UFOgE9BxMEgADzBToEuP+FBlgFVf+nB3QE6/66BlkDIP7qBVMEcv0jB9YELv2fB3IDk/xNBhgDqvtZBkIETvvLB14EwvpQCBIDB/ppCcADHvvxCZwEY/yyCeADW/wNC0EDmf27C8gCsv2CDAsEfP1WC+4Ec/6YChYEgP+gC1YENf+wC8kFQ/80Cu8FkAAkCjoFHwEpCyQGlABxClEHNAEkCewGfgLQCaMGbwJqCgEILAIZCaIIUwOGCOEHNgSiCVEI2QNmCb8JDATtB6AJagUcCA0J1QU8CfEJngZnCOUKUweYB94JnAhGCBoK"},{"chain":"H","seq":"VHLTPVEKSAVTALWGKVNVDEVGGEALGRLLVVYPWTQRFFESFGDLSTPDAVMGNPKVKAHGKKVLGAFSDGLAHLDNLKGTFATLSELHCDKLHVDPENFRLLGNVLVCVLAHHFGKEFTPPVQAAYQKVVAGVANALAHKYH","first":1,"ss":"CCCHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHCCCCCCCCHHHHHHHHHHHHHHHHHHHHHHHHHHHCCCCCCCCHHHHHHHHHCCCCCHHHHHHHHHHHHHHHHHHHCCCCCHHHHHHHHHHHHHHHHHHHHHCCC","gaps":[],"ssbonds":[],"ca":"8gTsAyf+cwSiAqP9/QJpAp/9ewIEAaf9WAGrAL78YADEAN/94QAdAkL+0wCfAtz8av82Aqf8Df+7Av/9d/8fBKP97/4aBD/8mf2FA5f8X/2HBKf95v2bBcj82vxHBcn72vvLBcb8lvwSBwf9HfxlCIb8dv35CD78+fxfCiv8W/xLCoT9aP2ECT3+b/5VCo399v2kCw/+rf0BC2H/Cv9tCo3/yf+nCyL/9P6FDAAAKf+oCzMBoACmC/UAnwAjDQEB0P8hDUACewAFDAID3gFmDJoCzQHlDW8COAMFDggC1gJnDbkAHgKqDmIAdQM9Dw8AQAPUDqL+5AFlD3T++gHREN3+WwE0EZT9KgBcEOb9mP91EbL+4/49Efz/bf8VEMAASf+xEBsCSf69D6gC6P1PDmACpPzTDssBYv3DD+cAS/6qDnUAQ/2iDTIAavyaDnj/g/06D67+R/3xDjj9u/7rDuX8+v7kDfT97v0KDVX9a/44DfD70f/hDFL8XP+6CyT9pv4vC/X74f9RCyD7xQC4CiX85f+NCWr8q/91CfX6HAEnCbb6GAE8COD78P+FB0T7rwBaB/351AHSBsb69AC3BT/7+gAqBd/5dAL+BPD5ogJqBE37pAOQA6H6eQTBBFn6OQTsBTj7lgV+BhH7aAWNBpv5BgQOB7n5bQQvCJv6xwV8CA/6agW/CVv5jQRICnP6rQXzCV/7mwbQCpr6igXYC4j6TgXlCwH8wwbwC0j8TAflDEX7IgbDDf36PwWrDS/8RAZuDUD9VgWVDAv+8QXRCyv/jwVeCur+JQVMClUA4wPzCuP/kgPACQ//tAPpCEcAxQLNCQMBxAHRCev/0QFWCNf/cQErCEMBXwAxCSgB0P98CPX/u/84B70A8P7tB8wBEP5/CMEA0f0qByQAg/2UBnkBlPyzB8kB5vuJB3sAy/sOBnIAqfvJBeIBr/tVBDAC9vv4A8MAU/2HBPwAyP1PA7QBJP8eA0wClv9OAiQBHf9UAykAyf9hBPsACAGTAwkBAgGJA4n/xgABBWz/5AFPBV0AzwKcBHH/SwJcBUf+WAKrBvX+wwNtBl//JwTnBQv+mQMcB139TgQMCEn+kAVNBwf+UAVcB4/8FwXWCKr8UAYHCX39HwcwCJL8rAc3CaP7EQg6Cqn8eAmnCp78"}],"hets":[{"type":"heme_fe","chain":"A","xyz":[-10.25,-39.39,-7.47]},{"type":"heme_fe","chain":"B","xyz":[-4.21,-3.86,-12.61]},{"type":"heme_fe","chain":"C","xyz":[-24.28,-12.16,-23.1]},{"type":"heme_fe","chain":"D","xyz":[-25.23,-29.65,8.89]},{"type":"heme_fe","chain":"E","xyz":[21.93,39.38,7.73]},{"type":"heme_fe","chain":"F","xyz":[27.57,3.83,12.53]},{"type":"heme_fe","chain":"G","xyz":[7.46,12.16,22.86]},{"type":"heme_fe","chain":"H","xyz":[7.25,29.75,-8.89]}],"mrna":{"kind":"real","source":"NM_000518.5_cds_NP_000509.1_1","nt":"AUGGUGCAUCUGACUCCUGAGGAGAAGUCUGCCGUUACUGCCCUGUGGGGCAAGGUGAACGUGGAUGAAGUUGGUGGUGAGGCCCUGGGCAGGCUGCUGGUGGUCUACCCUUGGACCCAGAGGUUCUUUGAGUCCUUUGGGGAUCUGUCCACUCCUGAUGCUGUUAUGGGCAACCCUAAGGUGAAGGCUCAUGGCAAGAAAGUGCUCGGUGCCUUUAGUGAUGGCCUGGCUCACCUGGACAACCUCAAGGGCACCUUUGCCACACUGAGUGAGCUGCACUGUGACAAGCUGCACGUGGAUCCUGAGAACUUCAGGCUCCUGGGCAACGUGCUGGUCUGUGUGCUGGCCCAUCACUUUGGCAAAGAAUUCACCCCACCAGUGCAGGCUGCCUAUCAGAAAGUGGUGGCUGGUGUGGCUAAUGCCCUGGCCCACAAGUAUCACUAA","note":"Real human mRNA coding sequence (NCBI RefSeq)."},"uniprot":"P68871","player":"B","initMetRemoved":true},{"key":"lysozyme","name":"Lysozyme","pdb":{"id":"1LYZ","title":"REAL-SPACE REFINEMENT OF THE STRUCTURE OF HEN EGG-WHITE LYSOZYME","organism":"Gallus Gallus","method":"X-RAY DIFFRACTION","resolution":2.0},"chains":[{"chain":"A","seq":"KVFGRCELAAAMKRHGLDNYRGYSLGNWVCAAKFESNFNTQATNRNTDGSTDYGILQINSRWWCNDGRTPGSRNLCNIPCSALLSSDITASVNCAKKIVSDGNGMNAWVAWRNRCKGTDVQAWIRGCRL","first":1,"ss":"EEECHHHHHHHHHHHCCCCCCCCCHHHHHHHHHHHCCEEECEEEEECCCEEEEECCEEEECCCCCCCCCCCCCCCCCCCHHHHHCCCCHHHHHHHHCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC","gaps":[],"ssbonds":[[5,126],[29,114],[63,79],[75,93]],"ca":"KQEK/FL8HAGW/XX7vv8G/nX7Lf/g/mb6t/4pALj6P/3n/0z6bf12/ur6+P3m/jP88PzT/0b81PvF/jP8hvzl/Rb9lPzm/iz+MPsb/w3+4fq3/Q3+k/vf/XX/4foU/zkA9fspAMf/D/sQARb/rPoYAgwAQ/uHAQkBcvt6AiwC7vpuAyIBRPw6AywAx/sLA9D+Fvz3Ae39BP2vAjD9w/0ZA2v+Bf6oAZH+aP5SASP9Yv96AgP95v8lAj/+IQDVADP+vwA3AaX8wQErAhb9CQJYAVj+HQIIAMH9CQIcAEb85wAb/zP8xwE0/qv8XgF1/eD91QLD/Bn+jgMG/hn+TQQn/m7/+QRj//P/+gWS/wkBIQboAK0BeAcQAaoC2gaTAAUEpQYO/8ADWwVj/0gD3gQB//kBrwNC/yIB8AIn/msAzgH5/Wj/7gDt/oX+rADG/6f/EALT/1IAugFq/6EB1QKS/50CWQOK/poDmwNW/70EFgJj/wgFQwGk/gwE1AFb/cAD6QKI/EsEGAQE/GED+QSA+1cEFAaB/DgEnQXL/aMEvgXY/R4G2ATz/ncG0AMn/hgGgAIu/qkGrQFo/cYFfgBP/q0Fvv+P/X0ELgBT/BsFhADC+7MDAgJm+0IDhgJt/CwCjQJs+zUBHAE4+y8BKQGO/KQAxwE5/GL/7gAk++P+GwBf+7T93v6H+4X+t/7X/Db/5P1a/EsA8v6c/EIBXP/R/eMAH/5w/qoAm/3R/fkB5f5V/pcCxP6l/9kBdP3A/4QCJv77/+wDGv/vAGcDOf7CAcMCP/3CAQwER/7wAQ8Fdf5hA+kEIP/yA7MDaP6CA50CDP9AA2EBIQBIBOABuQASA4QCIgHQAiIBRAK3A9AA9QGPA0//YwDlAzb/uQAOBQAA2wGYBSP/SgEUBcH9xf/FBOD9SP+yBQP/lv7BBnL+nP5RBvD8Z/3NBTP8ov1IBKv8Uvz5A9r7Jf0GBJL6w/22AiP7ZfwKAhD79fubAtT5rfuoAcX4ZPugANT5NfrA/+f5+vnT/1b7"}],"hets":[],"mrna":{"kind":"real","source":"NM_205281.2_cds_NP_990612.2_1","nt":"AUGAGGUCUUUGCUAAUCUUGGUGCUUUGCUUCCUGCCCCUGGCUGCUCUGGGGAAAGUCUUUGGACGAUGUGAGCUGGCAGCGGCUAUGAAGCGUCACGGACUUGAUAACUAUCGGGGAUACAGCCUGGGAAACUGGGUGUGUGCCGCAAAAUUCGAGAGUAACUUCAACACCCAGGCUACAAACCGUAACACCGAUGGGAGUACCGACUACGGAAUCCUACAGAUCAACAGCCGCUGGUGGUGCAACGAUGGCAGGACCCCAGGCUCCAGGAACCUGUGCAACAUCCCGUGCUCAGCCCUGCUGAGCUCAGACAUAACAGCGAGCGUGAACUGCGCGAAGAAGAUCGUCAGCGAUGGAAACGGCAUGAACGCGUGGGUCGCCUGGCGCAACCGCUGCAAGGGCACCGACGUCCAGGCGUGGAUCAGAGGCUGCCGGCUGUGA","note":"Real chicken mRNA coding sequence (NCBI RefSeq)."},"uniprot":"P00698","processing":{"signal":[1,18]}},{"key":"gfp","name":"GFP","pdb":{"id":"1GFL","title":"STRUCTURE OF GREEN FLUORESCENT PROTEIN","organism":"Aequorea Victoria","method":"X-RAY DIFFRACTION","resolution":1.9},"chains":[{"chain":"A","seq":"ASKGEELFTGVVPILVELDGDVNGHKFSVSGEGEGDATYGKLTLKFICTTGKLPVPWPTLVTTFSYGVQCFSRYPDHMKRHDFFKSAMPEGYVQERTIFFKDDGNYKTRAEVKFEGDTLVNRIELKGIDFKEDGNILGHKLEYNYNSHNVYIMADKQKNGIKVNFKIRHNIEDGSVQLADHYQQNTPIGDGPVLLPDNHYLSTQSALSKDPNEKRDHMVLLEFVTAAGITHGMDELYK","first":1,"ss":"CCCCHHHHCCEEEEEEEEEEEECCEEEEEEEEEEEECCCCEEEEEEEECCCCCCCCHHHHHHHHCCCCHHHCCCCHHHHHHCHHHHCCCCCEEEEEEEEECCCCEEEEEEEEEEECCEEEEEEEEEEECCCCCCCCCCCCCCCCCCCEEEEEEEEHHHCEEEEEEEEEEECCCCCEEEEEEEEEEEECCCCCCCCCCCEEEEEEEEEECCCCCCCCEEEEEEEEEEECCCCCCCCCCC","gaps":[231,232,233,234,235,236,237,238],"ssbonds":[],"ca":"ZvZ+/IQACfdX/Xn/rvfz/DD+K/nz/BD+T/lo/Gz/IvkL+9z+cPol+yX+Gvs4+3f/hvob+j4Aufs5+RYAMP1w+QQAgP1B+s7+0/5A+hD+ef+W+/D9ZQAZ/Oj8HwFd/R798gEU/hr8oAJc/0T8cgMxAF/7EwRUAQT8BAVvAtn7hQUyAwP9ZwZaBLb8tgarA2r7CgdaAgn8MAZaAWD7ygUKAO/7uQQH/9z7KQQd/tz8PAP5/Lr8fQJf/Nz9kAE/+xf+xQDA+jz/Y/+M+rf/Uv5K+1wARf3X+kkBP/zh+3sBefsI+20CmPwm+18DDv1z/N4CY/7t+40Cbv8C/H0BtQBL+0cBmQHS+zMA/AKg+7v/pwOo/N/+4wR//Av+qgWb/Wj90QUZ/Qf8zgYl/qX72Qfw/an83QeT/gD+vwZ4/1v+QgfbAFP+UwZSAWj/BAayAL4AAgWZ/60AJQQzALsB3gNqAeAAHwOSAOT/QALJ/9AACAGjAKYAPgGmACz/UgEt/wz/QQDx/g0Aqv8NALYAi/+q/1n/gf6b/l3/iv0T/2QAd/xA/sv//vwx/bMAjfz5/ecBpPtD/dECYPoM/uwCifmp/RgEKPhB/bEDj/eF/iUEa/hX/0UDbviD/goClfeO/2cByfhvAHIBv/mP/7oAE/pbAIL/P/uB/zP/ifo2/vr+YPnj/lP+QPpW/zX9ovrx/d783Po7/fD7Fvtu/hf76vsO/yL8UfxqAIP8Z/1gAUH8Kv7BAXP9+P4AA2j90/+dA3P+xACtBML+ngFNBOj/XQJnBYkAkAMKBVYBwQMgBlQC+gTsBg4CNAUZBtcApwS1BYP/XgMhBRX/1QLyA2L+tgEOBGz9FwHDAhb9AwA/Aj38iv/hAFP8fP4EAMf76/35/qb8C/3//fb7xvyP/Lf7gP33+5b67fyb+oj6+/wE+uP7B/7i+nv89/0+/AT9B/8Q/Wf8l/9d/s38XQAM/7n7EAFIACT80gFoAZr7oQI4AoT8agN1A1b8LwQOBHD94wRVBW39hQVbBkn+NwZaBR7/cwfABdT/nwjZBJj/6wgCBQsBgwfoBIAB4gbPA0QCYwYwAwQBhQc+AwsAaQgaAzUBvQfTAZ0BnQcwAg0DSAaMAT4DKAZdACAEogUn/3YDWAQX/zYE+gKs/zoE+AFFAC8FfQBFAEwFs/9TAZ8ETv66AWwE4/0PAgoDxfwIA/ACwvvkAt0BtvrOA18B2vnBAy0AF/qvBAz/tvjBBHv+L/mcBV39K/qcBNv8WPlpAzL9f/r6Agj+LPsvA1b/P/wNBOP/MP13A90AKf4kBMYBJf+nA8QCiADjA0MDhAHGAlgDjQLSAmkEzgMrAvkD0AToAQYFKAZwAr0EUQewATIFugfLAhoGdQbPAt8GuQXiAyUGjgS7A0IFawQSBM0DBAN7BIADYwIXBDgCIgHWBPABPQAVBAMBL/+oBCoAZv6uA23/Sv2XA3D+lfxiAvX9oftgAs/89PoyAS78cfuxAOD6HPokAJD6yPikACj6+fcOAEP7ivelAI38hPioAKn9S/jJACT/ofgpApX/6/gUAgwBoPjcAkMC5PlOA+0CnvovApMDAvyyAacD0vx8AHYDp/0GAJUE5f6B//MDCQC5/n4EPAFD/r0DcgJz/QQEogNb/RgDkQQ2/AcDkwWJ+yoCfwUr+qAB0gan+Q4C5QbD+NgAxQbn+eT/9QeA+kL/PAeQ+4P+8gbd/Bv/lwWk/Kb/jATw/K0AkAMI/E8BWwLN/MoBTAFR/LkCKgA8/fAC3/44/a8D1P03/lQDgvxw/vQDfft+/7oD+fpIAN8EYPqTAUcF6vhqAfsE6Pf1APwFAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACA"}],"hets":[],"mrna":{"kind":"real","source":"M62653.1_cds_AAA27721.1_1","nt":"AUGAGUAAAGGAGAAGAACUUUUCACUGGAGUUGUCCCAAUUCUUGUUGAAUUAGAUGGUGAUGUUAAUGGGCACAAAUUUUCUGUCAGUGGAGAGGGUGAAGGUGAUGCAACAUACGGAAAACUUACCCUUAAAUUUAUUUGCACUACUGGAAAACUACCUGUUCCAUGGCCAACACUUGUCACUACUUUCUCUUAUGGUGUUCAAUGCUUUUCAAGAUACCCAGAUCAUAUGAAACAGCAUGACUUUUUCAAGAGUGCCAUGCCCGAAGGUUAUGUACAGGAAAGAACUAUAUUUUUCAAAGAUGACGGGAACUACAAGACACGUGCUGAAGUCAAGUUUGAAGGUGAUACCCUUGUUAAUAGAAUCGAGUUAAAAGGUAUUGAUUUUAAAGAAGAUGGAAACAUUCUUGGACACAAAUUGGAAUACAACUAUAACUCACACAAUGUAUACAUCAUGGCAGACAAACAAAAGAAUGGAAUCAAAGUUAACUUCAAAAUUAGACACAACAUUGAAGAUGGAAGCGUUCAACUAGCAGACCAUUAUCAACAAAAUACUCCAAUUGGCGAUGGCCCUGUCCUUUUACCAGACAACCAUUACCUGUCCACACAAUCUGCCCUUUCGAAAGAUCCCAACGAAAAGAGAGACCACAUGGUCCUUCUUGAGUUUGUAACAGCUGCUGGGAUUACACAUGGCAUGGAUGAACUAUACAAAUAA","note":"Real Aequorea victoria cDNA coding sequence (Prasher et al. 1992, GenBank M62653)."},"uniprot":"P42212","chromophore":[65,66,67]}],"variants":[{"clinvar":"VCV000015333","title":"NM_000518.5(HBB):c.20A>T (p.Glu7Val)","classification":"Pathogenic"},{"clinvar":"VCV000015402","title":"NM_000518.5(HBB):c.118C>T (p.Gln40Ter)","classification":"Pathogenic"},{"clinvar":"VCV000015417","title":"NM_000518.5(HBB):c.126_129del (p.Phe42fs)","classification":"Pathogenic/Likely pathogenic"}]};
+
+/* ---------- small helpers ---------- */
+const $ = s => document.querySelector(s);
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const lerp = (a, b, t) => a + (b - a) * t;
+const ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+const easeOutBack = t => { const c = 1.7; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function hashStr(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
+function toast(t, ms = 2600){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),ms);}
+
+/* ---------- save: every local file shares one storage origin, so keys are prefixed ---------- */
+const KEY = 'ribosome-rush.';
+const store = {
+  ok: (() => { try { const k = KEY + 'probe'; localStorage.setItem(k, '1'); localStorage.removeItem(k); return true; } catch (e) { return false; } })(),
+  get(k, d) { try { const v = localStorage.getItem(KEY + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(KEY + k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+};
+const SAVE = Object.assign({ v: 1, built: {}, notes: {}, mute: false }, store.get('save', {}));
+let warned = false;
+function save() { if (!store.set('save', SAVE) && !warned) { warned = true; toast('This browser won’t keep your progress between visits (storage is off).', 4200); } }
+
+/* =====================================================================
+   THE GENETIC CODE (standard table, NCBI table 1)
+   ===================================================================== */
+const B4 = 'UCAG', AA64 = 'FFLLSSSSYY**CC*WLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG';
+const CODE = {}; { let i = 0; for (const a of B4) for (const b of B4) for (const c of B4) CODE[a + b + c] = AA64[i++]; }
+const AA3 = { A:'Ala',R:'Arg',N:'Asn',D:'Asp',C:'Cys',Q:'Gln',E:'Glu',G:'Gly',H:'His',I:'Ile',L:'Leu',K:'Lys',M:'Met',F:'Phe',P:'Pro',S:'Ser',T:'Thr',W:'Trp',Y:'Tyr',V:'Val' };
+const COMP = { A:'U', U:'A', G:'C', C:'G' };
+/* bead colours by side-chain character (a common teaching grouping) */
+const AACOL = {}; for (const c of 'AVLIMFW') AACOL[c] = '#ffb020'; for (const c of 'STNQYC') AACOL[c] = '#3ddc97';
+for (const c of 'KRH') AACOL[c] = '#4f8bff'; for (const c of 'DE') AACOL[c] = '#ff5d73'; for (const c of 'GP') AACOL[c] = '#b07cff';
+const BASECOL = { A:'#ff5d73', U:'#3fa7ff', G:'#ffc53d', C:'#3ddc97', I:'#e2ddf2' };
+/* Shape language for pairing: A and G carry tabs, U and C carry notches; triangles for A·U, squares for G·C.
+   A tab only seats in the matching notch, so a fit can be seen before it is understood. */
+const SHAPE = { A:['tri', 1], U:['tri', -1], G:['sq', 1], C:['sq', -1], I:['round', 1] };  // inosine: a rounded, accommodating tab
+/* The anticodon that reads a codon by Watson–Crick pairing, written 5'→3' as tRNA databases do. */
+const anticodon5 = codon => [...codon].reverse().map(b => COMP[b]).join('');
+/* Pairing. Codon bases 1 and 2 must make Watson–Crick pairs with anticodon positions 36 and 35.
+   Codon base 3 meets anticodon position 34 (the anticodon's 5' end), where Crick's 1966 wobble rules apply:
+   G34 reads C or U, U34 reads A or G, I34 (inosine) reads U, C or A, C34 reads G, A34 reads U.
+   Stylization noted: real tRNAs carry many chemical modifications at 34 that widen or narrow these rules;
+   the game uses Crick's original set throughout. */
+const WOB = { G:'CU', U:'AG', I:'UCA', C:'G', A:'U' };
+function pairAt(codon, anti5, j) { const a = anti5[2 - j]; return j < 2 ? COMP[codon[j]] === a : WOB[a].includes(codon[2]); }
+const reads = (anti5, codon) => pairAt(codon, anti5, 0) && pairAt(codon, anti5, 1) && pairAt(codon, anti5, 2);
+const ALL64 = Object.keys(CODE);
+/* The amino acid a tRNA with this anticodon could faithfully carry: every codon it reads must code the same
+   amino acid (a tRNA that read two different ones would scramble the code), and none may be a stop. */
+function tRNAaa(anti5) { const aas = new Set(ALL64.filter(c => reads(anti5, c)).map(c => CODE[c])); return aas.size === 1 && !aas.has('*') ? [...aas][0] : null; }
+
+/* ---------- decode a protein record ---------- */
+function decodeCA(b64) {
+  const bin = atob(b64), n = bin.length / 6, dv = new DataView(new ArrayBuffer(bin.length));
+  for (let i = 0; i < bin.length; i++) dv.setUint8(i, bin.charCodeAt(i));
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const x = dv.getInt16(i * 6, true), y = dv.getInt16(i * 6 + 2, true), z = dv.getInt16(i * 6 + 4, true);
+    out.push(x === -32768 ? null : [x / 100, y / 100, z / 100]);
+  }
+  return out;
+}
+const PROT = {}; for (const p of DATA.proteins) PROT[p.key] = p;
+
+/* =====================================================================
+   AUDIO — all synthesized with Web Audio
+   ===================================================================== */
+let AC = null, master = null;
+function audio() {
+  if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); master = AC.createGain(); master.gain.value = SAVE.mute ? 0 : .55; master.connect(AC.destination); } catch (e) { AC = null; } }
+  if (AC && AC.state === 'suspended') AC.resume();
+  return AC;
+}
+function tone(f, d, type = 'sine', g = .25, f2 = null, delay = 0) {
+  if (!audio()) return; const t = AC.currentTime + delay, o = AC.createOscillator(), v = AC.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
+  v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(g, t + .008); v.gain.exponentialRampToValueAtTime(.0008, t + d);
+  o.connect(v); v.connect(master); o.start(t); o.stop(t + d + .02);
+}
+function noise(d, fq, g = .2, q = 1, type = 'lowpass', fq2 = null, delay = 0) {
+  if (!audio()) return; const t = AC.currentTime + delay, n = Math.ceil(AC.sampleRate * d), buf = AC.createBuffer(1, n, AC.sampleRate), ch = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) ch[i] = Math.random() * 2 - 1;
+  const s = AC.createBufferSource(), f = AC.createBiquadFilter(), v = AC.createGain(); s.buffer = buf; f.type = type; f.frequency.setValueAtTime(fq, t); f.Q.value = q;
+  if (fq2) f.frequency.exponentialRampToValueAtTime(fq2, t + d);
+  v.gain.setValueAtTime(g, t); v.gain.exponentialRampToValueAtTime(.0008, t + d); s.connect(f); f.connect(v); v.connect(master); s.start(t);
+}
+const SFX = {
+  pick() { tone(660, .06, 'triangle', .18); },
+  fit() { tone(880, .07, 'sine', .22); tone(1320, .09, 'sine', .16, null, .06); },
+  bounce() { tone(330, .22, 'sine', .25, 170); tone(250, .16, 'triangle', .1, 200, .12); },
+  clank() { noise(.09, 900, .35, 2); tone(92, .1, 'square', .12, 70); noise(.05, 2600, .12, 6, 'bandpass', null, .07); },
+  bond() { tone(520, .05, 'triangle', .15); tone(780, .05, 'triangle', .12, null, .04); },
+  repair() { [392, 523, 659, 784].forEach((f, i) => tone(f, .12, 'triangle', .14, null, i * .05)); noise(.08, 3000, .1, 4, 'bandpass', null, .22); },
+  sad() { tone(392, .3, 'sine', .14, 330); tone(311, .4, 'sine', .12, 262, .25); },
+  chime() { [523, 659, 784, 1047].forEach((f, i) => tone(f, .35, 'sine', .16, null, i * .08)); },
+  fan_gold() { [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => tone(f, .3, 'triangle', .15, null, i * .06)); [1568, 2093].forEach((f, i) => tone(f, .5, 'sine', .08, null, .4 + i * .08)); noise(.4, 6000, .06, 2, 'highpass', null, .35); },
+  fan_silver() { [523, 659, 784, 1047].forEach((f, i) => tone(f, .28, 'triangle', .14, null, i * .07)); },
+  fan_bronze() { [440, 554, 659].forEach((f, i) => tone(f, .25, 'triangle', .12, null, i * .08)); },
+  release() { tone(300, .25, 'sine', .22, 900); noise(.3, 600, .15, 1, 'bandpass', 3000); },
+  whoosh() { noise(.9, 300, .18, 1.5, 'bandpass', 2400); },
+  speedy() { tone(1175, .05, 'square', .06); tone(1568, .07, 'square', .05, null, .05); }
+};
+function setMute(m) { SAVE.mute = m; save(); $('#bMute').textContent = m ? '🔇' : '🔊'; if (master) master.gain.value = m ? 0 : .55; }
+
+/* =====================================================================
+   FIELD NOTES — concepts get their names after they've been met
+   ===================================================================== */
+const NOTES = [
+  { id: 'start', t: 'AUG starts the job', b: `<p>Every order begins at the codon AUG, which codes methionine. A special <b>initiator tRNA</b> carrying Met goes straight into the <b>P site</b>; every later tRNA arrives in the A site. (Bacteria use a modified version, formyl-methionine.)</p>` },
+  { id: 'codon', t: 'Three letters, one amino acid', b: `<p>The ribosome reads mRNA three bases at a time, from its 5′ end toward its 3′ end. Each triplet is a <b>codon</b>. Four bases taken three at a time make 64 codons: 61 name an amino acid and 3 mean stop.</p><p>Twenty amino acids share those 61 codons, so most amino acids have several. The code is <b>degenerate</b>: redundant, not ambiguous.</p>` },
+  { id: 'pair', t: 'Tabs and notches', b: `<p>A pairs with U, and G pairs with C. The tRNA’s three-base <b>anticodon</b> pairs with the codon.</p><p>The two strands run in opposite directions (<b>antiparallel</b>). That’s why the anticodon is printed 3′→5′ on the rack: so it lines up under the codon’s 5′→3′.</p>` },
+  { id: 'sites', t: 'A, P, E', b: `<p>A new tRNA enters the <b>A</b> site (aminoacyl). The growing chain is handed onto its amino acid, a new peptide bond forms, and the ribosome steps one codon along. The tRNA then moves to <b>P</b> (peptidyl), then <b>E</b> (exit), and leaves empty to be recharged.</p>` },
+  { id: 'nterm', t: 'N-terminus first', b: `<p>The first amino acid made (the <b>N-terminus</b>) is the first to leave through the tunnel in the large subunit. New residues are added at the <b>C-terminus</b>, which stays attached to the tRNA until the very end.</p>` },
+  { id: 'stop', t: 'No tRNA says stop', b: `<p>No ordinary tRNA reads UAA, UAG or UGA. Instead a <b>release factor</b>, a protein shaped much like a tRNA, fits the A site, and the finished chain is cut free from the last tRNA. The ribosome’s two subunits then come apart.</p>` },
+  { id: 'trpcage', t: 'Trp-cage', b: `<p>A 20-residue miniprotein designed by Neidigh, Fesinmeyer and Andersen (2002), among the smallest chains that fold on their own. In its NMR structure (PDB 1L2Y, model 1 of 38 shown), the side chain of <b>Trp6</b> is wrapped by Leu2, Tyr3, Gly11, Pro12, Arg16, Pro17, Pro18 and Pro19. Those are all residues with a heavy atom within 4.5 Å of the tryptophan, measured from the file.</p><p>Trp-cage was designed and made by chemical synthesis, so it has no gene. The mRNA you translated is <b>back-translated</b> using human codon usage counted from 19,226 human coding sequences (NCBI MANE Select), with an AUG start codon added.</p>` },
+  { id: 'wobble', t: 'Wobble', b: `<p>The first two bases of a codon must pair exactly, but the third is looser. There, the anticodon’s G can pair with U, and its U with G (Crick’s <b>wobble</b> rules, 1966). So one tRNA can read two codons. That’s why most of the code’s redundancy sits in the third letter.</p><p>The game uses Crick’s original rules. Real tRNAs carry chemical modifications at that position that widen or narrow them.</p>` },
+  { id: 'inosine', t: 'Inosine, the flexible one', b: `<p>Some tRNAs carry <b>inosine (I)</b> at the wobble position, made by editing an A. Inosine pairs with U, C or A, so one tRNA can read three codons. Cells only use it where all three code the same amino acid; anywhere else it would scramble the code.</p>` },
+  { id: 'isoacc', t: 'Two right answers', b: `<p>Several different tRNAs can carry the same amino acid. They’re called <b>isoacceptors</b>. Any of them will do, as long as its anticodon pairs with the codon.</p>` },
+  { id: 'synthetase', t: 'The ribosome never looks at the cargo', b: `<p>Enzymes called <b>aminoacyl-tRNA synthetases</b> load each tRNA with its amino acid ahead of time. At the ribosome only the codon–anticodon pairing is checked, so a tRNA carrying exactly the right amino acid is still turned away if its anticodon doesn’t fit.</p>` },
+  { id: 'reverse', t: 'Reading it backwards', b: `<p>Tables and databases write anticodons <b>5′→3′</b>. Lined up under a codon (also written 5′→3′), the two strands run opposite ways. So to check a match, read the anticodon right to left. A tRNA seen from the other side shows you exactly that.</p>` },
+  { id: 'disulfide', t: 'Disulfide staples', b: `<p>The sulfur atoms of two cysteines can bond to each other (S–S), stapling distant parts of a chain together. They’re drawn here between the two residues’ Cα atoms; the real bond joins their side chains. Crambin has three: Cys3–Cys40, Cys4–Cys32 and Cys16–Cys26, from the structure file’s SSBOND records.</p>` },
+  { id: 'crambin', t: 'Crambin', b: `<p>A 46-residue protein from the seeds of Abyssinian kale (<i>Crambe abyssinica</i>). It is unusually water-repelling, and its crystals diffract so well that it became a benchmark for very-high-resolution crystallography. It was the first protein structure solved from the anomalous scattering of its own sulfur atoms (Hendrickson &amp; Teeter, 1981).</p><p>Shown: PDB 1CRN, X-ray, 1.5 Å. Natural crambin is a mix of two forms (Pro22/Leu25 and Ser22/Ile25); this model has Pro22 and Ile25. Its mRNA here is back-translated with human codon usage, with a start codon added.</p>` },
+  { id: 'ubiquitin', t: 'Ubiquitin', b: `<p>76 residues, made by every eukaryote and almost unchanged from yeast to humans. Cells attach it to other proteins by its last residue, Gly76, as a tag. Chains of ubiquitin linked through <b>Lys48</b> mark a protein for destruction by the proteasome.</p><p>Shown: PDB 1UBQ (Vijay-Kumar, Bugg &amp; Cook, 1987), human, X-ray, 1.8 Å. Human genes make ubiquitin as several copies in a row, or fused to ribosomal proteins. The mRNA here is a back-translated single copy with a start codon added.</p>` },
+  { id: 'blueprint', t: 'The blueprint', b: `<p>Under the belt runs the <b>reference gene</b>: the DNA the message should have been copied from, written as its coding strand. It reads the same as the mRNA, except that DNA has <b>T</b> where RNA has <b>U</b>. The plates are this cell’s copy. Where a plate and its blueprint disagree, the gene here carries a <b>mutation</b>.</p>` },
+  { id: 'repair', t: 'Repair kits (stylized)', b: `<p>Here a kit fixes the gene and copies that plate again. Real cells don’t repair mRNA. They repair <b>DNA</b>: proofreading and mismatch repair catch most copying slips as DNA is replicated, and whatever gets past them becomes a mutation.</p>` },
+  { id: 'silent', t: 'Silent', b: `<p>A change that leaves the amino acid the same, usually in a codon’s third letter (degeneracy at work). The protein comes out identical. In real cells silent changes aren’t always harmless (they can alter splicing or how fast the ribosome moves), but the protein’s sequence doesn’t change.</p>` },
+  { id: 'missense', t: 'Missense', b: `<p>One amino acid swapped for another. Many are tolerated; some wreck the fold or the job. What matters most is <b>where</b> (buried in the core or out on the surface) and <b>what changed</b> (size, charge, how water-repelling it is). The sickle-cell mutation is a single missense change.</p><p>The verdicts on the order slip are <b>rules of thumb</b>, not predictions. Burial is estimated from how many other Cα atoms sit within 10 Å in the measured structure.</p>` },
+  { id: 'nonsense', t: 'Nonsense', b: `<p>A single change that turns a codon into a <b>stop</b>. The release factor arrives early and the ribosome lets go of a short chain that can’t reach the folded shape. Cells often destroy such mRNAs before much is made (<b>nonsense-mediated decay</b>), and proteases clear away stray fragments.</p>` },
+  { id: 'frameshift', t: 'Frameshift', b: `<p>Insert or delete one letter and every codon after it is read in the wrong groups of three. The chain turns to gibberish until a stop codon turns up by chance, usually within a few dozen codons. Repairing the slip itself restores the whole frame; the codons after it were only ever symptoms.</p>` },
+  { id: 'insulin', t: 'Insulin', b: `<p>Made as <b>preproinsulin</b>, 110 residues. A signal peptide (1–24) steers the new chain into the ER and is cut off. The rest (proinsulin) folds and forms three disulfide bonds. Then, in secretory granules, the C-peptide and the basic residues at its ends are cut out. What’s left is an A chain (21 residues) and a B chain (30), joined by two disulfides, with a third inside the A chain.</p><p>Shown: PDB 3W7Y, human insulin, X-ray 0.92 Å. mRNA: the real human INS coding sequence.</p>` },
+  { id: 'myoglobin', t: 'Myoglobin', b: `<p>Stores oxygen in muscle. It was the first protein whose 3-D structure was solved (Kendrew and colleagues, 1958). Eight helices wrap a heme group whose iron binds O₂, and <b>His93</b> holds that iron from below (Fe–N 2.06 Å, measured in this file).</p><p>Shown: PDB 1A6M, sperm whale oxymyoglobin, X-ray 1.0 Å. The mRNA is back-translated with human codon usage.</p>` },
+  { id: 'hemoglobin', t: 'Hemoglobin', b: `<p>Carries oxygen in red blood cells. It is a team of four chains, two α and two β, each holding a heme whose iron binds O₂. You made a β chain: 146 residues once the start Met is trimmed off. <b>His92</b> holds its iron (2.15 Å, measured in the file).</p><p>Shown: PDB 2HHB, human deoxyhemoglobin, X-ray 1.74 Å. mRNA: the real human HBB coding sequence (NM_000518.5).</p>` },
+  { id: 'sickle', t: 'Sickle-cell disease', b: `<p>One letter in HBB (c.20A>T) turns Glu6 into Val. The 2HBS crystal of deoxy HbS (2.05 Å) holds two molecules, and Val6 of one sits against Phe85 and Leu88 of the other’s β chain: within 4.5 Å, measured from the file. In red cells low on oxygen, contacts like this let HbS stack into long fibres that bend the cells into sickles.</p><p>Carrying a single copy (sickle-cell trait) protects against severe malaria, which is why the variant is common where malaria is or was widespread.</p>` },
+  { id: 'lysozyme', t: 'Lysozyme', b: `<p>Hen egg-white lysozyme breaks the sugar chains of bacterial cell walls; <b>Glu35</b> and <b>Asp52</b> sit in the cleft where it cuts. It was the first enzyme whose structure was solved (Phillips and colleagues, 1965). Made with an 18-residue signal peptide that is removed as it leaves the cell, and held together by four disulfide bonds.</p><p>Shown: PDB 1LYZ, X-ray 2.0 Å. mRNA: the real chicken LYZ coding sequence.</p>` },
+  { id: 'gfp', t: 'Green fluorescent protein', b: `<p>From the jellyfish <i>Aequorea victoria</i>. Eleven β-strands make a can around a central helix. After the chain folds, <b>Ser65, Tyr66 and Gly67</b> react with each other and with oxygen to form the chromophore that glows green. That takes minutes to hours, so the glow here is sped up. The gene was cloned by Prasher and colleagues in 1992.</p><p>Shown: PDB 1GFL, X-ray 1.9 Å. The crystal has Arg at position 80 where this cDNA has Gln (a known variant among early clones), and its last 8 residues weren’t resolved.</p>` },
+  { id: 'fold', t: 'What the folding movie is (and isn’t)', b: `<p>The tube follows each residue’s <b>Cα atom</b> (the backbone carbon) in the experimental structure. The movie bends a stretched chain into that measured shape by smoothly changing its bond angles. It is a <b>stylized morph, not a simulation</b>: real chains fold by their own routes, often while still leaving the ribosome.</p>` }
+];
+/* Intro cards: each new mechanic is explained once, up front, the first time an order uses it. */
+const INTROS = {
+  basics: { t: 'Matching codons', b: `<p>The message rolls in on plates, three letters each: a <b>codon</b>. Pick the tRNA (number keys or click) whose three bottom letters fit the codon in the glowing window.</p><p><b>A pairs with U, G pairs with C.</b> Tabs drop into matching notches. The ribosome then steps along to the next codon, and the chain grows.</p>` },
+  rush: { t: 'Rush rounds', b: `<p>Every <b>8 codons</b> is a round. The stopwatch (top left) counts your thinking time only; it pauses while the ribosome moves. A wrong pick adds a second.</p><p>Finish inside the gold mark for a <b>gold round</b> and the biggest bonus. The clock resets every round.</p>` },
+  wobble: { t: 'Wobble', b: `<p>From now on the rack follows the real rules for a codon’s <b>third letter</b>. The end of the anticodon marked with a little wave pairs with it, and there it may bend:</p><p><b>G</b> pairs with C <i>or U</i> · <b>U</b> pairs with A <i>or G</i> · <b>I</b> (inosine) pairs with U, C <i>or</i> A.</p><p>The first two letters must still pair exactly. So one tRNA can read several codons, and sometimes two tRNAs on the rack are both right.</p>` },
+  back: { t: 'The rack is turned around', b: `<p>You now see the tRNAs from behind, so their anticodons read <b>5′→3′</b>, the way books write them. To check a match, read the anticodon <b>right to left</b> under the codon. Each tRNA spins round as it docks.</p><p>Watch for decoys that only fit if you forget to flip them.</p>` },
+  repair: { t: 'Copy errors', b: `<p>Under the belt runs the <b>DNA blueprint</b>: what each plate should say (DNA has T where RNA has U). Where a plate disagrees with its blueprint, there’s a mutation.</p><p><b>Click the plate</b> before it reaches the window to spend a repair kit on it. Kits are limited, and some changes are <b>silent</b> (same amino acid), so fixing those wastes a kit. A false alarm costs 15 points.</p>` },
+  frameshift: { t: 'Frameshifts', b: `<p>If a letter goes missing (or an extra one appears), every codon after it is read in the wrong groups of three, so all the plates downstream disagree with the blueprint.</p><p>Repair the <b>first</b> plate that disagrees. That’s where the slip is, and fixing it puts everything after it back in frame.</p>` },
+  processing: { t: 'Finishing touches', b: `<p>Many proteins are trimmed after the ribosome lets go. Insulin is made as a 110-residue precursor. When you finish, a strip shows the pieces cut away before the working hormone folds up.</p>` },
+  ff: { t: 'Fast-forward', b: `<p>Long orders ahead. Press <b>F</b> (or ⏩ in the top bar) and codons you’ve already matched right three times in this order dock by themselves.</p><p>They score nothing and the round clock pauses for them, and you still have to watch the blueprint for errors.</p>` },
+  patients: { t: 'Patient tickets', b: `<p>These three orders each carry a <b>real variant</b> of the human hemoglobin β gene, as recorded in the ClinVar database. You get one repair kit.</p><p>Repair the change to make normal β-globin, or let it through to see what that single change does. Every ticket can be run both ways.</p>` }
+};
+const LEVEL_INTROS = { trpcage: ['basics', 'rush'], crambin: ['wobble'], ubiquitin: ['back'], 'trpcage-x': ['repair'], 'ubiquitin-x': ['frameshift'], insulin: ['processing'], myoglobin: ['ff'], hbS: ['patients'] };
+SAVE.intro = SAVE.intro || {};
+function introQueue(id) { return (LEVEL_INTROS[id] || []).filter(k => !SAVE.intro[k]); }
+function showIntros(list, done) {
+  if (!list.length) { $('#introM').hidden = true; if (done) done(); return; }
+  const k = list[0], I = INTROS[k];
+  $('#introT').textContent = I.t; $('#introB').innerHTML = I.b;
+  $('#introN').textContent = list.length > 1 ? `${list.length - 1} more` : '';
+  const cv2 = $('#introC'), drawn = drawIllo(k, cv2.getContext('2d')); cv2.hidden = !drawn;
+  $('#introM').hidden = false;
+  $('#introOk').onclick = () => { SAVE.intro[k] = Date.now(); save(); showIntros(list.slice(1), done); };
+}
+/* Small illustrations drawn with the game's own pieces */
+function drawIllo(k, c) {
+  const Wc = 520, Hc = 200, keep = L;
+  c.setTransform(2, 0, 0, 2, 0, 0); c.clearRect(0, 0, Wc, Hc);
+  const lay = pw => { L = Object.assign({}, keep, { pw, th: pw * 1.32, tileW: pw * .27, tileH: pw * .25, W: Wc, H: Hc }); };
+  const label = (x, y, t, col = INK) => { c.fillStyle = col; c.font = `900 15px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(t, x, y); };
+  const tag = (x, y, dna, w, h = 18, fs = 13) => { rr(c, x - w * 1.55, y, w * 3.1, h, 5); c.fillStyle = '#fff'; c.fill(); c.lineWidth = 1.5; c.strokeStyle = 'rgba(43,90,168,.6)'; c.stroke();
+    const col = { A: '#e0344f', T: '#1f7fd6', G: '#b97f00', C: '#16a06c' }; c.font = `900 ${fs}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+    for (let q = 0; q < 3; q++) { c.fillStyle = col[dna[q]]; c.fillText(dna[q], x + (q - 1) * w, y + h / 2 + 1); } };
+  const T = (anti, o = {}) => Object.assign({ kind: 'trna', anti, aa: tRNAaa(anti) || 'A', x: 0, y: 0, rot: 0, alpha: 1, face: 'front', sx: 1 }, o);
+  const cross = (x, y) => { c.strokeStyle = '#e0344f'; c.lineWidth = 5; c.lineCap = 'round'; c.beginPath(); c.moveTo(x - 10, y - 10); c.lineTo(x + 10, y + 10); c.moveTo(x + 10, y - 10); c.lineTo(x - 10, y + 10); c.stroke(); };
+  let ok = true;
+  try {
+    if (k === 'basics') {
+      lay(92); const by = 160;
+      codonPlate(c, 'GCU', 150, by); drawTRNA(c, T(anticodon5('GCU')), 150, by - L.pw * .02); label(150, 190, 'fits: A–U, G–C ✓', '#2f9e78');
+      codonPlate(c, 'GCU', 370, by); drawTRNA(c, T(anticodon5('GAU')), 370, by - L.pw * .02 - 22); cross(444, 70); label(370, 190, 'clash: wrong tRNA ✗', '#c0392b');
+    } else if (k === 'rush') {
+      const r = 62, x = 260, y = 88, par = 8 * 1.55;
+      drawDial(c, x, y, r, par * .55, par, 5);
+      label(x, 188, 'thinking time · gold · silver · bronze');
+    } else if (k === 'wobble') {
+      lay(80); const by = 160, t = T('GGC');
+      codonPlate(c, 'GCC', 92, by); drawTRNA(c, t, 92, by - L.pw * .02, { wobbleHint: true }); label(92, 190, 'G–C ✓', '#2f9e78');
+      codonPlate(c, 'GCU', 260, by); drawTRNA(c, Object.assign({}, t, { wob: true }), 260, by - L.pw * .02, { wobbleHint: true }); label(260, 190, 'G·U wobble ✓', '#8b5cf6');
+      codonPlate(c, 'GCA', 428, by); drawTRNA(c, t, 428, by - L.pw * .02 - 22, { wobbleHint: true }); cross(492, 64); label(428, 190, 'G·A never ✗', '#c0392b');
+    } else if (k === 'back') {
+      lay(90); const t = T(anticodon5('CAG'));
+      drawTRNA(c, Object.assign({}, t, { face: 'back' }), 125, 140); label(125, 180, 'on the rack: reads 5′→3′');
+      c.strokeStyle = INK; c.lineWidth = 3; c.beginPath(); c.moveTo(215, 80); c.quadraticCurveTo(262, 50, 309, 80); c.stroke(); c.beginPath(); c.moveTo(309, 80); c.lineTo(297, 78); c.moveTo(309, 80); c.lineTo(304, 69); c.stroke(); label(262, 102, 'spins');
+      codonPlate(c, 'CAG', 395, 160); drawTRNA(c, t, 395, 160 - L.pw * .02); label(395, 190, 'docked: 3′→5′ ✓', '#2f9e78');
+    } else if (k === 'repair') {
+      lay(110); const by = 112;
+      label(260, 20, 'plate (mRNA) above · blueprint (DNA) below', '#2b5aa8');
+      codonPlate(c, 'UAG', 140, by); tag(140, by + 30, 'CAG', L.tileW, 24, 17); label(140, 182, 'U ≠ C: mutation! click it', '#c0392b');
+      codonPlate(c, 'GCU', 385, by); tag(385, by + 30, 'GCT', L.tileW, 24, 17); label(385, 182, 'matches the blueprint ✓', '#2f9e78');
+    } else if (k === 'frameshift') {
+      lay(80); const by = 98, ref = ['AUG', 'GCU', 'AAA', 'CUG', 'GAA'], mut = ['AUG', 'GUA', 'AAC', 'UGG', ''];
+      ref.forEach((r2, i) => { const x = 58 + i * 101; if (mut[i]) codonPlate(c, mut[i], x, by); tag(x, by + 26, r2.replace(/U/g, 'T'), L.tileW, 20, 14); });
+      c.strokeStyle = '#c0392b'; c.lineWidth = 3; c.beginPath(); c.ellipse(159, by - 4, 50, 44, 0, 0, 7); c.stroke();
+      label(159, 162, 'a C is missing here', '#c0392b'); label(300, 186, '…so every plate after it is out of frame', '#8b5cf6');
+    } else ok = false;
+  } finally { L = keep; }
+  return ok;
+}
+function unlockNote(id) {
+  if (SAVE.notes[id]) return; SAVE.notes[id] = Date.now(); save();
+  const n = NOTES.find(x => x.id === id); if (n) toast('New field note: ' + n.t);
+}
+function showNotes() {
+  const how = Object.keys(INTROS).filter(k => SAVE.intro[k]);
+  $('#notesList').innerHTML = (how.length ? `<div class="howto"><h4>How the line works</h4>${how.map(k => `<p><b>${INTROS[k].t}.</b> ${INTROS[k].b.replace(/<\/?p>/g, ' ')}</p>`).join('')}</div>` : '') + NOTES.map(n => SAVE.notes[n.id]
+    ? `<div class="note"><h4>${n.t}</h4>${n.b}</div>`
+    : `<div class="note locked"><h4>?????</h4><p>Keep the line running to learn this one.</p></div>`).join('');
+  $('#notesM').hidden = false;
+}
+
+/* =====================================================================
+   THE ORDER: one protein run through the bay
+   ===================================================================== */
+/* The order board. Later orders arrive in later updates.
+   'id' names the order; 'key' names the protein (one protein can appear on several tickets). */
+const LEVELS = [
+  { id: 'trpcage', key: 'trpcage', rack: 3, wobble: false, face: 'front', tease: 'Twenty residues. A good first shift.' },
+  { id: 'crambin', key: 'crambin', rack: 4, wobble: true, face: 'front', tease: 'A bigger rack, and some tRNAs that bend the rules at one end.' },
+  { id: 'ubiquitin', key: 'ubiquitin', rack: 5, wobble: true, face: 'back', tease: 'Someone turned the rack around.' },
+  { id: 'trpcage-x', key: 'trpcage', rack: 4, wobble: true, face: 'front', title: 'Trp-cage · copy errors', hazard: { types: ['silent', 'missense'], kits: 2 }, tease: 'Quality control called. Not every plate matches its blueprint.' },
+  { id: 'crambin-x', key: 'crambin', rack: 4, wobble: true, face: 'front', title: 'Crambin · copy errors', hazard: { types: ['silent', 'missense', 'nonsense'], kits: 2 }, tease: 'Three problems, two repair kits. Choose wisely.' },
+  { id: 'ubiquitin-x', key: 'ubiquitin', rack: 5, wobble: true, face: 'back', title: 'Ubiquitin · copy errors', hazard: { types: ['silent', 'missense', 'nonsense', 'frameshift'], kits: 3 }, tease: 'Something in this message has slipped.' },
+  { id: 'insulin', key: 'insulin', rack: 5, wobble: true, face: 'back', tease: 'Real human mRNA. The protein needs trimming before it works.' },
+  { id: 'myoglobin', key: 'myoglobin', rack: 5, wobble: true, face: 'back', hazard: { types: ['silent', 'missense', 'nonsense'], kits: 2 }, tease: 'A long one, with copy errors. Fast-forward (F) skips codons you’ve mastered.' },
+  { id: 'hbA', key: 'hbA', rack: 5, wobble: true, face: 'back', tease: 'One chain of a team of four. Real human mRNA.' },
+  /* Disease levels: real HBB variants from ClinVar, positions in the real mRNA (0-based nt; checked in testing). */
+  { id: 'hbS', key: 'hbA', disease: 'sickle', title: 'Hemoglobin β · patient 1', rack: 5, wobble: true, face: 'back', hazard: { kits: 1, fixed: [{ type: 'missense', kind: 'sub', pos: 19, base: 'U', codon: 6 }] }, tease: 'A patient’s HBB gene. One letter differs from the reference.' },
+  { id: 'thal39', key: 'hbA', disease: 'thal39', title: 'Hemoglobin β · patient 2', rack: 5, wobble: true, face: 'back', hazard: { kits: 1, fixed: [{ type: 'nonsense', kind: 'sub', pos: 117, base: 'U', codon: 39 }] }, tease: 'Another patient, another single letter.' },
+  { id: 'thal41', key: 'hbA', disease: 'thal41', title: 'Hemoglobin β · patient 3', rack: 5, wobble: true, face: 'back', hazard: { kits: 1, fixed: [{ type: 'frameshift', kind: 'del', pos: 125, len: 4, codon: 41 }] }, tease: 'This time something is missing.' },
+  { id: 'lysozyme', key: 'lysozyme', rack: 6, wobble: true, face: 'back', hazard: { types: ['silent', 'missense', 'nonsense'], kits: 2 }, tease: 'An enzyme from egg white, with copy errors.' },
+  { id: 'gfp', key: 'gfp', rack: 6, wobble: true, face: 'back', hazard: { types: ['silent', 'missense', 'nonsense', 'frameshift'], kits: 3 }, tease: 'The finale: 239 codons. Get it right and it glows.' }
+];
+const levelOf = id => LEVELS.find(l => l.id === id);
+SAVE.orders = SAVE.orders || {};
+for (const l of LEVELS) if (!l.hazard && !l.soon && SAVE.built[l.key] && !SAVE.orders[l.id]) SAVE.orders[l.id] = { best: SAVE.built[l.key].best, count: SAVE.built[l.key].count };  // older saves
+const unlocked = i => !LEVELS[i].soon && (i === 0 || !!SAVE.orders[LEVELS[i - 1].id]);
+const nextLevel = id => { const i = LEVELS.findIndex(l => l.id === id); return i >= 0 && i + 1 < LEVELS.length && unlocked(i + 1) ? LEVELS[i + 1] : null; };
+const SHELF_KEYS = [...new Set(LEVELS.map(l => l.key))]; SHELF_KEYS.splice(SHELF_KEYS.indexOf('hbA') + 1, 0, 'hbS');
+/* Residues worth a ball on the fold (author numbering, from the files; checked against the structures) */
+const HL = {
+  trpcage: [{ n: 6, label: 'Trp6', col: '#ff4fd8', legend: 'Trp6, the caged tryptophan' }],
+  ubiquitin: [{ n: 48, label: 'Lys48', col: '#ff4fd8', legend: 'Lys48: ubiquitin chains linked here mark a protein for destruction' }],
+  myoglobin: [{ n: 93, label: 'His93', col: '#4f8bff', legend: 'His93, which holds the heme iron' }],
+  hbA: [{ ch: 'B', n: 6, label: 'Glu6', col: '#ff4fd8', legend: 'Glu6, the residue changed in sickle-cell disease' }, { ch: 'B', n: 92, label: 'His92', col: '#4f8bff', legend: 'His92, which holds the β heme iron' }],
+  hbS: [{ ch: 'B', n: 6, label: 'Val6', col: '#ff8a00', legend: 'Val6, the sickle mutation' }, { ch: 'H', n: 6, label: 'neighbour’s Val6', col: '#ff8a00' },
+        { ch: 'B', n: 85, col: '#ff4fd8', legend: 'Phe85 and Leu88: the pocket a neighbour’s Val6 sits in' }, { ch: 'B', n: 88, col: '#ff4fd8' }],
+  lysozyme: [{ n: 35, label: 'Glu35', col: '#ff4fd8', legend: 'Glu35 and Asp52, in the cleft where it cuts' }, { n: 52, label: 'Asp52', col: '#ff4fd8' }],
+  gfp: [{ n: 65, col: '#3ddc97', legend: 'Ser65, Tyr66, Gly67: they become the chromophore' }, { n: 66, label: 'chromophore', col: '#3ddc97' }, { n: 67, col: '#3ddc97' }]
+};
+const G = {};
+const chunk = nt => { const out = []; for (let i = 0; i + 3 <= nt.length; i += 3) out.push(nt.slice(i, i + 3)); return out; };
+const translate = nt => chunk(nt).map(c => CODE[c]).join('');
+const AACLASS = {}; for (const c of 'AVLIMFW') AACLASS[c] = 'water-repelling'; for (const c of 'STNQYC') AACLASS[c] = 'polar';
+for (const c of 'KRH') AACLASS[c] = 'positively charged'; for (const c of 'DE') AACLASS[c] = 'negatively charged'; AACLASS.G = 'tiny (glycine)'; AACLASS.P = 'kinked (proline)';
+/* Mutations are single-letter changes made at run start: substitutions chosen to be silent, missense or
+   nonsense, or a one-letter insertion/deletion (frameshift). Positions in reference coordinates.
+   Not in the first three codons (so there's time to spot them) or the stop codon. */
+function genEvents(ref, types, rng) {
+  const nC = ref.length / 3, used = [], ev = [];
+  // the frameshift goes last so earlier changes keep their meaning
+  const order = types.filter(t => t !== 'frameshift').concat(types.filter(t => t === 'frameshift'));
+  for (const type of order) {
+    const after = ev.reduce((m, e) => Math.max(m, e.codon), 0) + 3;
+    const lo = type === 'frameshift' ? Math.max(4, Math.floor(nC * .45), after) : 3, hi = type === 'frameshift' ? Math.max(lo + 1, nC - 3) : Math.floor(nC * (types.includes('frameshift') ? .55 : .8));
+    for (let tries = 0; tries < 600; tries++) {
+      const i = lo + (rng() * Math.max(1, hi - lo) | 0);
+      if (i >= nC - 1 || used.some(u => Math.abs(u - i) < 3)) continue;
+      if (type !== 'frameshift' && ev.some(e => e.type === 'frameshift' && e.codon < i)) continue;
+      const c = ref.slice(i * 3, i * 3 + 3), subs = [];
+      for (let q = 0; q < 3; q++) for (const b of 'UCAG') if (b !== c[q]) subs.push([q, b, c.slice(0, q) + b + c.slice(q + 1)]);
+      let pick = null;
+      const from = list => list.length ? list[rng() * list.length | 0] : null;
+      if (type === 'silent') pick = from(subs.filter(x => CODE[x[2]] === CODE[c]));
+      else if (type === 'missense') pick = from(subs.filter(x => CODE[x[2]] !== CODE[c] && CODE[x[2]] !== '*'));
+      else if (type === 'nonsense') pick = from(subs.filter(x => CODE[x[2]] === '*'));
+      if (type === 'frameshift') { const q = rng() * 3 | 0; ev.push(rng() < .5 ? { type, kind: 'del', pos: i * 3 + q, codon: i } : { type, kind: 'ins', pos: i * 3 + q, base: 'UCAG'[rng() * 4 | 0], codon: i }); }
+      else if (pick) ev.push({ type, kind: 'sub', pos: i * 3 + pick[0], base: pick[1], codon: i });
+      else continue;
+      used.push(i); break;
+    }
+  }
+  ev.forEach(e => e.active = true);
+  return ev.sort((a, b) => a.pos - b.pos);
+}
+function applyEvents(ref, evs) {
+  let nt = ref, shift = 0;
+  for (const e of evs) {
+    const q = e.pos + shift; e.plate = Math.floor(q / 3);
+    if (!e.active) continue;
+    if (e.kind === 'sub') nt = nt.slice(0, q) + e.base + nt.slice(q + 1);
+    else if (e.kind === 'del') { const n = e.len || 1; nt = nt.slice(0, q) + nt.slice(q + n); shift -= n; }
+    else { nt = nt.slice(0, q) + e.base + nt.slice(q); shift++; }
+  }
+  return nt;
+}
+function recompute() { G.nt = applyEvents(G.ref, G.events); G.codons = chunk(G.nt); }
+function newRun(id) {
+  const lv = levelOf(id) || levelOf('trpcage'), key = lv.key, p = PROT[key], ref = p.mrna.nt;
+  const runs = (SAVE.orders[lv.id] && SAVE.orders[lv.id].count) || 0, rng = mulberry32(hashStr(lv.id + ':' + runs));
+  Object.assign(G, {
+    key, p, lv, ref, refC: chunk(ref), wobbles: 0, nRight: 1,
+    events: lv.hazard ? (lv.hazard.fixed ? lv.hazard.fixed.map(e => ({ ...e, active: true })) : genEvents(ref, lv.hazard.types, rng)) : [],
+    mastery: {}, autoCount: 0, ff: !!SAVE.ff,
+    round: { n: 1, prog: 0, time: 0 }, medals: { gold: 0, silver: 0, bronze: 0 }, celebrate: null, confetti: [],
+    kits: lv.hazard ? lv.hazard.kits : 0, caught: 0, silentFixed: 0, falseAlarms: 0, plateHover: -1, fix: null, runoff: false,
+    pIdx: 0,            // codon index under the P site
+    aIdx: 0,            // codon being matched (0 = start codon, matched into P)
+    sites: { E: null, P: null, A: null },
+    chain: [],          // amino acids, N → C
+    rack: [], hover: -1,
+    phase: 'pick', busy: false,
+    beltShift: 0, split: 0, chainFade: 1, chainAway: 0,
+    score: 0, streak: 0, bestStreak: 0, firstTry: 0, judged: 0, triedThis: false,
+    t0: 0, started: performance.now(), pops: [], sparks: [], rng
+  });
+  recompute();
+  if (lv.hazard) unlockNote('blueprint');
+  buildRack(); hud(); setHint();
+}
+const isStop = c => CODE[c] === '*';
+function makeTRNA(codonRead, opts = {}) { return Object.assign({ kind: 'trna', anti: anticodon5(codonRead), aa: CODE[codonRead], x: 0, y: 0, rot: 0, alpha: 1, face: 'front', sx: 1 }, opts); }
+function isRight(t) {
+  const c = G.codons[G.aIdx]; if (!c) return false;
+  if (t.kind === 'rf') return isStop(c);
+  if (isStop(c)) return false;
+  if (G.aIdx === 0) return t.kind === 'init' && reads(t.anti, c);
+  return t.kind !== 'init' && reads(t.anti, c) && t.aa === CODE[c];
+}
+/* Each rack: the right tRNA (sometimes a wobble reader, sometimes two isoacceptors), then decoys:
+   a parallel trap (only once the rack is turned around), an illegal wobble (right first two bases,
+   a third-position pair that Crick's rules forbid), and near-cognates (one mismatch at base 1 or 2).
+   Every decoy is a tRNA that could exist: it faithfully reads some sense codons, just not this one. */
+function buildRack() {
+  const c = G.codons[G.aIdx], rng = G.rng, lv = G.lv, n = lv.rack, items = [], seen = new Set();
+  const add = (anti, o = {}) => { if (seen.has(anti)) return false; seen.add(anti); items.push(Object.assign({ kind: 'trna', anti, aa: tRNAaa(anti), x: 0, y: 0, rot: 0, alpha: 1, face: lv.face, sx: 1 }, o)); return true; };
+  if (G.aIdx === 0) add(anticodon5(c), { kind: 'init', aa: 'M' });
+  else if (isStop(c)) items.push({ kind: 'rf', x: 0, y: 0, rot: 0, alpha: 1, face: lv.face, sx: 1 });
+  else {
+    const wc = anticodon5(c), readers = 'AGUIC'.split('').map(x => x + COMP[c[1]] + COMP[c[0]]).filter(a => reads(a, c) && tRNAaa(a) === CODE[c]);
+    /* The exact complement isn't always a faithful tRNA: for AUA (Ile), U34 would also read AUG (Met),
+       so only a wobble reader (here inosine) can carry Ile for it. Real cells use specially modified tRNAs. */
+    const alt = readers.filter(a => a !== wc), hasWC = readers.includes(wc);
+    const primary = !hasWC ? readers[0] : lv.wobble && alt.length && rng() < .55 ? alt[rng() * alt.length | 0] : wc;
+    add(primary);
+    if (lv.wobble && rng() < .25) { const o = readers.filter(a => a !== primary); if (o.length) add(o[rng() * o.length | 0]); }
+  }
+  const ok = a => !seen.has(a) && !reads(a, c) && tRNAaa(a) && !(G.aIdx === 0 && tRNAaa(a) === 'M');
+  const take = list => { while (list.length) { const [k, a] = list.splice(rng() * list.length | 0, 1)[0]; if (ok(a)) return [k, a]; } return null; };
+  const par = [], wob = [], near = [];
+  if (!isStop(c) && lv.face === 'back' && c[0] !== c[2]) par.push(['parallel', COMP[c[0]] + COMP[c[1]] + COMP[c[2]]]);
+  if (!isStop(c) && lv.wobble) for (const x of 'GUIC') wob.push(['wobble', x + COMP[c[1]] + COMP[c[0]]]);
+  for (const pos of isStop(c) ? [0, 1, 2] : [0, 1]) for (const b of 'UCAG') if (b !== c[pos]) { const d = c.slice(0, pos) + b + c.slice(pos + 1); if (!isStop(d)) near.push(['near', anticodon5(d)]); }
+  let d;
+  if (items.length < n && (d = take(par))) add(d[1], { decoy: d[0] });
+  if (items.length < n && (d = take(wob)) && rng() < (tRNAaa(d[1]) === CODE[c] ? .3 : .85)) add(d[1], { decoy: d[0] });  // same-cargo decoys: a sometimes lesson
+  while (items.length < n && (d = take(near))) add(d[1], { decoy: d[0] });
+  for (let g = 0; items.length < n && g < 300; g++) { const cd = ALL64[rng() * 64 | 0]; if (!isStop(cd) && ok(anticodon5(cd))) add(anticodon5(cd), { decoy: 'far' }); }
+  for (let i = items.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [items[i], items[j]] = [items[j], items[i]]; }
+  G.rack = items; G.nRight = items.filter(isRight).length; G.triedThis = false; G.t0 = performance.now();
+  items.forEach((t, i) => { const r = rackSlot(i, items.length); t.x = r.x; t.y = r.y - 80; t.alpha = 0; t.enter = i * .06; });
+  G.rackIn = 0;
+}
+
+/* =====================================================================
+   LAYOUT (recomputed on resize)
+   ===================================================================== */
+const cv = $('#scene'), ctx = cv.getContext('2d');
+let W = 0, H = 0, DPR = 1, L = {};
+function layout() {
+  const r = cv.getBoundingClientRect(); DPR = Math.min(2, window.devicePixelRatio || 1);
+  W = r.width; H = r.height; cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+  L = layoutFor(W, H);
+}
+function layoutFor(W, H) {
+  const pw = clamp(Math.min(W / 8.2, H / 5.1), 64, 150), th = pw * 1.32;
+  const rail = Math.max(24, H * .055), rackBottom = rail + 18 + th;
+  const beltTop = Math.min(H - pw * .95, rackBottom + th + pw * .8);
+  // (the rail sits a little lower so its label fits above it)
+  const clockR = clamp(pw * .36, 28, 48), clockBottom = rail + 30 + clockR * 2 + 40;
+  return { W, H, pw, th, rail, rackBottom, beltTop, cx: W * .56, tileW: pw * .27, tileH: pw * .25, clockR, clockBottom };
+}
+function siteX(s) { return L.cx + ({ E: -1, P: 0, A: 1 })[s] * L.pw; }
+function rackSlot(i, n) {
+  const gap = Math.min(L.pw * 1.22, (L.W - L.pw * .9) / Math.max(1, n)), span = gap * (n - 1);
+  const x0 = clamp(L.cx + L.pw * .1 - span / 2, L.pw * .55, L.W - L.pw * .55 - span);
+  return { x: x0 + gap * i, y: L.rail + 18 + L.th };
+}
+
+/* =====================================================================
+   DRAWING
+   ===================================================================== */
+const INK = '#23304a';
+function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+/* One base tile. edge = 'top' (codon on a plate) or 'bottom' (anticodon on a tRNA). The shaped edge sits on y0. */
+function baseTile(c, base, x, y0, w, h, edge) {
+  const [shape, sex] = SHAPE[base], k = w * .22, d = h * .3 * sex, dir = edge === 'top' ? -1 : 1;
+  const yb = y0 - dir * h;   // the plain far edge
+  c.beginPath();
+  c.moveTo(x, yb); c.lineTo(x, y0);
+  const m = x + w / 2;
+  if (shape === 'tri') { c.lineTo(m - k, y0); c.lineTo(m, y0 + dir * d); c.lineTo(m + k, y0); }
+  else if (shape === 'round') { c.lineTo(m - k * 1.15, y0); c.arc(m, y0, k * 1.15, Math.PI, 0, dir * sex > 0); }
+  else { c.lineTo(m - k, y0); c.lineTo(m - k, y0 + dir * d); c.lineTo(m + k, y0 + dir * d); c.lineTo(m + k, y0); }
+  c.lineTo(x + w, y0); c.lineTo(x + w, yb); c.closePath();
+  c.fillStyle = BASECOL[base]; c.fill(); c.lineWidth = 2.2; c.strokeStyle = INK; c.stroke();
+  c.fillStyle = INK; c.font = `900 ${Math.round(h * .58)}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.fillText(base, m, (y0 + yb) / 2 - dir * h * .04);
+}
+const FONT = getComputedStyle(document.documentElement).fontFamily || 'sans-serif';
+function codonPlate(c, codon, x, beltTop, opts = {}) {
+  const { pw, tileW, tileH } = L, y0 = beltTop - pw * .02;
+  // the sushi dish
+  c.save(); c.globalAlpha = opts.alpha ?? 1;
+  c.beginPath(); c.ellipse(x, beltTop + pw * .05, pw * .46, pw * .14, 0, 0, Math.PI * 2);
+  c.fillStyle = opts.stop ? '#ffd9d3' : opts.start ? '#d6f7e8' : '#fff'; c.fill(); c.lineWidth = 2.5; c.strokeStyle = INK; c.stroke();
+  c.beginPath(); c.ellipse(x, beltTop + pw * .05, pw * .34, pw * .09, 0, 0, Math.PI * 2); c.strokeStyle = 'rgba(35,48,74,.25)'; c.lineWidth = 2; c.stroke();
+  const x0 = x - tileW * 1.5;
+  for (let i = 0; i < 3; i++) baseTile(c, codon[i], x0 + i * tileW, y0, tileW, tileH, 'top');
+  c.restore();
+}
+/* A tRNA: anticodon at the bottom (its shaped edge on yb), cloverleaf body, amino acid bead on top. */
+function drawTRNA(c, t, x, yb, opts = {}) {
+  const { pw, th, tileW, tileH } = L, w = pw * .82;
+  c.save(); c.globalAlpha = (opts.alpha ?? 1) * (t.alpha ?? 1); c.translate(x, yb); c.rotate(t.rot || 0); c.scale(Math.max(.02, t.sx ?? 1), 1); c.translate(-x, -yb);
+  if (t.kind === 'rf') { drawRF(c, x, yb, w, th); c.restore(); return; }
+  const body = t.kind === 'init' ? '#9ff0cf' : '#c9b6ff', dark = t.kind === 'init' ? '#2f9e78' : '#6b4fd6';
+  const top = yb - th, ax = x;
+  // acceptor stem + CCA end
+  c.lineWidth = 2.5; c.strokeStyle = INK; c.fillStyle = body;
+  rr(c, ax - w * .09, top + th * .12, w * .18, th * .3, 5); c.fill(); c.stroke();
+  // D-arm and T-arm lobes
+  for (const s of [-1, 1]) { c.beginPath(); c.arc(x + s * w * .33, top + th * .52, w * .17, 0, Math.PI * 2); c.fill(); c.stroke(); }
+  rr(c, x - w * .38, top + th * .4, w * .76, th * .26, 12); c.fill(); c.stroke();
+  // anticodon arm
+  rr(c, x - w * .1, top + th * .62, w * .2, th * .16, 4); c.fill(); c.stroke();
+  // anticodon loop. Front: printed 3'→5' left to right, so it lines up under a 5'→3' codon.
+  // Back (the rack turned around): the same molecule seen from behind, so it reads 5'→3'.
+  const back = t.face === 'back', tiles = back ? [...t.anti] : [...t.anti].reverse(), x0 = x - tileW * 1.5, w34 = back ? 0 : 2;
+  rr(c, x0 - 5, yb - tileH - th * .07, tileW * 3 + 10, th * .09 + 2, 6); c.fillStyle = dark; c.fill(); c.stroke();
+  for (let i = 0; i < 3; i++) {
+    if (t.wob && i === w34) { c.save(); const cxT = x0 + i * tileW + tileW / 2; c.translate(cxT, yb - tileH / 2); c.rotate(.13); c.translate(-cxT, -(yb - tileH / 2)); }
+    baseTile(c, tiles[i], x0 + i * tileW, yb, tileW, tileH, 'bottom');
+    if (t.wob && i === w34) c.restore();
+  }
+  if (opts.wobbleHint) { // a little wave over position 34: this end is allowed to wobble
+    const wx = x0 + w34 * tileW + tileW / 2, wy = yb - tileH - th * .025; c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath();
+    for (let k = 0; k <= 12; k++) { const u = k / 12; c.lineTo(wx - tileW * .3 + u * tileW * .6, wy + Math.sin(u * Math.PI * 2) * 2.2); } c.stroke(); c.strokeStyle = INK;
+  }
+  c.fillStyle = INK; c.font = `800 ${Math.round(tileH * .36)}px ${FONT}`; c.textBaseline = 'middle';
+  c.textAlign = 'right'; c.fillText(back ? '5′' : '3′', x0 - 7, yb - tileH * .5); c.textAlign = 'left'; c.fillText(back ? '3′' : '5′', x0 + tileW * 3 + 7, yb - tileH * .5);
+  if (t.kind === 'init') { c.fillStyle = '#2f9e78'; c.font = `900 ${Math.round(pw * .1)}px ${FONT}`; c.textAlign = 'center'; c.fillText('START', x, top + th * .53); }
+  // the amino acid it carries
+  if (!t.empty && t.aa && !opts.noBead) aaBead(c, t.aa, ax, top + th * .06, pw * .15);
+  c.restore();
+}
+function drawRF(c, x, yb, w, th) {
+  // A release factor: a protein that mimics a tRNA's shape. Drawn as a blob, no anticodon.
+  const top = yb - th; c.lineWidth = 2.5; c.strokeStyle = INK; c.fillStyle = '#ffd36b';
+  c.beginPath(); c.moveTo(x - w * .1, top + th * .05);
+  c.bezierCurveTo(x - w * .6, top + th * .1, x - w * .55, top + th * .6, x - w * .2, top + th * .62);
+  c.lineTo(x - w * .16, yb - th * .05); c.quadraticCurveTo(x, yb + th * .02, x + w * .16, yb - th * .05);
+  c.lineTo(x + w * .2, top + th * .62); c.bezierCurveTo(x + w * .55, top + th * .6, x + w * .6, top + th * .1, x + w * .1, top + th * .05);
+  c.closePath(); c.fill(); c.stroke();
+  for (const [dx, dy, r] of [[-.25, .3, .07], [.22, .25, .06], [0, .45, .05]]) { c.beginPath(); c.arc(x + dx * w, top + dy * th, r * w, 0, Math.PI * 2); c.fillStyle = '#ffb562'; c.fill(); }
+  c.fillStyle = INK; c.font = `900 ${Math.round(w * .2)}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.fillText('RF', x, top + th * .36);
+  c.font = `800 ${Math.round(w * .1)}px ${FONT}`; c.fillText('release factor', x, top + th * .8);
+}
+function aaBead(c, aa, x, y, r) {
+  c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fillStyle = AACOL[aa] || '#ccc'; c.fill(); c.lineWidth = 2.5; c.strokeStyle = INK; c.stroke();
+  c.beginPath(); c.arc(x - r * .35, y - r * .35, r * .25, 0, Math.PI * 2); c.fillStyle = 'rgba(255,255,255,.55)'; c.fill();
+  c.fillStyle = INK; c.font = `900 ${Math.round(r * .78)}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(AA3[aa] || aa, x, y + 1);
+}
+/* ---------- The backdrop: floating inside the cytoplasm ----------
+   Three depths. Far (pre-rendered, softly blurred): rough ER studded with other ribosomes,
+   a mitochondrion, vesicles. Middle: swaying cytoskeleton filaments. Near: jostling small
+   molecules. Watery light bands drift over everything. Decorative and not to scale: a real
+   cell is far more crowded (roughly a fifth to a third of the cytoplasm by volume is protein). */
+const CYTO = { key: '', far: null, near: [], fil: [] };
+function cytoBuild(W, H) {
+  const M = 40, f = document.createElement('canvas'); f.width = Math.ceil(W + M * 2); f.height = Math.ceil(H + M * 2);
+  const c = f.getContext('2d'), rng = mulberry32(20261120);
+  const g = c.createLinearGradient(0, 0, 0, f.height); g.addColorStop(0, '#e8f7f1'); g.addColorStop(.55, '#d6f1ea'); g.addColorStop(1, '#c4e8df');
+  c.fillStyle = g; c.fillRect(0, 0, f.width, f.height);
+  c.filter = 'blur(2.5px)';
+  const ink = 'rgba(35,48,74,.2)';
+  // rough endoplasmic reticulum: a folded membrane sheet across the upper left, dotted with ribosomes
+  for (let k = 0; k < 2; k++) {
+    const y0 = M + H * (.1 + k * .17), amp = H * .05;
+    const wave = (x, o) => y0 + o + Math.sin(x * .011 + k * 2) * amp + Math.sin(x * .023 + k) * amp * .35;
+    c.beginPath(); for (let x = -10; x <= W * .5; x += 8) c.lineTo(x, wave(x, 0)); for (let x = W * .5; x >= -10; x -= 8) c.lineTo(x, wave(x, H * .045));
+    c.closePath(); c.fillStyle = 'rgba(205,184,245,.55)'; c.fill(); c.strokeStyle = ink; c.lineWidth = 3; c.stroke();
+    for (let x = 6; x < W * .48; x += 15 + rng() * 10) { c.beginPath(); c.arc(x, wave(x, -6), 4.5, 0, 7); c.fillStyle = 'rgba(255,155,125,.75)'; c.fill(); }
+  }
+  // a mitochondrion, lower left, with its folded inner membrane (cristae)
+  c.save(); c.translate(M + W * .1, M + H * .82); c.rotate(-.25);
+  const mw = W * .17, mh = H * .09; rr(c, -mw, -mh, mw * 2, mh * 2, mh); c.fillStyle = 'rgba(255,190,165,.6)'; c.fill(); c.strokeStyle = ink; c.lineWidth = 4; c.stroke();
+  // cristae: soft folds reaching in from alternate sides of the inner membrane
+  c.strokeStyle = 'rgba(214,120,100,.32)'; c.lineWidth = 6; c.lineCap = 'round';
+  for (let i = 0; i < 7; i++) { const x = -mw * .7 + i * mw * 1.4 / 6, sgn = i % 2 ? 1 : -1; c.beginPath(); c.moveTo(x, sgn * mh * .8); c.quadraticCurveTo(x + mw * .08, 0, x, -sgn * mh * .15); c.stroke(); }
+  c.restore();
+  // a second, farther one at the upper right
+  c.save(); c.translate(M + W * .9, M + H * .16); c.rotate(.5); rr(c, -W * .08, -H * .045, W * .16, H * .09, H * .045);
+  c.fillStyle = 'rgba(255,200,180,.45)'; c.fill(); c.strokeStyle = 'rgba(35,48,74,.14)'; c.lineWidth = 3; c.stroke(); c.restore();
+  // vesicles: little membrane bubbles
+  for (let i = 0; i < 9; i++) {
+    const x = M + rng() * W, y = M + rng() * H, r = 10 + rng() * 22;
+    c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = `rgba(255,${225 + rng() * 25 | 0},170,.45)`; c.fill(); c.strokeStyle = ink; c.lineWidth = 2.5; c.stroke();
+    c.beginPath(); c.arc(x, y, r - 4, 0, 7); c.strokeStyle = 'rgba(35,48,74,.1)'; c.lineWidth = 1.5; c.stroke();
+  }
+  // other ribosomes far off, free in the cytosol (cells hold millions of them)
+  for (let i = 0; i < 7; i++) {
+    const x = M + W * (.35 + rng() * .65), y = M + H * (.55 + rng() * .45), s = 8 + rng() * 6;
+    c.beginPath(); c.ellipse(x, y - s * .4, s * 1.3, s * .9, 0, 0, 7); c.fillStyle = 'rgba(255,155,125,.45)'; c.fill();
+    c.beginPath(); c.ellipse(x, y + s * .6, s, s * .55, 0, 0, 7); c.fillStyle = 'rgba(255,194,122,.45)'; c.fill();
+  }
+  c.filter = 'none';
+  CYTO.far = f; CYTO.key = W + 'x' + H;
+  // cytoskeleton (middle depth)
+  CYTO.fil = [
+    { kind: 'mt', a: [-40, H * .62], b: [W * .55, H * .02], bend: H * .12, ph: 0 },
+    { kind: 'actin', a: [W * .35, H + 30], b: [W + 40, H * .5], bend: -H * .1, ph: 1.7 },
+    { kind: 'actin', a: [-30, H * .95], b: [W * .4, H * .7], bend: H * .06, ph: 3.1 }
+  ];
+  // small molecules (near depth)
+  const kinds = ['glob', 'glob', 'glob', 'dot', 'dot', 'hex', 'atp'], cols = ['#ffd36b', '#9ff0cf', '#c9b6ff', '#ffb0a0', '#9fd3ff'];
+  CYTO.near = Array.from({ length: Math.round(clamp(W * H / 22000, 24, 70)) }, () => ({
+    k: kinds[rng() * kinds.length | 0], x: rng() * W, y: rng() * H, r: 3 + rng() * 7, col: cols[rng() * cols.length | 0],
+    f1: .2 + rng() * .5, f2: .3 + rng() * .6, ph: rng() * 7, ph2: rng() * 7, amp: 4 + rng() * 10, vx: -(2 + rng() * 5), rot: rng() * 7, spin: (rng() - .5) * .6
+  }));
+}
+function bgCytoplasm(c, W, H) {
+  if (CYTO.key !== W + 'x' + H) cytoBuild(W, H);
+  const t = performance.now() / 1000;
+  c.drawImage(CYTO.far, -40 + Math.sin(t * .05) * 10, -40 + Math.cos(t * .04) * 8, W + 80, H + 80);
+  // warm light around the working ribosome
+  if (L.cx) { const g = c.createRadialGradient(L.cx, L.beltTop - L.th * .4, 10, L.cx, L.beltTop - L.th * .4, L.pw * 3.6); g.addColorStop(0, 'rgba(255,214,170,.45)'); g.addColorStop(1, 'rgba(255,214,170,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H); }
+  // cytoskeleton filaments, swaying a little
+  c.lineCap = 'round';
+  for (const f of CYTO.fil) {
+    const sw = Math.sin(t * .35 + f.ph) * 12, mx = (f.a[0] + f.b[0]) / 2, my = (f.a[1] + f.b[1]) / 2 + f.bend + sw;
+    const P = u => [(1 - u) * (1 - u) * f.a[0] + 2 * (1 - u) * u * mx + u * u * f.b[0], (1 - u) * (1 - u) * f.a[1] + 2 * (1 - u) * u * my + u * u * f.b[1]];
+    if (f.kind === 'mt') {   // microtubule: a hollow tube, drawn as a pale band with ring marks
+      c.beginPath(); for (let u = 0; u <= 1.001; u += .02) { const p = P(u); c.lineTo(p[0], p[1]); }
+      c.strokeStyle = 'rgba(35,48,74,.12)'; c.lineWidth = 22; c.stroke(); c.strokeStyle = 'rgba(214,240,255,.75)'; c.lineWidth = 16; c.stroke();
+      c.strokeStyle = 'rgba(120,170,210,.35)'; c.lineWidth = 2; for (let u = 0; u <= 1; u += .018) { const p = P(u), q = P(u + .004), a = Math.atan2(q[1] - p[1], q[0] - p[0]) + Math.PI / 2; c.beginPath(); c.moveTo(p[0] - Math.cos(a) * 7, p[1] - Math.sin(a) * 7); c.lineTo(p[0] + Math.cos(a) * 7, p[1] + Math.sin(a) * 7); c.stroke(); }
+    } else {                 // actin: two twisted strands of beads
+      for (let u = 0; u <= 1; u += .012) { const p = P(u), q = P(u + .004), a = Math.atan2(q[1] - p[1], q[0] - p[0]) + Math.PI / 2, tw = Math.sin(u * 60);
+        for (const s of [1, -1]) { const o = 4 * tw * s; c.beginPath(); c.arc(p[0] + Math.cos(a) * o, p[1] + Math.sin(a) * o, 3.6, 0, 7); c.fillStyle = s * tw > 0 ? 'rgba(255,190,120,.6)' : 'rgba(225,150,90,.45)'; c.fill(); } }
+    }
+  }
+  // watery light bands
+  c.lineCap = 'butt';
+  for (let i = 0; i < 3; i++) {
+    c.beginPath(); for (let x = -20; x <= W + 20; x += 20) c.lineTo(x, H * (.25 + i * .28) + Math.sin(x * .006 + t * .35 + i * 2) * 34 + Math.sin(x * .013 - t * .5) * 12);
+    c.strokeStyle = 'rgba(255,255,255,.13)'; c.lineWidth = 36 + i * 14; c.stroke();
+  }
+  // jostling small molecules (thermal motion, slowed right down)
+  for (const m of CYTO.near) {
+    const x = ((m.x + m.vx * t + Math.sin(t * m.f1 + m.ph) * m.amp) % (W + 40) + W + 40) % (W + 40) - 20, y = m.y + Math.cos(t * m.f2 + m.ph2) * m.amp, a = m.rot + t * m.spin;
+    c.save(); c.translate(x, y); c.rotate(a); c.globalAlpha = .75; c.strokeStyle = 'rgba(35,48,74,.35)'; c.lineWidth = 1.6;
+    if (m.k === 'glob') { c.beginPath(); for (let i = 0; i <= 8; i++) { const an = i / 8 * Math.PI * 2, rr2 = m.r * (1 + .18 * Math.sin(i * 2.3 + m.ph)); c.lineTo(Math.cos(an) * rr2, Math.sin(an) * rr2); } c.closePath(); c.fillStyle = m.col; c.fill(); c.stroke();
+      c.beginPath(); c.arc(-m.r * .3, -m.r * .35, m.r * .25, 0, 7); c.fillStyle = 'rgba(255,255,255,.75)'; c.fill(); }
+    else if (m.k === 'dot') { c.beginPath(); c.arc(0, 0, m.r * .35, 0, 7); c.fillStyle = m.col; c.fill(); }
+    else if (m.k === 'hex') { c.beginPath(); for (let i = 0; i < 6; i++) { const an = i / 6 * Math.PI * 2; c.lineTo(Math.cos(an) * m.r, Math.sin(an) * m.r); } c.closePath(); c.stroke(); }
+    else { for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(i * m.r * .9 - m.r * .9, 0, m.r * .38, 0, 7); c.fillStyle = i ? '#ffd36b' : '#9fd3ff'; c.fill(); c.stroke(); } }
+    c.restore();
+  }
+  c.globalAlpha = 1;
+  // soft vignette, as if seen through a little water
+  const v = c.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .35, W / 2, H / 2, Math.max(W, H) * .75);
+  v.addColorStop(0, 'rgba(47,111,115,0)'); v.addColorStop(1, 'rgba(47,111,115,.22)'); c.fillStyle = v; c.fillRect(0, 0, W, H);
+}
+function drawRibosomeBack(c) {
+  const { pw, th, beltTop, cx } = L, sp = G.split * pw * 1.2;
+  const top = beltTop - th - pw * .32 - sp, left = cx - pw * 2.05, right = cx + pw * 2.05;
+  c.save(); c.lineWidth = 3.5; c.strokeStyle = INK;
+  c.beginPath(); c.moveTo(left, beltTop - pw * .15 - sp);
+  c.bezierCurveTo(left - pw * .25, top + pw * .3, left + pw * .2, top - pw * .08, cx - pw * .6, top);
+  c.quadraticCurveTo(cx, top - pw * .25, cx + pw * .7, top - pw * .02);
+  c.bezierCurveTo(right - pw * .1, top - pw * .05, right + pw * .3, top + pw * .4, right, beltTop - pw * .15 - sp);
+  c.closePath(); c.fillStyle = '#ff9b7d'; c.shadowColor = 'rgba(255,150,110,.55)'; c.shadowBlur = 36; c.fill(); c.shadowBlur = 0; c.stroke();
+  // a wet sheen
+  c.save(); c.lineCap = 'round'; c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = pw * .07; c.beginPath(); c.ellipse(left + pw * 1.05, top + pw * .42, pw * .75, pw * .2, -.12, Math.PI * 1.12, Math.PI * 1.7); c.stroke();
+  c.lineWidth = pw * .035; c.beginPath(); c.arc(left + pw * .32, top + pw * .62, pw * .05, 0, 7); c.fillStyle = 'rgba(255,255,255,.55)'; c.fill(); c.restore();
+  // site windows
+  for (const s of ['E', 'P', 'A']) {
+    const x = siteX(s); rr(c, x - pw * .47, top + pw * .22, pw * .94, beltTop - top - pw * .38, 14);
+    const lit = s === 'A' && G.phase === 'pick' && G.aIdx > 0 || s === 'P' && G.phase === 'pick' && G.aIdx === 0;
+    c.fillStyle = lit ? `rgba(61,220,151,${.45 + .2 * Math.sin(performance.now() / 260)})` : 'rgba(255,246,230,.55)'; c.fill();
+    c.lineWidth = 2; c.strokeStyle = 'rgba(35,48,74,.35)'; c.stroke();
+    c.fillStyle = 'rgba(35,48,74,.55)'; c.font = `900 ${Math.round(pw * .17)}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'top';
+    c.fillText(s, x, top + pw * .27);
+  }
+  // exit tunnel mouth
+  const tx = left - pw * .02, ty = top + (beltTop - top) * .32;
+  c.beginPath(); c.ellipse(tx, ty, pw * .07, pw * .15, 0, 0, Math.PI * 2); c.fillStyle = '#7a3a33'; c.fill(); c.lineWidth = 2.5; c.strokeStyle = INK; c.stroke();
+  L.tunnel = { x: tx, y: ty, top };
+  c.restore();
+}
+function drawRibosomeFront(c) {
+  const { pw, beltTop, cx } = L, sp = G.split * pw * 1.0;
+  const y = beltTop + pw * .17 + sp;
+  c.save(); c.lineWidth = 3.5; c.strokeStyle = INK; c.fillStyle = '#ffc27a';
+  c.beginPath(); c.moveTo(cx - pw * 1.75, y);
+  c.bezierCurveTo(cx - pw * 1.9, y + pw * .55, cx - pw * .4, y + pw * .62, cx + pw * .2, y + pw * .5);
+  c.bezierCurveTo(cx + pw * 1.2, y + pw * .62, cx + pw * 1.95, y + pw * .45, cx + pw * 1.75, y);
+  c.closePath(); c.shadowColor = 'rgba(255,170,90,.45)'; c.shadowBlur = 26; c.fill(); c.shadowBlur = 0; c.stroke();
+  c.save(); c.lineCap = 'round'; c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = pw * .05; c.beginPath(); c.ellipse(cx + pw * .9, y + pw * .38, pw * .55, pw * .12, .08, Math.PI * .15, Math.PI * .55); c.stroke(); c.restore();
+  c.fillStyle = 'rgba(35,48,74,.5)'; c.font = `800 ${Math.round(pw * .11)}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.fillText('small subunit', cx, y + pw * .3);
+  c.restore();
+}
+function drawBelt(c) {
+  const { pw, beltTop, W } = L, y = beltTop + pw * .05;
+  c.fillStyle = '#2b3a55'; rr(c, -10, y - pw * .07, W + 20, pw * .2, 8); c.fill();
+  c.fillStyle = '#3d5070'; const off = ((G.beltShift % (pw / 2)) + pw / 2) % (pw / 2);
+  for (let x = -pw + off; x < W + pw; x += pw / 2) { c.beginPath(); c.arc(x, y + pw * .03, pw * .05, 0, 7); c.fill(); }
+  // mRNA backbone along the belt, 5' left, 3' right
+  c.strokeStyle = '#8b5cf6'; c.lineWidth = 4; c.beginPath(); c.moveTo(0, beltTop + pw * .02); c.lineTo(W, beltTop + pw * .02); c.stroke();
+  c.fillStyle = '#fff'; c.font = `900 ${Math.round(pw * .13)}px ${FONT}`; c.textBaseline = 'middle';
+  c.textAlign = 'left'; c.fillText('5′', 8, y + pw * .05); c.textAlign = 'right'; c.fillText('3′', W - 8, y + pw * .05);
+}
+function plateX(k) { return L.cx + (k - G.pIdx) * L.pw + G.beltShift; }
+/* The reference gene under the belt: DNA coding strand, one tag per codon (T in place of U). */
+function drawBlueprint(c) {
+  if (!G.lv || !G.lv.hazard) return;
+  const { pw, beltTop, W } = L, y = beltTop + pw * .2, h = pw * .2;
+  c.fillStyle = 'rgba(245,250,255,.92)'; c.fillRect(0, y - 3, W, h + 6);
+  c.strokeStyle = 'rgba(63,120,190,.55)'; c.lineWidth = 1.5; c.setLineDash([6, 4]); c.beginPath(); c.moveTo(0, y - 3); c.lineTo(W, y - 3); c.moveTo(0, y + h + 3); c.lineTo(W, y + h + 3); c.stroke(); c.setLineDash([]);
+  const DNACOL = { A: '#e0344f', T: '#1f7fd6', G: '#b97f00', C: '#16a06c' }, tw = L.tileW;
+  c.font = `900 ${Math.round(h * .7)}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+  for (let k = 0; k < G.refC.length; k++) {
+    const x = plateX(k); if (x < -pw || x > W + pw) continue;
+    c.globalAlpha = k < G.aIdx - 1 ? .35 : 1;
+    rr(c, x - tw * 1.55, y - 1, tw * 3.1, h + 2, 5); c.fillStyle = '#fff'; c.fill(); c.lineWidth = 1.5; c.strokeStyle = 'rgba(43,90,168,.6)'; c.stroke();
+    const dna = G.refC[k].replace(/U/g, 'T');
+    for (let q = 0; q < 3; q++) { c.fillStyle = DNACOL[dna[q]]; c.fillText(dna[q], x + (q - 1) * tw, y + h / 2 + 1); }
+  }
+  c.globalAlpha = 1;
+  c.font = `900 ${Math.round(h * .5)}px ${FONT}`; const lw = c.measureText('DNA blueprint 5′').width;
+  c.fillStyle = 'rgba(245,250,255,.95)'; c.fillRect(0, y - 2, lw + 14, h + 4); c.fillStyle = '#2b5aa8'; c.textAlign = 'left'; c.fillText('DNA blueprint 5′', 6, y + h / 2);
+}
+function drawPlates(c) {
+  for (let k = 0; k < G.codons.length; k++) {
+    const x = plateX(k); if (x < -L.pw || x > L.W + L.pw) continue;
+    const done = k < G.pIdx - 1;
+    const hov = G.plateHover === k && k >= G.aIdx, fx = G.fix && G.fix.k === k ? G.fix.t : -1;
+    if (hov || fx >= 0) { c.save(); c.beginPath(); c.ellipse(x, L.beltTop - L.pw * .08, L.pw * .55, L.pw * .32, 0, 0, 7); c.fillStyle = fx >= 0 ? `rgba(61,220,151,${.6 * (1 - fx)})` : 'rgba(255,181,98,.35)'; c.fill(); c.restore(); }
+    if (fx >= 0) { c.save(); const s = 1 + .18 * Math.sin(fx * Math.PI); c.translate(x, L.beltTop); c.scale(s, s); c.translate(-x, -L.beltTop); }
+    codonPlate(c, G.codons[k], x, L.beltTop, { alpha: done ? .45 : 1, stop: isStop(G.codons[k]), start: k === 0 });
+    if (fx >= 0) c.restore();
+  }
+}
+/* Chain path: newest residue at the anchor tRNA; older ones out through the tunnel, N-terminus farthest. */
+function chainPoints(n, anchor) {
+  const pts = [], { pw } = L, t = L.tunnel; if (!t) return pts;
+  const ex = t.x, ey = t.y;
+  for (let k = 0; k < n; k++) {
+    if (k === 0) { pts.push(anchor); continue; }
+    if (k < 3) { pts.push(null); continue; } // inside the exit tunnel
+    // out of the tunnel the chain snakes across the wall in rows, rising (N-terminus farthest out)
+    const j = k - 3, sp = pw * .27, xmax = ex - pw * .3, xmin = Math.max(30, pw * .35), m = Math.max(3, Math.floor((xmax - xmin) / sp) + 1);
+    // stay clear of the rack: rows only climb past its bottom where the rack doesn't reach this far left
+    const rackLeft = rackSlot(0, Math.max(3, G.rack.length)).x - pw * .55, ceil = rackLeft > xmax + pw * .1 ? pw * .45 : L.rackBottom + pw * .3;
+    const rows = Math.max(1, Math.floor((ey - Math.max(ceil, L.clockBottom || 0)) / (pw * .42)) + 1);
+    if (j >= rows * m) { pts.push(null); continue; }   // older residues have drifted out of view
+    const r = Math.floor(j / m), q = j % m, x = r % 2 ? xmin + q * sp : xmax - q * sp, y = ey - r * pw * .42 + Math.sin(j * .9) * pw * .04 + Math.sin(performance.now() / 650 + j * .7) * pw * .025;
+    pts.push([x - G.chainAway * pw * 3, y - G.chainAway * pw * .6]);
+  }
+  return pts;
+}
+function drawChain(c) {
+  const n = G.chain.length; if (!n) return;
+  const holder = G.sites.A && G.sites.A.hasChain ? G.sites.A : G.sites.P && G.sites.P.hasChain ? G.sites.P : null;
+  let anchor = holder ? [holder.x, L.beltTop - L.th + L.th * .06] : [L.tunnel.x, L.tunnel.y - L.pw * .3];
+  if (G.chainAnchor) anchor = G.chainAnchor;
+  const pts = chainPoints(n, anchor);
+  c.save(); c.globalAlpha = G.chainFade;
+  c.strokeStyle = INK; c.lineWidth = 3; c.beginPath(); let started = false;
+  // draw links between visible beads, oldest to newest
+  const vis = []; for (let k = 0; k < n; k++) { const p = pts[k]; if (p) vis.push([k, p]); }
+  for (let i = vis.length - 1; i >= 1; i--) { const [, p] = vis[i]; if (!started) { c.moveTo(p[0], p[1]); started = true; } else c.lineTo(p[0], p[1]); }
+  if (vis.length > 1) { const tail = vis.find(v => v[0] >= 3); if (tail) c.lineTo(L.tunnel.x, L.tunnel.y); }
+  c.stroke();
+  for (let i = vis.length - 1; i >= 0; i--) { const [k, p] = vis[i]; if (k === 0 && holder) continue; aaBead(c, G.chain[n - 1 - k], p[0], p[1], L.pw * .13); }
+  // label the ends
+  const last = vis[vis.length - 1]; if (last && last[0] >= 3 && last[0] === n - 1) { c.fillStyle = INK; c.font = `900 ${Math.round(L.pw * .12)}px ${FONT}`; c.textAlign = 'center'; c.fillText('N', last[1][0], last[1][1] - L.pw * .2); }
+  c.restore();
+}
+function drawRack(c) {
+  if (G.noRack) return;
+  const { rail, pw } = L;
+  // the charging rail
+  const n = Math.max(3, G.rack.length), a = rackSlot(0, n).x - pw * .62, b = rackSlot(n - 1, n).x + pw * .62;
+  c.fillStyle = '#2f6f73'; rr(c, a, rail, b - a, 10, 5); c.fill();
+  c.fillStyle = INK; c.font = `800 ${Math.round(pw * .1)}px ${FONT}`; c.textAlign = 'left'; c.textBaseline = 'bottom';
+  c.fillText(G.lv && G.lv.face === 'back' ? 'charged tRNA rack · seen from behind' : 'charged tRNA rack', a, rail - 3);
+  G.rack.forEach((t, i) => {
+    if (t.gone) return;
+    const k = clamp((G.rackIn - (t.enter || 0)) / .35, 0, 1);
+    if (!t.flying) { const s = rackSlot(i, G.rack.length); t.x = s.x; t.y = s.y - (1 - easeOutBack(k)) * 60; t.alpha = k; }
+    // hanging hook
+    if (!t.flying) { c.save(); c.globalAlpha = t.alpha ?? 1; c.strokeStyle = INK; c.lineWidth = 2.5; c.beginPath(); c.moveTo(t.x, rail + 10); c.lineTo(t.x, t.y - L.th - pw * .04); c.stroke(); c.restore(); }
+    const hov = G.hover === i && G.phase === 'pick' && !G.busy;
+    if (hov && !t.flying) { c.save(); c.translate(0, -4); }
+    drawTRNA(c, t, t.x, t.y, { wobbleHint: G.lv && G.lv.wobble });
+    if (hov && !t.flying) c.restore();
+    if (!t.flying) { // key badge
+      c.save(); c.globalAlpha = t.alpha ?? 1;
+      const bx = t.x + pw * .42, by = t.y - L.th * .82;
+      c.beginPath(); c.arc(bx, by, pw * .1, 0, 7); c.fillStyle = hov ? '#ffb562' : '#fff'; c.fill(); c.lineWidth = 2.5; c.strokeStyle = INK; c.stroke();
+      c.fillStyle = INK; c.font = `900 ${Math.round(pw * .12)}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(i + 1, bx, by + 1); c.restore();
+    }
+  });
+}
+function drawSites(c) {
+  for (const s of ['E', 'P', 'A']) { const t = G.sites[s]; if (t) drawTRNA(c, t, t.x, t.y); }
+}
+function drawPops(c, dt) {
+  G.pops = G.pops.filter(p => (p.t += dt) < 1.1);
+  for (const p of G.pops) { c.globalAlpha = 1 - p.t / 1.1; c.fillStyle = p.col || INK; c.font = `900 ${Math.round(L.pw * .16)}px ${FONT}`; c.textAlign = 'center'; c.fillText(p.text, p.x, p.y - p.t * 40); }
+  c.globalAlpha = 1;
+  G.sparks = G.sparks.filter(s => (s.t += dt) < .6);
+  for (const s of G.sparks) { c.globalAlpha = 1 - s.t / .6; c.fillStyle = s.col; c.beginPath(); c.arc(s.x + s.vx * s.t, s.y + s.vy * s.t + 80 * s.t * s.t, 4, 0, 7); c.fill(); }
+  c.globalAlpha = 1;
+}
+function render(c, dt) {
+  bgCytoplasm(c, L.W, L.H);
+  drawRibosomeBack(c);
+  drawSites(c);
+  drawChain(c);
+  drawBelt(c);
+  drawBlueprint(c);
+  drawPlates(c);
+  drawRibosomeFront(c);
+  drawRack(c);
+  drawClock(c);
+  drawPops(c, dt);
+  drawCelebrate(c, dt);
+}
+
+/* =====================================================================
+   ANIMATION: tiny tween engine (promise-based)
+   ===================================================================== */
+const tweens = [];
+function tween(d, fn) { return new Promise(res => tweens.push({ t: 0, d: d * (G.ff && G.phase !== 'done' ? .5 : 1), fn, res })); }
+const wait = d => tween(d, () => {});
+function stepTweens(dt) { for (let i = tweens.length - 1; i >= 0; i--) { const w = tweens[i]; w.t += dt; const k = clamp(w.t / w.d, 0, 1); w.fn(k); if (k >= 1) { tweens.splice(i, 1); w.res(); } } }
+
+/* =====================================================================
+   PLAY
+   ===================================================================== */
+function siteYB() { return L.beltTop - L.pw * .02; }
+async function pick(i, auto = false) {
+  if (G.phase !== 'pick' || G.busy) return; const t = G.rack[i]; if (!t || t.gone) return;
+  clearTimeout(G.autoT);
+  G.busy = true; audio(); SFX.pick();
+  const target = G.aIdx === 0 ? 'P' : 'A', tx = siteX(target), ty = siteYB();
+  const sx = t.x, sy = t.y; t.flying = true;
+  const codon = G.codons[G.aIdx], ok = isRight(t), flip = t.face === 'back';
+  // flight; a tRNA from the turned-around rack spins to face the codon on the way down
+  const fly = (d, x0, y0, x1, y1, arc, f0, f1) => tween(d, k => {
+    const e = ease(k); t.x = lerp(x0, x1, e); t.y = lerp(y0, y1, e) - Math.sin(k * Math.PI) * arc;
+    if (flip) { t.sx = Math.abs(Math.cos(k * Math.PI)); t.face = k < .5 ? f0 : f1; }
+  });
+  if (ok) {
+    await fly(.32, sx, sy, tx, ty, 30, 'back', 'front');
+    SFX.fit(); spark(tx, ty, '#3ddc97', 10);
+    const wob = t.kind !== 'rf' && t.anti[0] !== COMP[codon[2]];   // third position paired by wobble, not Watson–Crick
+    if (auto) G.autoCount++; else judge(true, wob);
+    if (flip) unlockNote('reverse');
+    if (wob) { G.wobbles++; unlockNote('wobble'); if (t.anti[0] === 'I') unlockNote('inosine'); }
+    if (G.nRight > 1 && t.kind === 'trna') unlockNote('isoacc');
+    G.rack.forEach(r => { if (r !== t) r.gone = true; });
+    t.gone = true; t.flying = false;
+    const placed = Object.assign({}, t, { x: tx, y: ty, gone: false, alpha: 1, face: 'front', sx: 1, wob });
+    G.sites[target] = placed;
+    if (G.aIdx === 0) { unlockNote('start'); placed.hasChain = true; G.chain.push('M'); G.aIdx = 1; nextPick(); }
+    else if (t.kind === 'rf') await finish();
+    else await elongate(placed);
+  } else {
+    // clash: drop toward the window, sparks on each base that won't pair, bounce home
+    await fly(.26, sx, sy, tx, ty - L.pw * .14, 0, 'back', 'front');
+    SFX.bounce(); judge(false);
+    if (t.kind !== 'rf') {
+      for (let j = 0; j < 3; j++) if (!pairAt(codon, t.anti, j)) spark(tx + (j - 1) * L.tileW, ty - L.pw * .1, '#ff5d73', 5);
+      if (!isStop(codon) && t.aa === CODE[codon]) { unlockNote('synthetase'); G.pops.push({ text: 'right cargo, wrong fit', x: tx, y: ty - L.th - 10, t: 0, col: '#c0392b' }); }
+      else if (t.decoy === 'parallel') G.pops.push({ text: 'backwards!', x: tx, y: ty - L.th - 10, t: 0, col: '#c0392b' });
+    } else spark(tx, ty - L.pw * .1, '#ff5d73', 6);
+    await tween(.22, k => { t.rot = Math.sin(k * Math.PI * 4) * .08 * (1 - k); });
+    await fly(.3, tx, ty - L.pw * .14, sx, sy, 26, 'front', 'back');
+    t.flying = false; t.rot = 0; t.sx = 1; t.gone = true; // a rejected tRNA goes back to be recharged; the rack closes ranks
+    G.rack = G.rack.filter(r => !r.gone);
+    G.hover = -1;
+    if (!SAVE.notes.pair) unlockNote('pair');
+  }
+  G.busy = false; hud(); setHint(); maybeAuto();
+}
+function judge(ok, wob) {
+  const firstTry = !G.triedThis, cd = G.codons[G.aIdx]; G.triedThis = true;
+  G.mastery[cd] = ok && firstTry ? (G.mastery[cd] || 0) + 1 : ok ? (G.mastery[cd] || 0) : 0;
+  if (!ok) { G.streak = 0; if (firstTry) G.judged++; if (G.aIdx > 0) { G.round.time += 1; G.pops.push({ text: '+1.0 s', x: L.clockX || 80, y: (L.clockY || 120) + 10, t: 0, col: '#c0392b' }); } return; }
+  if (G.aIdx > 0 && cd && !isStop(cd)) roundStep();
+  if (firstTry) {
+    G.judged++; G.firstTry++; G.streak++; G.bestStreak = Math.max(G.bestStreak, G.streak);
+    const mult = multOf(G.streak), fast = (performance.now() - G.t0) / 1000 < 2.5;
+    const pts = 10 * mult + (fast ? 10 * mult : 0) + (wob ? 5 * mult : 0); G.score += pts;
+    G.pops.push({ text: '+' + pts + (wob ? ' wobble!' : fast ? ' quick!' : ''), x: siteX(G.aIdx === 0 ? 'P' : 'A'), y: L.beltTop - L.th - 10, t: 0, col: wob ? '#8b5cf6' : fast ? '#ff7a6b' : INK });
+    if (fast) SFX.speedy();
+  } else { G.score += 2; }
+}
+const multOf = s => Math.min(5, 1 + Math.floor(s / 4));
+/* Rush rounds: 8 sense codons per round, timed on thinking time only (the clock pauses while the
+   ribosome animates, behind any menu, and for fast-forwarded codons). Par scales with rack size. */
+const ROUND_N = 8, MEDAL = { gold: { col: '#ffc53d', name: 'GOLD', bonus: 120 }, silver: { col: '#cfd8dc', name: 'SILVER', bonus: 60 }, bronze: { col: '#e39a5f', name: 'BRONZE', bonus: 20 } };
+const roundPar = () => ROUND_N * (.8 + .25 * (G.lv ? G.lv.rack : 3));
+const modalOpen = () => ['#startM', '#foldM', '#notesM', '#thumbM', '#shelfM', '#introM'].some(m => !$(m).hidden);
+function tickRound(dt) {
+  if (!G.lv || G.noRack || G.phase !== 'pick' || G.busy || G.aIdx === 0 || modalOpen()) return;
+  const c = G.codons[G.aIdx]; if (!c || isStop(c) || (G.ff && (G.mastery[c] || 0) >= 3)) return;
+  G.round.time += dt;
+}
+function roundStep() { G.round.prog++; if (G.round.prog >= ROUND_N) completeRound(); }
+function completeRound() {
+  const par = roundPar(), t = G.round.time, medal = t <= par * .7 ? 'gold' : t <= par ? 'silver' : 'bronze', M = MEDAL[medal];
+  G.score += M.bonus; G.medals[medal]++;
+  G.celebrate = { t: 0, medal, time: t, n: G.round.n, bonus: M.bonus };
+  const cols = Object.values(AACOL).concat([M.col, M.col, '#ffffff']), x = L.cx, y = L.beltTop - L.th - L.pw * .55, n = medal === 'gold' ? 70 : medal === 'silver' ? 45 : 25;
+  for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + (Math.random() - .5) * 2.6, v = 180 + Math.random() * 320; G.confetti.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, col: cols[Math.random() * cols.length | 0], r: 3 + Math.random() * 5, sq: Math.random() < .5, rot: Math.random() * 6, spin: (Math.random() - .5) * 12 }); }
+  SFX['fan_' + medal]();
+  G.round = { n: G.round.n + 1, prog: 0, time: 0 };
+}
+/* stopwatch dial; also used by the intro card */
+function drawDial(c, x, y, r, t, par, prog) {
+  const full = par * 1.3, ang = v => -Math.PI / 2 + Math.PI * 2 * Math.min(1, v / full);
+  c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = '#fff'; c.fill(); c.lineWidth = 3; c.strokeStyle = INK; c.stroke();
+  for (const [a, b, col] of [[0, par * .7, MEDAL.gold.col], [par * .7, par, MEDAL.silver.col], [par, full, MEDAL.bronze.col]]) { c.beginPath(); c.arc(x, y, r * .8, ang(a), ang(b)); c.strokeStyle = col; c.lineWidth = r * .22; c.stroke(); }
+  c.save(); c.translate(x, y); c.rotate(ang(t) + Math.PI / 2); c.strokeStyle = INK; c.lineWidth = 3; c.lineCap = 'round'; c.beginPath(); c.moveTo(0, r * .15); c.lineTo(0, -r * .86); c.stroke(); c.restore();
+  c.beginPath(); c.arc(x, y, r * .3, 0, 7); c.fillStyle = 'rgba(255,255,255,.92)'; c.fill();
+  c.fillStyle = INK; c.font = `900 ${Math.round(r * .3)}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(t.toFixed(1), x, y + 1);
+  for (let i = 0; i < ROUND_N; i++) { const px = x + (i - (ROUND_N - 1) / 2) * r * .24, py = y + r + 13; c.beginPath(); c.arc(px, py, r * .085, 0, 7); c.fillStyle = i < prog ? '#3ddc97' : '#fff'; c.fill(); c.lineWidth = 2; c.strokeStyle = INK; c.stroke(); }
+}
+function drawClock(c) {
+  if (!G.lv || G.noRack) return;
+  const r = L.clockR, x = 14 + r + 8, y = L.rail + 30 + r;
+  L.clockX = x; L.clockY = y;
+  rr(c, x - r - 10, y - r - 26, 2 * r + 20, 2 * r + 56, 14); c.fillStyle = 'rgba(255,253,248,.92)'; c.fill(); c.lineWidth = 2.5; c.strokeStyle = INK; c.stroke();
+  c.fillStyle = INK; c.font = `900 ${Math.round(r * .27)}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('ROUND ' + G.round.n, x, y - r - 13);
+  drawDial(c, x, y, r, G.round.time, roundPar(), G.round.prog);
+}
+function drawCelebrate(c, dt) {
+  G.confetti = G.confetti.filter(p => (p.t += dt) < 2.2);
+  for (const p of G.confetti) {
+    p.vy += 520 * dt; p.vx *= .99; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.spin * dt;
+    c.save(); c.globalAlpha = Math.min(1, 2.2 - p.t); c.translate(p.x, p.y); c.rotate(p.rot); c.fillStyle = p.col; c.strokeStyle = INK; c.lineWidth = 1.5;
+    if (p.sq) { c.fillRect(-p.r, -p.r * .6, p.r * 2, p.r * 1.2); c.strokeRect(-p.r, -p.r * .6, p.r * 2, p.r * 1.2); } else { c.beginPath(); c.arc(0, 0, p.r, 0, 7); c.fill(); c.stroke(); }
+    c.restore();
+  }
+  const C = G.celebrate; if (!C) return; C.t += dt; if (C.t > 2.4) { G.celebrate = null; return; }
+  const M = MEDAL[C.medal], s = C.t < .3 ? easeOutBack(C.t / .3) : 1, a = C.t > 1.9 ? 1 - (C.t - 1.9) / .5 : 1;
+  const x = L.cx, y = L.beltTop - L.th - L.pw * .55, w = L.pw * 3.6, h = L.pw * .62;
+  c.save(); c.globalAlpha = a; c.translate(x, y); c.scale(s, s); c.rotate(Math.sin(C.t * 6) * .02 * (1 - Math.min(1, C.t)));
+  rr(c, -w / 2, -h / 2, w, h, h / 2); c.fillStyle = M.col; c.fill(); c.lineWidth = 4; c.strokeStyle = INK; c.stroke();
+  c.fillStyle = INK; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.font = `900 ${Math.round(h * .42)}px ${FONT}`; c.fillText(`★ ROUND ${C.n} · ${M.name} ★`, 0, -h * .1);
+  c.font = `800 ${Math.round(h * .24)}px ${FONT}`; c.fillText(`${C.time.toFixed(1)} s · +${C.bonus} points`, 0, h * .28);
+  c.restore();
+}
+function spark(x, y, col, n) { for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, v = 60 + Math.random() * 120; G.sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, t: 0, col }); } }
+async function elongate(aT) {
+  G.phase = 'anim';
+  // peptidyl transfer: the chain moves from the P-site tRNA onto the A-site amino acid
+  const pT = G.sites.P, from = [pT.x, L.beltTop - L.th + L.th * .06], to = [aT.x, from[1]];
+  G.chainAnchor = from.slice(); aT.hasChain = false;
+  await tween(.22, k => { const e = ease(k); G.chainAnchor = [lerp(from[0], to[0], e), from[1] - Math.sin(k * Math.PI) * 14]; });
+  G.chainAnchor = null; pT.hasChain = false; pT.empty = true; aT.hasChain = true; G.chain.push(aT.aa); SFX.bond();
+  if (G.chain.length === 2) unlockNote('sites');
+  if (G.chain.length === 5) unlockNote('nterm');
+  hud();
+  await wait(.05);
+  // translocation: one codon step; P→E, A→P, old E leaves
+  SFX.clank();
+  const eT = G.sites.E, px = pT.x, ax = aT.x;
+  await tween(.3, k => {
+    const e = ease(k); G.beltShift = -L.pw * e; pT.x = px - L.pw * e; aT.x = ax - L.pw * e;
+    if (eT) { eT.x = siteX('E') - L.pw * 1.3 * e; eT.y = siteYB() - L.pw * 1.4 * e; eT.alpha = 1 - e; }
+  });
+  G.beltShift = 0; G.pIdx++; G.sites = { E: pT, P: aT, A: null }; G.aIdx++;
+  if (G.aIdx === 2) unlockNote('codon');
+  nextPick();
+}
+function nextPick() {
+  // a frameshifted message can run out without ever reaching a stop codon in the new frame
+  if (G.aIdx >= G.codons.length) { G.runoff = true; finish(); return; }
+  G.phase = 'pick'; buildRack(); hud(); setHint(); saveRun(); maybeAuto();
+}
+/* Fast-forward: codons matched right first time three times in this order dock by themselves (no points). */
+function maybeAuto() {
+  clearTimeout(G.autoT);
+  const c = G.codons[G.aIdx];
+  if (!G.ff || G.phase !== 'pick' || G.busy || G.aIdx === 0 || !c || isStop(c) || (G.mastery[c] || 0) < 3) return;
+  G.autoT = setTimeout(() => { const i = G.rack.findIndex(isRight); if (G.ff && G.phase === 'pick' && !G.busy && i >= 0) pick(i, true); }, 110);
+}
+function setFF(on) { SAVE.ff = on; G.ff = on; save(); $('#bFF').textContent = on ? '⏩ on' : '⏩ off'; $('#bFF').classList.toggle('on', on); maybeAuto(); }
+/* Autosave: the order on the line is kept after every codon, so closing the tab loses nothing. */
+function saveRun() {
+  if (!G.lv || G.phase === 'done' || G.aIdx < 1 || G.noRack) return;
+  SAVE.run = { id: G.lv.id, aIdx: G.aIdx, pIdx: G.pIdx, chain: G.chain.join(''), score: G.score, streak: G.streak, bestStreak: G.bestStreak, firstTry: G.firstTry, judged: G.judged,
+    wobbles: G.wobbles, kits: G.kits, caught: G.caught, silentFixed: G.silentFixed, falseAlarms: G.falseAlarms, ev: G.events.map(e => e.active ? 1 : 0),
+    el: (performance.now() - G.started) / 1000, mastery: G.mastery, autoCount: G.autoCount, round: G.round, medals: G.medals };
+  save();
+}
+function resumeRun(r) {
+  if (!levelOf(r.id)) return false;
+  newRun(r.id);
+  if (G.events.length !== r.ev.length) { SAVE.run = null; return false; }
+  G.events.forEach((e, i) => { e.active = !!r.ev[i]; e.repaired = !r.ev[i]; }); recompute();
+  Object.assign(G, { aIdx: r.aIdx, pIdx: r.pIdx, chain: [...r.chain], score: r.score, streak: r.streak, bestStreak: r.bestStreak, firstTry: r.firstTry, judged: r.judged, wobbles: r.wobbles,
+    kits: r.kits, caught: r.caught, silentFixed: r.silentFixed, falseAlarms: r.falseAlarms, mastery: r.mastery || {}, autoCount: r.autoCount || 0, round: r.round || { n: 1, prog: 0, time: 0 }, medals: r.medals || { gold: 0, silver: 0, bronze: 0 }, started: performance.now() - r.el * 1000 });
+  // rebuild the ribosome: the chain on the P-site tRNA, an empty tRNA in E
+  const P = r.aIdx === 1 ? makeTRNA(G.codons[0], { kind: 'init' }) : makeTRNA(G.codons[r.aIdx - 1]);
+  P.hasChain = true; P.x = siteX('P'); P.y = siteYB(); G.sites = { E: null, P, A: null };
+  if (r.aIdx >= 2) { const E = makeTRNA(G.codons[r.aIdx - 2], { empty: true }); E.x = siteX('E'); E.y = siteYB(); G.sites.E = E; }
+  G.phase = 'pick'; buildRack(); hud(); setHint();
+  return true;
+}
+function repairPlate(k) {
+  if (!G.lv.hazard || G.phase === 'done' || k >= G.codons.length) return;
+  if (k < G.aIdx || (k === G.aIdx && G.busy)) { toast('Too late: that plate has already been read.'); return; }
+  const ev = G.events.find(e => e.active && e.plate === k), x = plateX(k), y = L.beltTop - L.th * .55;
+  audio();
+  if (ev) {
+    if (G.kits <= 0) { toast('Out of repair kits. The ribosome will read it exactly as it is.'); SFX.bounce(); return; }
+    G.kits--; ev.active = false; ev.repaired = true; recompute(); unlockNote('repair');
+    if (ev.type === 'silent') { G.silentFixed++; G.pops.push({ text: 'fixed… same amino acid', x, y, t: 0, col: '#5b6b6a' }); }
+    else { G.caught++; G.score += 60; G.pops.push({ text: '+60 repaired!', x, y, t: 0, col: '#2f9e78' }); }
+    SFX.repair(); spark(x, L.beltTop - L.pw * .1, '#3ddc97', 14);
+    G.fix = { k, t: 0 }; tween(.6, q => { if (G.fix) G.fix.t = q; }).then(() => { G.fix = null; });
+    if (ev.type === 'frameshift') unlockNote('frameshift');
+  } else if (G.codons[k] !== G.refC[k]) {
+    // out of frame because of a slip further upstream: a symptom, not the cause (no cost)
+    G.pops.push({ text: 'out of frame: the slip is upstream', x, y, t: 0, col: '#8b5cf6' }); SFX.pick();
+  } else {
+    G.falseAlarms++; G.score = Math.max(0, G.score - 15); G.pops.push({ text: '−15 matches the blueprint', x, y, t: 0, col: '#c0392b' }); SFX.bounce();
+  }
+  if (k === G.aIdx && G.phase === 'pick' && !G.busy) { buildRack(); maybeAuto(); }
+  hud(); saveRun();
+}
+async function finish() {
+  G.phase = 'anim'; unlockNote('stop'); SFX.release();
+  const pT = G.sites.P, aT = G.sites.A;
+  G.chainAnchor = [pT.x, L.beltTop - L.th + L.th * .06]; pT.empty = true; pT.hasChain = false;
+  await tween(.9, k => { G.chainAway = ease(k); G.chainFade = 1 - k * .6; });
+  await tween(.5, k => { G.split = ease(k); for (const t of [G.sites.E, pT, aT]) if (t) t.alpha = 1 - k; });
+  SFX.chime();
+  const el = (performance.now() - G.started) / 1000, out = classify();
+  // quality bonus for what actually came off the line
+  const bonus = out.kind === 'identical' ? (G.lv.hazard ? 250 : 0) : out.kind === 'missense' ? 80 : 0; G.score += bonus;
+  for (const e of G.events) unlockNote(e.type);
+  if (out.kind !== 'identical') SFX.sad();
+  const rec = SAVE.built[G.key] || { count: 0, best: 0 }, ord = SAVE.orders[G.lv.id] || { count: 0, best: 0 };
+  const acc = G.judged ? G.firstTry / G.judged : 1;
+  const prevBest = ord.best;
+  rec.count++; rec.best = Math.max(rec.best, G.score); rec.bestAcc = Math.max(rec.bestAcc || 0, acc); rec.last = Date.now();
+  if (out.kind !== 'identical') rec.mutants = (rec.mutants || 0) + 1;
+  ord.count++; ord.best = Math.max(ord.best, G.score); ord.last = Date.now();
+  SAVE.built[G.key] = rec; SAVE.orders[G.lv.id] = ord;
+  if (G.lv.disease === 'sickle' && DISEASE.sickle.hit(out)) { const s2 = SAVE.built.hbS || { count: 0, best: 0 }; s2.count++; s2.best = Math.max(s2.best, G.score); s2.bestAcc = Math.max(s2.bestAcc || 0, acc); SAVE.built.hbS = s2; }
+  SAVE.run = null; save();
+  openFold(G.key, { medals: G.medals, auto: G.autoCount, score: G.score, acc, streak: G.bestStreak, time: el, newBest: G.score > prevBest, count: rec.count, wobbles: G.wobbles, codons: G.aIdx + (G.runoff ? 0 : 1), out, bonus,
+    hazard: G.lv.hazard ? { caught: G.caught, total: G.events.filter(e => e.type !== 'silent').length, silentFixed: G.silentFixed, falseAlarms: G.falseAlarms, kits: G.kits } : null });
+}
+
+/* What came off the line, compared with the wild-type protein */
+function classify() {
+  const wt = translate(G.ref).replace(/\*$/, '').slice(1), made = G.chain.slice(1).join('');
+  let prefix = 0; while (prefix < made.length && made[prefix] === wt[prefix]) prefix++;
+  const fs = G.events.find(e => e.active && e.type === 'frameshift' && e.plate <= G.aIdx);
+  const silent = G.events.filter(e => e.active && e.type === 'silent').map(e => e.codon);
+  if (made === wt) return { kind: 'identical', silent, wt, made };
+  if (fs) return { kind: 'frameshift', prefix, wt, made, slip: fs.codon, runoff: G.runoff };
+  if (made.length < wt.length) return { kind: 'truncated', prefix, wt, made };
+  const diffs = []; for (let i = 0; i < wt.length; i++) if (made[i] !== wt[i]) diffs.push({ i, from: wt[i], to: made[i] });
+  return { kind: 'missense', diffs, silent, wt, made };
+}
+
+/* ---------- HUD ---------- */
+function hud() {
+  $('#score').textContent = G.score;
+  const m = multOf(G.streak); $('#mult').textContent = '×' + m; $('#mult').classList.toggle('hot', m > 1);
+  $('#acc').textContent = G.judged ? Math.round(100 * G.firstTry / G.judged) + '%' : '–';
+  $('#progBar').style.width = (100 * Math.min(G.aIdx, G.codons.length) / G.codons.length) + '%';
+  $('#orderName').textContent = G.p ? G.p.name + ' · ' + G.codons.length + ' codons' : '';
+  $('#keys').innerHTML = `<kbd>1</kbd>–<kbd>${Math.max(1, G.rack.length)}</kbd> pick · ${G.lv && G.lv.hazard ? 'click a plate to repair · ' : ''}<kbd>O</kbd> orders · <kbd>S</kbd> shelf · <kbd>J</kbd> notes · <kbd>M</kbd> sound`;
+  $('#kitStat').hidden = !(G.lv && G.lv.hazard); $('#kits').textContent = G.kits;
+  if (G.lv && G.lv.title) $('#orderName').textContent = G.lv.title;
+}
+function setHint() {
+  let t;
+  if (G.phase !== 'pick') t = 'The line is moving…';
+  else if (G.aIdx === 0) t = 'A fresh message at the start plate. Which tRNA fits the glowing window?';
+  else if (isStop(G.codons[G.aIdx])) t = 'Hmm. Nothing on the rack pairs with this one…';
+  else if (G.codons.length > 120 && G.aIdx > 8 && G.aIdx < 16 && !G.ff) t = 'A long order. Press F to fast-forward codons you’ve already matched three times.';
+  else if (G.lv.hazard && G.aIdx < 7) t = 'Compare each plate with the blueprint below it. Click a plate before it reaches the window to repair it.';
+  else if (G.lv.face === 'back' && G.aIdx < 6) t = 'The rack’s been turned around: from this side the anticodons read 5′→3′.';
+  else if (G.lv.wobble && G.aIdx < 5) t = 'Bigger rack today. See the little wave on one end of each anticodon?';
+  else if (G.aIdx < 4) t = 'Tabs sit in notches. Hang the tRNA that fits the codon in the glowing window.';
+  else t = '';
+  $('#hint').textContent = t;
+}
+
+/* =====================================================================
+   INPUT
+   ===================================================================== */
+function rackHit(x, y) {
+  for (let i = 0; i < G.rack.length; i++) { const t = G.rack[i]; if (t.gone) continue; if (Math.abs(x - t.x) < L.pw * .5 && y > t.y - L.th - L.pw * .2 && y < t.y + 6) return i; }
+  return -1;
+}
+function plateHit(x, y) {
+  if (!G.lv || !G.lv.hazard || y < L.beltTop - L.tileH - L.pw * .12 || y > L.beltTop + L.pw * .45) return -1;
+  for (let k = G.aIdx; k < G.codons.length; k++) { const px = plateX(k); if (px > L.W + L.pw) break; if (Math.abs(x - px) < L.pw * .46) return k; }
+  return -1;
+}
+cv.addEventListener('pointermove', e => { const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; G.hover = rackHit(x, y); G.plateHover = G.hover < 0 ? plateHit(x, y) : -1; cv.style.cursor = G.hover >= 0 || G.plateHover >= 0 ? 'pointer' : 'default'; });
+cv.addEventListener('pointerdown', e => { if (modalOpen()) return; const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; const i = rackHit(x, y); if (i >= 0) { pick(i); return; } const k = plateHit(x, y); if (k >= 0) repairPlate(k); });
+window.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  const anyModal = !$('#startM').hidden || !$('#foldM').hidden || !$('#notesM').hidden || !$('#thumbM').hidden || !$('#shelfM').hidden;
+  const k = e.key.toLowerCase();
+  if (!$('#introM').hidden) { if (k === 'enter' || k === ' ') { e.preventDefault(); $('#introOk').click(); } return; }
+  if (k === 'm') { setMute(!SAVE.mute); return; }
+  if (k === 'f' && $('#thumbM').hidden) { setFF(!G.ff); return; }
+  if (k === 'j') { if (!$('#notesM').hidden) $('#notesM').hidden = true; else showNotes(); return; }
+  if (k === 'escape') { if (!$('#notesM').hidden) $('#notesM').hidden = true; else if (!$('#shelfM').hidden) $('#shelfM').hidden = true; return; }
+  if (!$('#notesM').hidden) return;
+  if (k === 'o' && $('#thumbM').hidden) { closeFold(); $('#shelfM').hidden = true; showBoard(); return; }
+  if (k === 's' && $('#thumbM').hidden) { closeFold(); showShelf(); return; }
+  if (!$('#foldM').hidden) { if (k === 'r') replayFold(); if (k === 'enter') $('#fNext').click(); return; }
+  if (anyModal) return;
+  if (/^[1-9]$/.test(e.key)) pick(+e.key - 1);
+});
+$('#bMute').onclick = () => setMute(!SAVE.mute);
+$('#bFF').onclick = () => setFF(!G.ff);
+window.addEventListener('pagehide', () => saveRun());
+$('#bNotes').onclick = showNotes; $('#sNotes').onclick = showNotes; $('#fNotes').onclick = showNotes;
+$('#nClose').onclick = () => $('#notesM').hidden = true;
+$('#bOrders').onclick = () => { closeFold(); $('#shelfM').hidden = true; showBoard(); };
+$('#bShelf').onclick = $('#sShelf').onclick = $('#fShelf').onclick = () => { closeFold(); $('#startM').hidden = true; showShelf(); };
+$('#shOrders').onclick = () => { $('#shelfM').hidden = true; showBoard(); };
+$('#shClose').onclick = () => { $('#shelfM').hidden = true; if (G.phase === 'done') showBoard(); };
+$('#fReplay').onclick = () => replayFold();
+function startOrder(id) {
+  audio(); for (const m of ['#startM', '#shelfM', '#foldM', '#notesM']) $(m).hidden = true; FV.playing = false;
+  SAVE.run = null; newRun(id); G.started = performance.now(); G.t0 = performance.now();
+  const q = introQueue(id); if (q.length) showIntros(q, () => { G.t0 = performance.now(); });
+}
+const inProgress = () => G.key && G.phase !== 'done' && G.aIdx > 0 && !G.noRack;
+function showBoard() {
+  const live = inProgress();
+  $('#sResume').hidden = !live; $('#sResume').onclick = () => { $('#startM').hidden = true; };
+  $('#board').innerHTML = LEVELS.map((l, i) => {
+    const p = PROT[l.key], rec = SAVE.orders[l.id], cod = p.mrna.nt.length / 3;
+    if (l.soon) return `<div class="tk locked"><div class="nm">???</div><div class="meta">A bigger order, arriving in a later update</div></div>`;
+    if (!unlocked(i)) return `<div class="tk locked"><div class="nm">???</div><div class="meta">Finish the ticket before this one</div></div>`;
+    const here = live && G.lv.id === l.id;
+    return `<button class="tk ${rec ? '' : 'next'}" data-k="${l.id}"><div class="nm">${l.title || p.name}</div><div class="meta">${cod} codons · PDB ${p.pdb.id}</div>${rec ? `<div class="done">✓ ${rec.best}</div>` : ''}<div class="tease">${here ? `On the line now: codon ${G.aIdx + 1} of ${G.codons.length}. Click to carry on.` : l.tease}</div></button>`;
+  }).join('');
+  // the order on the line resumes; picking a different ticket starts it fresh (the current run is set aside)
+  $('#board').querySelectorAll('[data-k]').forEach(b => b.onclick = () => live && b.dataset.k === G.lv.id ? ($('#startM').hidden = true) : startOrder(b.dataset.k));
+  $('#startM').hidden = false;
+}
+function showShelf() {
+  $('#shelfGrid').innerHTML = SHELF_KEYS.map(key => {
+    const p = PROT[key], rec = SAVE.built[key], nm = key === 'hbS' ? 'Sickle hemoglobin (HbS)' : p.name;
+    return rec ? `<button class="jar" data-k="${key}"><canvas data-c="${key}"></canvas><div class="nm">${nm}</div><div class="meta">built ${rec.count}×${rec.mutants ? ` · ${rec.mutants} mutant${rec.mutants > 1 ? 's' : ''}` : ''} · best ${rec.best}</div></button>`
+      : `<div class="jar locked"><canvas data-c="${key}" data-sil="1"></canvas><div class="nm">???</div><div class="meta">not made yet</div></div>`;
+  }).join('');
+  $('#shelfM').hidden = false;
+  requestAnimationFrame(() => $('#shelfGrid').querySelectorAll('canvas').forEach(cv2 => {
+    const w = cv2.clientWidth, h = cv2.clientHeight; cv2.width = w * DPR; cv2.height = h * DPR; const c2 = cv2.getContext('2d'); c2.setTransform(DPR, 0, 0, DPR, 0, 0);
+    const F = foldData(cv2.dataset.c); F.rad = F.radius > 30 ? .9 : F.radius > 18 ? 1.1 : 1.3;
+    drawStructure2D(c2, F, { x: w / 2, y: h / 2, s: w * .42 / (F.radius + 2), depth: F.radius * 8 + 60, hlMax: 6 }, { az: .7, el: .3 }, !!cv2.dataset.sil);
+  }));
+  $('#shelfGrid').querySelectorAll('[data-k]').forEach(b => b.onclick = () => { $('#shelfM').hidden = true; openFold(b.dataset.k, null); });
+}
+
+/* =====================================================================
+   FOLD VIEWER
+   The tube runs through each residue's Cα position. The morph changes
+   virtual bond angles and dihedrals from a stretched chain (120°, trans)
+   to those measured in the PDB file, rippling N→C, and is aligned to the
+   folded part each frame (Horn quaternion fit). At t = 1 it is exactly the
+   experimental Cα trace. STYLIZED: this is not a folding simulation.
+   ===================================================================== */
+const V3 = {
+  sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add: (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]],
+  scl: (a, s) => [a[0] * s, a[1] * s, a[2] * s], dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
+  cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
+  len: a => Math.hypot(a[0], a[1], a[2]), norm: a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }
+};
+function angleAt(a, b, c) { const u = V3.norm(V3.sub(a, b)), v = V3.norm(V3.sub(c, b)); return Math.acos(clamp(V3.dot(u, v), -1, 1)); }
+function dihedral(a, b, c, d) {
+  const b0 = V3.sub(a, b), b1 = V3.norm(V3.sub(c, b)), b2 = V3.sub(d, c);
+  const v = V3.sub(b0, V3.scl(b1, V3.dot(b0, b1))), w = V3.sub(b2, V3.scl(b1, V3.dot(b2, b1)));
+  return Math.atan2(V3.dot(V3.cross(b1, v), w), V3.dot(v, w));
+}
+/* NeRF: place D from A, B, C given |CD| = len, angle BCD = th, dihedral ABCD = ph */
+function place(A, B, C, len, th, ph) {
+  const bc = V3.norm(V3.sub(C, B)), n = V3.norm(V3.cross(V3.sub(B, A), bc)), m = V3.cross(n, bc);
+  const d = [-len * Math.cos(th), len * Math.sin(th) * Math.cos(ph), len * Math.sin(th) * Math.sin(ph)];
+  return V3.add(C, V3.add(V3.scl(bc, d[0]), V3.add(V3.scl(m, d[1]), V3.scl(n, d[2]))));
+}
+function internals(P) {
+  const n = P.length, b = [], th = [], ph = [];
+  for (let i = 1; i < n; i++) b[i] = V3.len(V3.sub(P[i], P[i - 1]));
+  for (let i = 2; i < n; i++) th[i] = angleAt(P[i - 2], P[i - 1], P[i]);   // virtual bond angle at i-1
+  for (let i = 3; i < n; i++) ph[i] = dihedral(P[i - 3], P[i - 2], P[i - 1], P[i]);
+  return { b, th, ph };
+}
+/* Horn (1987) closed-form best rotation; Jacobi on the symmetric 4×4. Returns aligned copy of X onto Y. */
+function align(X, Y, w) {
+  let sw = 0; const cx = [0, 0, 0], cy = [0, 0, 0];
+  for (let i = 0; i < X.length; i++) { sw += w[i]; for (let k = 0; k < 3; k++) { cx[k] += w[i] * X[i][k]; cy[k] += w[i] * Y[i][k]; } }
+  for (let k = 0; k < 3; k++) { cx[k] /= sw; cy[k] /= sw; }
+  const S = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+  for (let i = 0; i < X.length; i++) { const a = V3.sub(X[i], cx), b = V3.sub(Y[i], cy); for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) S[r][c] += w[i] * a[r] * b[c]; }
+  const [[xx, xy, xz], [yx, yy, yz], [zx, zy, zz]] = S;
+  const N = [[xx + yy + zz, yz - zy, zx - xz, xy - yx], [yz - zy, xx - yy - zz, xy + yx, zx + xz], [zx - xz, xy + yx, -xx + yy - zz, yz + zy], [xy - yx, zx + xz, yz + zy, -xx - yy + zz]];
+  const q = topEigen4(N), [q0, q1, q2, q3] = q;
+  const R = [[q0*q0+q1*q1-q2*q2-q3*q3, 2*(q1*q2-q0*q3), 2*(q1*q3+q0*q2)], [2*(q1*q2+q0*q3), q0*q0-q1*q1+q2*q2-q3*q3, 2*(q2*q3-q0*q1)], [2*(q1*q3-q0*q2), 2*(q2*q3+q0*q1), q0*q0-q1*q1-q2*q2+q3*q3]];
+  return X.map(p => { const a = V3.sub(p, cx); return [R[0][0]*a[0]+R[0][1]*a[1]+R[0][2]*a[2]+cy[0], R[1][0]*a[0]+R[1][1]*a[1]+R[1][2]*a[2]+cy[1], R[2][0]*a[0]+R[2][1]*a[1]+R[2][2]*a[2]+cy[2]]; });
+}
+function topEigen4(M) {
+  const a = M.map(r => r.slice()), v = [[1,0,0,0],[0,1,0,0],[0,0,1,0],[0,0,0,1]];
+  for (let sweep = 0; sweep < 30; sweep++) {
+    let off = 0; for (let p = 0; p < 4; p++) for (let q = p + 1; q < 4; q++) off += a[p][q] * a[p][q]; if (off < 1e-18) break;
+    for (let p = 0; p < 4; p++) for (let q = p + 1; q < 4; q++) {
+      if (Math.abs(a[p][q]) < 1e-30) continue;
+      const th = (a[q][q] - a[p][p]) / (2 * a[p][q]), t = Math.sign(th || 1) / (Math.abs(th) + Math.sqrt(th * th + 1)), c = 1 / Math.sqrt(t * t + 1), s = t * c;
+      for (let k = 0; k < 4; k++) { const akp = a[k][p], akq = a[k][q]; a[k][p] = c * akp - s * akq; a[k][q] = s * akp + c * akq; }
+      for (let k = 0; k < 4; k++) { const apk = a[p][k], aqk = a[q][k]; a[p][k] = c * apk - s * aqk; a[q][k] = s * apk + c * aqk; }
+      for (let k = 0; k < 4; k++) { const vkp = v[k][p], vkq = v[k][q]; v[k][p] = c * vkp - s * vkq; v[k][q] = s * vkp + c * vkq; }
+    }
+  }
+  let best = 0; for (let i = 1; i < 4; i++) if (a[i][i] > a[best][best]) best = i;
+  return [v[0][best], v[1][best], v[2][best], v[3][best]];
+}
+/* Build the chain at morph progress t (0 stretched → 1 measured). */
+function morphChain(F, t) {
+  const n = F.P.length, { b, th, ph } = F.I, K = Math.max(4, n * .45), out = [];
+  const loc = i => ease(clamp((t * (n + K) - i) / K, 0, 1));
+  const TH0 = 2.094, PH0 = Math.PI;  // stretched: 120° virtual bond angle, trans
+  out[0] = [0, 0, 0]; if (n > 1) out[1] = [b[1], 0, 0];
+  if (n > 2) { const a = lerp(TH0, th[2], loc(2)); out[2] = [b[1] - b[2] * Math.cos(a), b[2] * Math.sin(a), 0]; }
+  for (let i = 3; i < n; i++) {
+    const k = loc(i); let d = ph[i] - PH0; d = Math.atan2(Math.sin(d), Math.cos(d));
+    out[i] = place(out[i - 3], out[i - 2], out[i - 1], b[i], lerp(TH0, th[i], k), PH0 + d * k);
+  }
+  const w = out.map((_, i) => .03 + loc(i) * loc(i));
+  return t >= 1 ? F.P.map(p => p.slice()) : align(out, F.P, w);
+}
+
+/* ---------- tube mesh (Catmull-Rom through Cα, parallel-transport frames) ---------- */
+const SEG = 7, SIDES = 10;
+function splinePts(P) {
+  const n = P.length, out = [], res = [];
+  for (let i = 0; i < n - 1; i++) {
+    const p0 = P[Math.max(0, i - 1)], p1 = P[i], p2 = P[i + 1], p3 = P[Math.min(n - 1, i + 2)];
+    for (let s = 0; s < SEG; s++) {
+      const t = s / SEG, t2 = t * t, t3 = t2 * t;
+      out.push([0, 1, 2].map(k => .5 * ((2 * p1[k]) + (-p0[k] + p2[k]) * t + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t2 + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * t3)));
+      res.push(i + t);
+    }
+  }
+  out.push(P[n - 1].slice()); res.push(n - 1);
+  return { pts: out, res };
+}
+function tubeGeometry(P, colOf, radius, buf) {
+  const { pts, res } = splinePts(P), m = pts.length, nv = m * SIDES;
+  const data = buf && buf.length === nv * 9 ? buf : new Float32Array(nv * 9);
+  let T = V3.norm(V3.sub(pts[1], pts[0])), Nn = V3.norm(V3.cross(T, Math.abs(T[0]) < .9 ? [1, 0, 0] : [0, 1, 0]));
+  let o = 0;
+  for (let j = 0; j < m; j++) {
+    const Tn = V3.norm(V3.sub(pts[Math.min(m - 1, j + 1)], pts[Math.max(0, j - 1)]));
+    // parallel transport the normal
+    const proj = V3.sub(Nn, V3.scl(Tn, V3.dot(Nn, Tn))); Nn = V3.len(proj) > 1e-6 ? V3.norm(proj) : Nn; T = Tn;
+    const Bn = V3.cross(T, Nn), col = colOf(res[j]);
+    for (let s = 0; s < SIDES; s++) {
+      const a = s / SIDES * Math.PI * 2, nx = Nn[0] * Math.cos(a) + Bn[0] * Math.sin(a), ny = Nn[1] * Math.cos(a) + Bn[1] * Math.sin(a), nz = Nn[2] * Math.cos(a) + Bn[2] * Math.sin(a);
+      data[o++] = pts[j][0] + nx * radius; data[o++] = pts[j][1] + ny * radius; data[o++] = pts[j][2] + nz * radius;
+      data[o++] = nx; data[o++] = ny; data[o++] = nz; data[o++] = col[0]; data[o++] = col[1]; data[o++] = col[2];
+    }
+  }
+  return { data, m };
+}
+function tubeIndex(m) {
+  const idx = new Uint16Array((m - 1) * SIDES * 6); let k = 0;
+  for (let j = 0; j < m - 1; j++) for (let s = 0; s < SIDES; s++) {
+    const a = j * SIDES + s, b = j * SIDES + (s + 1) % SIDES, c = a + SIDES, d = b + SIDES;
+    idx[k++] = a; idx[k++] = b; idx[k++] = c; idx[k++] = b; idx[k++] = d; idx[k++] = c;  // outward-facing (CCW from outside)
+  }
+  return idx;
+}
+function sphereGeometry(col) {
+  const st = 12, sl = 18, v = [], idx = [];
+  for (let i = 0; i <= st; i++) for (let j = 0; j <= sl; j++) {
+    const th = i / st * Math.PI, ph = j / sl * Math.PI * 2, n = [Math.sin(th) * Math.cos(ph), Math.cos(th), Math.sin(th) * Math.sin(ph)];
+    v.push(...n, ...n, ...col);
+  }
+  for (let i = 0; i < st; i++) for (let j = 0; j < sl; j++) { const a = i * (sl + 1) + j, b = a + sl + 1; idx.push(a, a + 1, b, a + 1, b + 1, b); }
+  return { data: new Float32Array(v), idx: new Uint16Array(idx) };
+}
+const hex = h => [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255];
+const SSCOL = { H: hex('#ff7a6b'), E: hex('#ffc53d'), C: hex('#7fd6c2') };
+
+/* ---------- matrices ---------- */
+function persp(fov, asp, n, f) { const t = 1 / Math.tan(fov / 2); return [t / asp,0,0,0, 0,t,0,0, 0,0,(f+n)/(n-f),-1, 0,0,2*f*n/(n-f),0]; }
+function mmul(a, b) { const o = new Array(16).fill(0); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) for (let k = 0; k < 4; k++) o[j*4+i] += a[k*4+i] * b[j*4+k]; return o; }
+function lookAt(e, c, u) {
+  const z = V3.norm(V3.sub(e, c)), x = V3.norm(V3.cross(u, z)), y = V3.cross(z, x);
+  return [x[0],y[0],z[0],0, x[1],y[1],z[1],0, x[2],y[2],z[2],0, -V3.dot(x,e),-V3.dot(y,e),-V3.dot(z,e),1];
+}
+
+/* ---------- the viewer itself ---------- */
+const FV = { gl: null, ui: null, F: null, t: 0, playing: false, az: .6, el: .25, dist: 60, drag: null, auto: true };
+const TUBE_VS = `attribute vec3 aP;attribute vec3 aN;attribute vec3 aC;uniform mat4 uVP;uniform mat4 uV;uniform vec3 uOff;uniform float uScl;uniform float uOut;
+varying vec3 vN;varying vec3 vC;void main(){vec3 p=aP*uScl+uOff+aN*uOut;vN=(uV*vec4(aN,0.)).xyz;vC=aC;gl_Position=uVP*vec4(p,1.);}`;
+const TUBE_FS = `precision mediump float;varying vec3 vN;varying vec3 vC;uniform float uIsOut;uniform vec3 uOutC;uniform vec4 uTint;
+void main(){if(uIsOut>.5){gl_FragColor=vec4(uOutC,1.);return;}
+vec3 n=normalize(vN);vec3 L=normalize(vec3(.4,.7,.6));float d=max(dot(n,L),0.);
+float band=d>.62?1.:d>.25?.82:.64;   /* flat, toon-banded shading to match the factory's look */
+float sp=step(.93,max(dot(n,normalize(L+vec3(0.,0.,1.))),0.))*.35;
+vec3 base=uTint.a>.5?uTint.rgb:vC;gl_FragColor=vec4(base*band+sp,1.);}`;
+function initGL() {
+  const c = $('#foldGL'); let gl = null;
+  try { gl = c.getContext('webgl', { antialias: true, preserveDrawingBuffer: false }); } catch (e) {}
+  if (!gl) return null;
+  const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
+  const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, TUBE_VS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, TUBE_FS)); gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) return null;
+  const u = {}, a = {}; for (const n of ['uVP', 'uV', 'uOff', 'uScl', 'uOut', 'uIsOut', 'uOutC', 'uTint']) u[n] = gl.getUniformLocation(p, n);
+  for (const n of ['aP', 'aN', 'aC']) a[n] = gl.getAttribLocation(p, n);
+  const sph = sphereGeometry([1, 1, 1]);
+  const R = { gl, p, u, a, vb: gl.createBuffer(), ib: gl.createBuffer(), sv: gl.createBuffer(), si: gl.createBuffer(), sn: sph.idx.length, buf: null, im: 0 };
+  gl.bindBuffer(gl.ARRAY_BUFFER, R.sv); gl.bufferData(gl.ARRAY_BUFFER, sph.data, gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, R.si); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, sph.idx, gl.STATIC_DRAW);
+  c.addEventListener('webglcontextlost', e => { e.preventDefault(); FV.gl = null; });
+  return R;
+}
+function bindAttrs(R, buf) { const gl = R.gl; gl.bindBuffer(gl.ARRAY_BUFFER, buf); for (const [n, off] of [['aP', 0], ['aN', 12], ['aC', 24]]) { gl.enableVertexAttribArray(R.a[n]); gl.vertexAttribPointer(R.a[n], 3, gl.FLOAT, false, 36, off); } }
+function foldColor(F) { return r => { const i = Math.round(r); return F.hl && F.hl.includes(i) ? F.hlCol : SSCOL[F.ss[i]] || SSCOL.C; }; }
+function camera(F, aspect) {
+  const e = [Math.cos(FV.el) * Math.sin(FV.az) * FV.dist, Math.sin(FV.el) * FV.dist, Math.cos(FV.el) * Math.cos(FV.az) * FV.dist];
+  const V = lookAt(e, [0, 0, 0], [0, 1, 0]), Pm = persp(.62, aspect, 1, 1000);
+  return { V, VP: mmul(Pm, V) };
+}
+function drawFoldGL(tubes, balls, rad) {
+  const R = FV.gl, gl = R.gl, c = $('#foldGL');
+  const w = c.clientWidth * DPR | 0, h = c.clientHeight * DPR | 0; if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+  gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE);
+  const cam = camera(null, w / h); gl.useProgram(R.p);
+  gl.uniformMatrix4fv(R.u.uVP, false, cam.VP); gl.uniformMatrix4fv(R.u.uV, false, cam.V); gl.uniform3fv(R.u.uOutC, hex('#23304a')); gl.uniform4fv(R.u.uTint, [0, 0, 0, 0]);
+  // one vertex/index buffer per tube; static tubes (measured chains) are built once and reused
+  R.tb = R.tb || [];
+  tubes.forEach((t, s) => {
+    const B = R.tb[s] || (R.tb[s] = { vb: gl.createBuffer(), ib: gl.createBuffer(), m: 0, n: 0, key: null, data: null });
+    if (t.dyn || B.key !== t.key) {
+      const g = tubeGeometry(t.P, t.colOf, t.rad || rad, B.data); B.data = g.data;
+      gl.bindBuffer(gl.ARRAY_BUFFER, B.vb); gl.bufferData(gl.ARRAY_BUFFER, g.data, t.dyn ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW);
+      if (B.m !== g.m) { B.m = g.m; const idx = tubeIndex(g.m); B.n = idx.length; gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, B.ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW); }
+      B.key = t.dyn ? null : t.key;
+    }
+  });
+  const drawTubes = () => { gl.uniform3fv(R.u.uOff, [0, 0, 0]); gl.uniform1f(R.u.uScl, 1); tubes.forEach((t, s) => { const B = R.tb[s]; bindAttrs(R, B.vb); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, B.ib); gl.drawElements(gl.TRIANGLES, B.n, gl.UNSIGNED_SHORT, 0); }); };
+  const drawBalls = tint => { bindAttrs(R, R.sv); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, R.si); for (const b of balls) { gl.uniform1f(R.u.uScl, b.r); gl.uniform3fv(R.u.uOff, b.p); if (tint) gl.uniform4fv(R.u.uTint, [...b.col, 1]); gl.drawElements(gl.TRIANGLES, R.sn, gl.UNSIGNED_SHORT, 0); } gl.uniform4fv(R.u.uTint, [0, 0, 0, 0]); };
+  // outline pass: front faces culled, pushed out along normals (cartoon ink line)
+  gl.cullFace(gl.FRONT); gl.uniform1f(R.u.uIsOut, 1); gl.uniform1f(R.u.uOut, rad * .32); drawTubes(); gl.uniform1f(R.u.uOut, .12); drawBalls(false);
+  gl.cullFace(gl.BACK); gl.uniform1f(R.u.uIsOut, 0); gl.uniform1f(R.u.uOut, 0); drawTubes(); drawBalls(true);
+  return cam;
+}
+/* 2D painter's renderer: fallback when WebGL is missing, the shelf, and the ToolShelf thumbnail */
+function drawTubes2D(c, tubes, balls, rad, box, rot) {
+  const ca = Math.cos(rot.az), sa = Math.sin(rot.az), ce = Math.cos(rot.el), se = Math.sin(rot.el);
+  const proj = p => { const x = p[0] * ca - p[2] * sa, z0 = p[0] * sa + p[2] * ca, y = p[1] * ce - z0 * se, z = p[1] * se + z0 * ce; const s = box.s * (1 + z / (box.depth || 220)); return [box.x + x * s, box.y - y * s, z, s]; };
+  const runs = [], RUN = 4;
+  for (const t of tubes) {
+    const { pts, res } = splinePts(t.P), Q = pts.map(proj);
+    for (let j = 0; j < Q.length - 1; j += RUN) {
+      const seg = Q.slice(Math.max(0, j - 1), Math.min(Q.length, j + RUN + 1));
+      runs.push({ seg, rad: t.rad, z: seg.reduce((s, q) => s + q[2], 0) / seg.length, col: t.colOf(res[Math.min(res.length - 1, j + 1)]), end: j === 0 || j + RUN >= Q.length - 1 });
+    }
+  }
+  for (const b of balls) { const q = proj(b.p); runs.push({ ball: b, q, z: q[2] + .01 }); }
+  runs.sort((u, v) => u.z - v.z);
+  c.lineJoin = 'round';
+  for (const rn of runs) {
+    if (rn.ball) { const b = rn.ball, q = rn.q; c.beginPath(); c.arc(q[0], q[1], Math.min(b.r * q[3], box.hlMax || 99), 0, 7); c.fillStyle = `rgb(${b.col.map(v => v * 255 | 0).join(',')})`; c.fill(); c.lineWidth = 2.5; c.strokeStyle = INK; c.stroke(); continue; }
+    const r = (rn.rad || rad) * rn.seg[0][3], path = () => { c.beginPath(); c.moveTo(rn.seg[0][0], rn.seg[0][1]); for (const q of rn.seg) c.lineTo(q[0], q[1]); };
+    c.lineCap = rn.end ? 'round' : 'butt';
+    c.strokeStyle = INK; c.lineWidth = r * 2 + Math.min(5, r * 1.2); path(); c.stroke();
+    const shade = .85 + .2 * clamp(rn.z / 20, -1, 1);
+    c.strokeStyle = `rgb(${rn.col.map(v => Math.round(255 * clamp(v * shade, 0, 1))).join(',')})`; c.lineWidth = r * 2; path(); c.stroke();
+    c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = r * .5; c.save(); c.translate(-r * .35, -r * .35); path(); c.stroke(); c.restore();
+  }
+  return proj;
+}
+/* The whole structure as measured (shelf jars, thumbnail) */
+function drawStructure2D(c, F, box, rot, sil) {
+  const tubes = F.chains.map((ch, ci) => ({ P: ch.P, rad: ch.morph ? F.rad : F.rad * .62, colOf: sil ? () => [.6, .7, .69] : chainColor(F, ci) }));
+  const balls = sil ? [] : F.hets.map(h => ({ p: h.xyz, col: hex('#b3261e'), r: F.rad * 2.1 })).concat(F.balls.map(b => ({ p: F.chains[b.at[0]].P[b.at[1]], col: hex(b.col), r: F.rad * 2.3 })));
+  return drawTubes2D(c, tubes, balls, F.rad, box, rot);
+}
+/* ---------- fold data: every chain of the entry; the player's chain(s) morph, others shown as measured ---------- */
+function foldData(key) {
+  const p = PROT[key], morphIds = key === 'insulin' ? ['A', 'B'] : [p.player || p.chains[0].chain];
+  const chains = p.chains.map(ch => {
+    const raw = decodeCA(ch.ca), keep = raw.map((q, i) => q ? i : -1).filter(i => i >= 0), P = keep.map(i => raw[i]);
+    return { id: ch.chain, seq: ch.seq, first: ch.first, keep, P, I: internals(P), ss: keep.map(i => ch.ss[i]).join(''), morph: morphIds.includes(ch.chain), alpha: ch.seq.length === 141 };
+  });
+  const at = (cid, n) => { const c = chains.findIndex(x => x.id === cid); if (c < 0) return null; const k = chains[c].keep.indexOf(n - chains[c].first); return k < 0 ? null : [c, k]; };
+  const ssb = [], seen = new Set();
+  for (const ch of p.chains) for (const b of ch.ssbonds || []) {
+    const A = Array.isArray(b) ? [ch.chain, b[0] + ch.first] : b.a, B = Array.isArray(b) ? [ch.chain, b[1] + ch.first] : b.b;
+    const id = [A.join(':'), B.join(':')].sort().join('-'); if (seen.has(id)) continue; seen.add(id);
+    const ia = at(...A), ib = at(...B); if (ia && ib) ssb.push([ia, ib]);
+  }
+  const main = chains.find(c => c.morph) || chains[0];
+  const balls = (HL[key] || []).map(h => ({ ...h, at: at(h.ch || main.id, h.n) })).filter(h => h.at);
+  const F = { key, p, chains, main, P: main.P, ss: main.ss, I: main.I, rad: .62, ssb, balls, hets: p.hets || [], hl: [], hlCol: hex('#ff4fd8') };
+  F.hl = balls.filter(b => b.at[0] === chains.indexOf(main)).map(b => b.at[1]);   // used by the shelf's 2D drawing
+  let r = 0; for (const c of chains) for (const q of c.P) r = Math.max(r, V3.len(q)); F.radius = r;
+  return F;
+}
+const GHOST_A = hex('#ecd3d4'), GHOST_B = hex('#d3dfea');
+function chainColor(F, c) { const ch = F.chains[c]; return ch.morph ? r => SSCOL[ch.ss[Math.round(r)]] || SSCOL.C : () => ch.alpha ? GHOST_A : GHOST_B; }
+/* Map a residue index in the translated protein (start Met removed) to the structure's main chain. */
+function structIdx(F, i) {
+  // i counts from the residue after the start Met. Proteins whose structure numbering starts after Met map directly;
+  // signal-peptide proteins drop the signal; GFP's structure numbering includes position 1, so it shifts by one.
+  const off = F.p.processing && F.p.processing.signal ? F.p.processing.signal[1] - 1 : F.p.initMetRemoved ? 0 : -1, raw = i - off;
+  return raw < 0 ? -1 : F.main.keep.indexOf(raw);
+}
+/* Burial estimate from the measured structure: neighbours within 10 Å of each Cα, ranked within the chain. */
+function burial(F) {
+  const Pm = F.main.P, all = F.chains.flatMap(c => c.P), n = Pm.length;
+  const cnt = Pm.map(a => all.reduce((s, b) => s + (a !== b && V3.len(V3.sub(a, b)) < 10 ? 1 : 0), 0));
+  const sorted = cnt.slice().sort((a, b) => a - b), rank = v => sorted.filter(x => x < v).length / n;
+  return cnt.map(v => { const r = rank(v); return r > .66 ? 'buried' : r < .33 ? 'on the surface' : 'partly buried'; });
+}
+/* Rule-of-thumb reading of one substitution. Deliberately cautious; labelled as such in the UI. */
+function verdict(d, where, ssType) {
+  const a = AACLASS[d.from], b = AACLASS[d.to], charged = x => /charged/.test(x);
+  if (d.to === 'P' && (ssType === 'H' || ssType === 'E')) return 'Proline in a helix or strand: its kinked backbone often breaks them.';
+  if (d.from === 'G' && where !== 'on the surface') return 'Glycine is the smallest and most flexible; a bulkier side chain may not fit here.';
+  if (a === b) return 'A similar kind of side chain: changes like this are often tolerated.';
+  if (where === 'buried' && charged(b)) return 'A charge buried in the water-free core is usually destabilising.';
+  if (where === 'buried' && b === 'polar') return 'A polar side chain in the core can weaken the fold.';
+  if (where === 'on the surface' && b === 'water-repelling') return 'A sticky, water-repelling patch on the surface. Often harmless, but it can make proteins clump together (sickle-cell hemoglobin is the famous case).';
+  if (where === 'on the surface') return 'Surface changes are often tolerated, unless they hit a binding or active site.';
+  return 'Could go either way; real effects need experiments.';
+}
+/* Disease levels: real HBB variants (ClinVar), described from the records and the structures. */
+const DISEASE = {
+  sickle: { hit: o => o.kind === 'missense' && o.diffs.length === 1 && o.diffs[0].i === 5 && o.diffs[0].to === 'V', vcv: 'VCV000015333', hgvs: 'c.20A>T · p.Glu7Val',
+    title: 'Sickle-cell hemoglobin (HbS)',
+    body: 'One letter, GAG→GTG, swaps Glu6 for Val (written p.Glu7Val when the start Met is counted). Two copies cause sickle-cell disease; one copy is sickle-cell trait. When oxygen is low, deoxygenated HbS molecules stick together. In this crystal (PDB 2HBS), Val6 of one molecule sits in a water-repelling pocket lined by Phe85 and Leu88 on a neighbour’s β chain (measured from the file). Long fibres held by contacts like this bend red cells into sickles.' },
+  thal39: { hit: o => o.kind === 'truncated' && o.made.length === 38, vcv: 'VCV000015402', hgvs: 'c.118C>T · p.Gln40Ter',
+    title: 'β-thalassemia: a stop at codon 39',
+    body: 'CAG→TAG turns Gln39 into a stop (p.Gln40Ter when Met is counted). The chain ends after 38 residues, so this copy of the gene makes no working β-globin; two such copies cause β-thalassemia. In red-cell precursors most of this mRNA is destroyed by nonsense-mediated decay before much is made.' },
+  thal41: { hit: o => o.kind === 'frameshift', vcv: 'VCV000015417', hgvs: 'c.126_129del · p.Phe42fs',
+    title: 'β-thalassemia: a slip at codons 41/42',
+    body: 'Four letters (CTTT) are deleted across codons 41 and 42. Four is one more than three, so the frame slips by one: the chain is right up to residue 40, then gibberish until a stop turns up. No working β-globin comes from this copy.' }
+};
+function diseaseHTML(lv, out) {
+  const D = DISEASE[lv.disease], v = DATA.variants.find(x => x.title.includes(D.hgvs.split(' · ')[0])), cls = v ? v.classification : '';
+  if (out && D.hit(out)) return `<div class="outcome">${D.title}</div><div class="chip">${D.body}<span class="rule">ClinVar ${D.vcv} · HBB ${D.hgvs}${cls ? ' · ' + cls : ''}</span></div>`;
+  if (!out) return `<div class="outcome">✓ Corrected: normal β-globin</div><div class="chip">You caught the patient’s change (${D.hgvs}, ClinVar ${D.vcv}) and fixed it before translation, so the chain came out as normal hemoglobin β. Correcting single letters like this is a goal of gene-editing research.</div>`;
+  return '';
+}
+function openFold(key, stats) {
+  const lv = stats ? G.lv : null;
+  const F = FV.Fwt = foldData(key), p = F.p, len = F.main.P.length, rec = SAVE.built[key] || { count: 0, best: 0 };
+  const out = FV.out = stats && stats.out && stats.out.kind !== 'identical' ? stats.out : null;
+  FV.Fyours = null;
+  if (out && lv && lv.disease === 'sickle' && DISEASE.sickle.hit(out)) FV.Fyours = foldData('hbS');   // the real mutant structure
+  FV.F = F; FV.view = out ? 'yours' : 'wt'; $('#vtoggle').hidden = !out; setViewButtons();
+  $('#foldTitle').textContent = key === 'hbS' || FV.Fyours ? 'Sickle hemoglobin (HbS)' : p.name;
+  $('#foldKind').textContent = stats ? 'Folding bay · order complete' : 'Protein shelf';
+  const h = p.pdb, meth = /NMR/.test(h.method) ? 'solution NMR, model 1 of 38' : `X-ray, ${h.resolution} Å`, multi = F.chains.length > 1 && F.chains.some(c => !c.morph);
+  FV.honestWT = `<b>Stylized morph</b> into the measured structure (PDB ${h.id}, ${meth}). Cα trace only${multi ? '; the other chains are shown in grey as measured' : ''}. Not a simulation of folding.`;
+  FV.honestYours = !out ? FV.honestWT : FV.Fyours
+    ? `<b>Your protein</b> is HbS. Shown: the real crystal structure of deoxy sickle hemoglobin (PDB 2HBS, X-ray 2.05 Å), with a neighbouring molecule from the same crystal.`
+    : out.kind === 'missense'
+      ? `<b>Your protein</b>: the wild-type fold (PDB ${h.id}) with the changed residue${out.diffs.length > 1 ? 's' : ''} marked. Real effects on the shape aren’t simulated here.`
+      : `<b>Your chain</b>: ${out.made.length} residues that can’t reach the folded shape, shown as a floppy chain (illustrative, not simulated). Switch to <b>Wild type</b> for the real fold.`;
+  $('#honest').innerHTML = FV.view === 'yours' ? FV.honestYours : FV.honestWT;
+  if (stats) {
+    const mm = Math.floor(stats.time / 60), ss = Math.round(stats.time % 60);
+    $('#receipt').innerHTML = `<div class="kind" style="margin-bottom:4px">Order slip</div>
+      <div class="row"><span>Codons read</span><b>${stats.codons}</b></div>
+      ${stats.auto ? `<div class="row"><span>Fast-forwarded</span><b>${stats.auto}</b></div>` : ''}
+      <div class="row"><span>First-try accuracy</span><b>${Math.round(stats.acc * 100)}%</b></div>
+      <div class="row"><span>Best streak</span><b>${stats.streak}</b></div>
+      ${stats.medals && (stats.medals.gold + stats.medals.silver + stats.medals.bronze) ? `<div class="row"><span>Rush rounds</span><b>🥇${stats.medals.gold} 🥈${stats.medals.silver} 🥉${stats.medals.bronze}</b></div>` : ''}
+      ${stats.wobbles ? `<div class="row"><span>Wobble reads</span><b>${stats.wobbles}</b></div>` : ''}
+      <div class="row"><span>Time on the line</span><b>${mm}:${String(ss).padStart(2, '0')}</b></div>
+      ${stats.hazard ? `<div class="row"><span>Mutations repaired</span><b>${stats.hazard.caught} of ${stats.hazard.total}</b></div>
+      ${stats.hazard.silentFixed ? `<div class="row"><span>Kits spent on silent ones</span><b>${stats.hazard.silentFixed}</b></div>` : ''}
+      ${stats.hazard.falseAlarms ? `<div class="row"><span>False alarms</span><b>${stats.hazard.falseAlarms}</b></div>` : ''}` : ''}
+      <div class="row"><span>Protein</span><b>${!stats.out || stats.out.kind === 'identical' ? 'as designed' : stats.out.kind === 'missense' ? stats.out.diffs.length + ' change' + (stats.out.diffs.length > 1 ? 's' : '') : stats.out.kind === 'truncated' ? 'cut short' : 'frameshifted'}</b></div>
+      ${stats.bonus ? `<div class="row"><span>Quality bonus</span><b>+${stats.bonus}</b></div>` : ''}
+      <div class="row tot"><span>Score</span><b>${stats.score}${stats.newBest ? ' <span class="new">best!</span>' : ''}</b></div>`;
+  } else {
+    $('#receipt').innerHTML = `<div class="kind" style="margin-bottom:4px">Shelf label</div>
+      <div class="row"><span>Residues in your chain</span><b>${len}</b></div>
+      ${F.chains.length > 1 ? `<div class="row"><span>Chains in the structure</span><b>${F.chains.length}</b></div>` : ''}
+      <div class="row"><span>Built</span><b>${rec.count}×</b></div>
+      <div class="row"><span>Best accuracy</span><b>${Math.round((rec.bestAcc || 0) * 100)}%</b></div>
+      <div class="row"><span>Structure</span><b>PDB ${h.id}</b></div>
+      <div class="row"><span>Source</span><b>${h.organism || 'designed'}</b></div>
+      <div class="row tot"><span>Best score</span><b>${rec.best}</b></div>`;
+  }
+  const madeLine = key === 'trpcage' ? `You made Met + 20 residues. Trp-cage is a designed miniprotein, so the shape shown is its 20 designed residues.`
+    : stats && stats.out && stats.out.made.length + 1 < (translate(p.mrna.nt).length - 1) ? `Your chain: Met + ${stats.out.made.length} residues.`
+    : PROC_TEXT[key] || `You made Met + ${len} residues; the start Met isn’t part of the structure shown.`;
+  $('#foldNote').innerHTML = (lv && lv.disease ? diseaseHTML(lv, out) : outcomeHTML(F, stats && stats.out)) + madeLine +
+    ` <br><span style="opacity:.75">mRNA: ${p.mrna.kind === 'real' ? 'real coding sequence (' + p.mrna.source.split('_cds')[0] + ')' : 'back-translated (human codon usage)'}.</span>` +
+    aboutHTML(FV.Fyours ? 'hbS' : key);
+  const nx = stats ? nextLevel(G.lv.id) : null, rid = stats ? G.lv.id : key === 'hbS' ? 'hbS' : (LEVELS.find(l => l.key === key && !l.hazard) || {}).id;
+  $('#fAgain').textContent = stats ? 'Run it again' : 'Take this order';
+  $('#fAgain').onclick = () => startOrder(rid);
+  $('#fNext').textContent = nx ? 'Next order: ' + (nx.title || PROT[nx.key].name) : 'Order board';
+  $('#fNext').onclick = () => nx ? startOrder(nx.id) : (closeFold(), showBoard());
+  if (stats) G.phase = 'done';
+  $('#foldM').hidden = false;
+  if (FV.gl === null && !FV.tried) { FV.tried = true; try { FV.gl = initGL(); } catch (e) { FV.gl = null; } }
+  FV.limp = null; FV.distWT = F.radius * 3.1 + 8; FV.distLimp = FV.distWT;
+  if (FV.Fyours) FV.distLimp = FV.Fyours.radius * 2.6 + 8;
+  else if (out && out.kind !== 'missense') { const P0 = limpChain(out.made.length, 0); FV.distLimp = Math.max(8, P0.reduce((m, q) => Math.max(m, V3.len(q)), 0)) * 3.2 + 10; }
+  FV.dist = FV.view === 'yours' ? FV.distLimp : FV.distWT; FV.az = .5; FV.el = .2; FV.auto = true; FV.time = 0; setLegend();
+  // processing first (insulin, lysozyme), then the fold
+  const proc = stats && !out && PROC[key];
+  showProcessing(proc ? key : null);
+  replayFold(proc ? 3.2 : 0);
+  unlockNote('fold'); if (NOTES.find(n => n.id === key)) unlockNote(key); if (F.ssb.length) unlockNote('disulfide');
+  if (key === 'hbA' || key === 'hbS') unlockNote('hemoglobin'); if (FV.Fyours || key === 'hbS') unlockNote('sickle');
+}
+/* About each protein: what it does, where it is found, one fact. Written for the game; general,
+   well-established biology (sources: standard references and the structure papers named in the notes). */
+const INFO = {
+  trpcage: { does: 'Nothing in nature: it was built to study folding. At 20 residues it folds on its own in about 4 microseconds, which made it a favourite test for computer simulations of folding.', where: 'Only in labs. Its designers started from the tail of exendin-4, a peptide from Gila monster saliva, and refined it.', fact: 'Its name comes from the cage of prolines that closes around its tryptophan, Trp6.' },
+  crambin: { does: 'Its natural job isn’t known for certain. It belongs to the thionins, small sulfur-rich seed proteins, many of which help defend plants against microbes.', where: 'In the seeds of crambe (Abyssinian kale, <i>Crambe abyssinica</i>), an oilseed crop.', fact: 'Its crystals are so well ordered that crambin structures have been solved below 0.5 Å, fine enough to see some of its hydrogen atoms.' },
+  ubiquitin: { does: 'A tag. Enzymes bolt it onto other proteins. Chains linked through Lys48 send a protein to the proteasome to be shredded; other kinds of chains steer DNA repair and traffic inside the cell.', where: 'In every eukaryotic cell (animals, plants, fungi), in both the cytoplasm and the nucleus. Hence the name: it is ubiquitous.', fact: 'The discovery of ubiquitin-tagged protein destruction won the 2004 Nobel Prize in Chemistry (Ciechanover, Hershko and Rose).' },
+  insulin: { does: 'A hormone. Released after a meal, it tells muscle, fat and liver cells to take up glucose from the blood and store energy. Without it, blood sugar climbs: that’s diabetes.', where: 'Made by the β cells of the pancreatic islets (islets of Langerhans) and carried around the body in the blood.', fact: 'The first protein ever sequenced (Frederick Sanger, 1955). Human insulin made by bacteria was the first recombinant-DNA medicine, approved in 1982.' },
+  myoglobin: { does: 'Holds a reserve of oxygen inside muscle cells and helps it move from the blood to the mitochondria that burn it.', where: 'Heart and skeletal muscle. It gives red meat much of its color, and deep-diving mammals like the sperm whale pack their muscles with it.', fact: 'The first protein structure ever solved (John Kendrew, 1958). Kendrew shared the 1962 Nobel Prize in Chemistry with Max Perutz, who solved hemoglobin.' },
+  hbA: { does: 'Picks up oxygen in the lungs and lets it go in the tissues. Its four chains cooperate: once one heme binds oxygen, the others bind more easily.', where: 'Packed into red blood cells, roughly 270 million molecules per cell.', fact: 'Adult hemoglobin (HbA) is two α and two β chains. Before birth, γ chains stand in for β (fetal hemoglobin, HbF), which holds oxygen more tightly so the baby can take it from the mother’s blood.' },
+  hbS: { does: 'Carries oxygen like normal hemoglobin, but when oxygen runs low its molecules stick together into long fibres that bend red cells into sickles.', where: 'In the red blood cells of people who carry the sickle-cell variant of the HBB gene.', fact: 'One copy (sickle-cell trait) protects against severe malaria, which is why the variant is common where malaria is or was widespread.' },
+  lysozyme: { does: 'An antibacterial enzyme. It cuts the sugar chains (peptidoglycan) that hold bacterial cell walls together, and the bacteria burst.', where: 'Egg white in birds. People make a close relative, found in tears, saliva, mucus and breast milk.', fact: 'Alexander Fleming discovered lysozyme in 1921, seven years before penicillin, after a drop from his runny nose dissolved bacteria on a plate.' },
+  gfp: { does: 'Glows. In the jellyfish it takes the energy of blue light from another protein, aequorin, and gives it off as green light.', where: 'Light organs around the rim of the bell of the jellyfish <i>Aequorea victoria</i>, in the Pacific off North America’s west coast.', fact: 'Fused to other proteins, GFP lets biologists watch them inside living cells. Its discovery and development won the 2008 Nobel Prize in Chemistry (Shimomura, Chalfie and Tsien).' }
+};
+function aboutHTML(key) {
+  const I = INFO[key]; if (!I) return '';
+  const nm = key === 'hbS' ? 'sickle hemoglobin' : PROT[key].name;
+  return `<div class="about"><div class="kind">About ${nm}</div><p><b>What it does.</b> ${I.does}</p><p><b>Where it’s found.</b> ${I.where}</p><p><b>Did you know?</b> ${I.fact}</p></div>`;
+}
+/* Post-translational processing, drawn as a strip of the chain you made (lengths to scale). */
+const PROC = {
+  insulin: { segs: [['signal', 'signal peptide', 1, 24, '#c9c9d6'], ['B', 'B chain', 25, 54, '#ff9b7d'], ['C', 'C-peptide', 55, 89, '#d9d2f0'], ['A', 'A chain', 90, 110, '#7fd6c2']], steps: [['signal', 'The signal peptide steers the new chain into the ER, then is cut off.'], ['C', 'Proinsulin folds and forms its disulfides; in secretory granules the C-peptide (and the basic residues at its ends) is cut out.']], end: 'Mature insulin: an A chain and a B chain, joined by two disulfide bonds.' },
+  lysozyme: { segs: [['signal', 'signal peptide', 1, 18, '#c9c9d6'], ['m', 'lysozyme', 19, 147, '#7fd6c2']], steps: [['signal', 'The signal peptide sends the chain into the secretory pathway, then is cut off.']], end: 'Mature lysozyme: 129 residues, held by four disulfide bonds.' }
+};
+const PROC_TEXT = {
+  insulin: 'You made all 110 residues of preproinsulin; mature insulin keeps 51 of them (A chain 21, B chain 30).',
+  lysozyme: 'You made 147 residues; the mature enzyme keeps the last 129.',
+  hbA: 'You made Met + 146 residues; the start Met is trimmed off, as it is in red blood cells.',
+  gfp: 'You made all 238 residues. The crystal resolved 230 of them; the last 8 are missing from the tube.'
+};
+function showProcessing(key) {
+  const el = $('#procStrip'); if (!key) { el.hidden = true; return; }
+  const P = PROC[key], tot = P.segs[P.segs.length - 1][3];
+  el.hidden = false;
+  el.innerHTML = `<div class="segs">${P.segs.map(s => `<div class="seg" data-s="${s[0]}" style="flex:${s[3] - s[2] + 1};background:${s[4]}"><span>${s[1]}</span></div>`).join('')}</div><div class="cap" id="procCap">The chain as it left the ribosome: ${tot} residues.</div>`;
+  P.steps.forEach(([s, text], i) => setTimeout(() => { const g = el.querySelector(`[data-s="${s}"]`); if (g) g.classList.add('cut'); $('#procCap').textContent = text; SFX.pick(); }, 700 + i * 1100));
+  setTimeout(() => { $('#procCap').textContent = P.end; }, 700 + P.steps.length * 1100);
+}
+function outcomeHTML(F, out) {
+  if (!out) return '';
+  const name = a => AA3[a] || a;
+  if (out.kind === 'identical') return out.silent && out.silent.length ? `<div class="outcome">✓ Protein as designed</div><div class="chip">${out.silent.length} silent change${out.silent.length > 1 ? 's' : ''} got through (codon ${out.silent.join(', ')}). The amino acids didn’t change, so neither did the protein.</div>` : '';
+  if (out.kind === 'missense') {
+    const bur = burial(F);
+    return `<div class="outcome">One protein, ${out.diffs.length} amino acid${out.diffs.length > 1 ? 's' : ''} different</div><div class="chips">` + out.diffs.map(d => {
+      const k = structIdx(F, d.i);
+      if (k < 0) return `<div class="chip"><b class="mut">${name(d.from)} → ${name(d.to)}</b> in the signal peptide<span class="rule">That part is cut off before the protein folds, so the mature protein is unchanged.</span></div>`;
+      const where = bur[k] || 'partly buried', num = F.main.keep[k] + F.main.first;
+      return `<div class="chip"><b class="mut">${name(d.from)}${num} → ${name(d.to)}</b> · ${where} · ${AACLASS[d.from]} → ${AACLASS[d.to]}<span class="rule">Rule of thumb: ${verdict(d, where, F.main.ss[k])}</span></div>`;
+    }).join('') + `</div>`;
+  }
+  if (out.kind === 'truncated') return `<div class="outcome">Stopped early: ${out.made.length} of ${out.wt.length} residues</div><div class="chip">A stop codon appeared at codon ${out.made.length + 1}, where ${name(out.wt[out.made.length])} should have gone. Too short to fold. In a cell this mRNA would likely be destroyed by nonsense-mediated decay.</div>`;
+  return `<div class="outcome">Frameshift after residue ${out.prefix}</div><div class="chip">The first ${out.prefix} residues are right; the next ${out.made.length - out.prefix} are gibberish read in the wrong frame${out.runoff ? ', and the ribosome ran off the end of the message without meeting a stop' : ' until a stop codon turned up by chance'}.</div>`;
+}
+function setViewButtons() { document.querySelectorAll('#vtoggle button').forEach(b => b.classList.toggle('on', b.dataset.v === FV.view)); }
+function viewF() { return FV.view === 'yours' && FV.Fyours ? FV.Fyours : FV.Fwt; }
+const isLimp = () => FV.view === 'yours' && FV.out && !FV.Fyours && FV.out.kind !== 'missense';
+function setLegend() {
+  const F = viewF(), limp = isLimp(), sw = (c, t, x = '') => `<span><i style="background:${c};${x}"></i>${t}</span>`;
+  if (limp) {
+    const anyChg = FV.out.kind === 'truncated' && [...FV.out.made].some((a, i) => a !== FV.out.wt[i]);
+    $('#legend').innerHTML = sw('#a7c7c0', 'residues as designed') + (FV.out.kind === 'frameshift' ? sw('#d9a0a0', 'read in the wrong frame') : '') + (anyChg ? sw('#ff8a00', 'changed residue') : '');
+    return;
+  }
+  const seenL = new Set();
+  $('#legend').innerHTML = sw('#ff7a6b', 'helix') + sw('#ffc53d', 'strand') + sw('#7fd6c2', 'loop') +
+    (F.chains.some(c => !c.morph) ? sw('#ecd3d4', 'α chains') + sw('#d3dfea', F.key === 'hbA' || F.key === 'hbS' ? 'other β chains' : 'other chains') : '') +
+    (F.hets.length ? sw('#b3261e', 'heme iron') : '') +
+    F.balls.filter(b => b.legend && !seenL.has(b.legend) && seenL.add(b.legend)).map(b => sw(b.col, b.legend)).join('') +
+    (FV.view === 'yours' && FV.out && !FV.Fyours ? sw('#ff8a00', 'changed residue') : '') +
+    (F.ssb.length ? sw('#fff3a0', 'disulfide bond (Cα to Cα)', 'border-style:dashed') : '');
+}
+document.querySelectorAll('#vtoggle button').forEach(b => b.onclick = () => {
+  FV.view = b.dataset.v; setViewButtons(); setLegend(); FV.dist = FV.view === 'yours' ? FV.distLimp : FV.distWT;
+  $('#honest').innerHTML = FV.view === 'yours' ? FV.honestYours : FV.honestWT; if (!isLimp()) replayFold(0);
+});
+/* A floppy, unfolded chain for truncated or frameshifted products: Cα virtual bonds of 3.8 Å with
+   random-walk dihedrals that drift with time. Purely illustrative, clearly not a fold. */
+function limpChain(n, time) {
+  if (!FV.limp || FV.limp.n !== n) { const r = mulberry32(n * 7919 + 13); FV.limp = { n, th: Array.from({ length: n }, () => 1.85 + r() * .5), ph: Array.from({ length: n }, () => (r() - .5) * Math.PI * 2), w: Array.from({ length: n }, () => r() * 6) }; }
+  const L2 = FV.limp, out = [[0, 0, 0]]; if (n > 1) out.push([3.8, 0, 0]);
+  if (n > 2) out.push([3.8 - 3.8 * Math.cos(L2.th[2]), 3.8 * Math.sin(L2.th[2]), 0]);
+  for (let i = 3; i < n; i++) out.push(place(out[i - 3], out[i - 2], out[i - 1], 3.8, L2.th[i], Math.PI + L2.ph[i] + .35 * Math.sin(time * .9 + L2.w[i])));
+  const c = out.reduce((s, q) => V3.add(s, q), [0, 0, 0]).map(v => v / Math.max(1, n));
+  return out.map(q => V3.sub(q, c));
+}
+function replayFold(delay = 0) { FV.t = 0; FV.delay = delay; FV.playing = true; FV.dur = clamp(2.4 + FV.Fwt.main.P.length * .025, 2.4, 7); SFX.whoosh(); }
+function closeFold() { $('#foldM').hidden = true; FV.playing = false; }
+/* Build what to draw this frame: tubes (dyn ones rebuilt every frame), balls and labels. */
+function foldScene() {
+  const F = viewF(), O = FV.out, limp = isLimp(), tubes = [], balls = [], labels = [];
+  if (limp) {
+    const P = limpChain(O.made.length, FV.time), ok = hex('#a7c7c0'), bad = hex('#d9a0a0'), chg = hex('#ff8a00');
+    tubes.push({ P, dyn: true, colOf: O.kind === 'frameshift' ? r => Math.round(r) < O.prefix ? ok : bad : r => { const i = Math.round(r); return O.made[i] === O.wt[i] ? ok : chg; } });
+    labels.push([P[0], 'N', INK], [P[P.length - 1], 'stop', INK]);
+    return { F, tubes, balls, labels, limp, cur: [P] };
+  }
+  const t = FV.Fyours && FV.view === 'yours' ? 1 : FV.t;   // the HbS crystal is shown as measured
+  const cur = F.chains.map(c => c.morph && t < 1 ? morphChain(c, t) : c.P);
+  F.chains.forEach((c, ci) => tubes.push({ P: cur[ci], dyn: c.morph && t < 1, key: F.key + ':' + c.id, colOf: chainColor(F, ci), rad: c.morph ? F.rad : F.rad * .62 }));
+  if (t >= .6) for (const h of F.hets) { const ci = F.chains.findIndex(c => c.id === h.chain); if (ci >= 0) balls.push({ p: h.xyz, col: hex('#b3261e'), r: F.rad * 2.1 }); }
+  for (const b of F.balls) balls.push({ p: cur[b.at[0]][b.at[1]], col: hex(b.col), r: F.rad * 2.3, label: b.label });
+  if (FV.view === 'yours' && O && O.kind === 'missense' && !FV.Fyours && t > .7) for (const d of O.diffs) { const k = structIdx(F, d.i); if (k >= 0) balls.push({ p: cur[F.chains.indexOf(F.main)][k], col: hex('#ff8a00'), r: F.rad * 2.7, label: (AA3[d.to] || d.to) + (F.main.keep[k] + F.main.first), lc: '#c05000' }); }
+  if (FV.view === 'wt' && O && O.kind === 'missense' && t >= 1) for (const d of O.diffs) { const k = structIdx(F, d.i); if (k >= 0) labels.push([cur[F.chains.indexOf(F.main)][k], (AA3[d.from] || d.from) + (F.main.keep[k] + F.main.first), '#2f6f73']); }
+  F.chains.forEach((c, ci) => { if (c.morph) { labels.push([cur[ci][0], F.key === 'insulin' ? c.id + ' chain' : 'N', INK]); if (F.key !== 'insulin') labels.push([cur[ci][cur[ci].length - 1], 'C', INK]); } });
+  if (t >= 1) for (const b of balls) if (b.label) labels.push([b.p, b.label, b.lc || '#8a1270']);
+  return { F, tubes, balls, labels, limp, cur, t };
+}
+function drawFold(dt) {
+  if ($('#foldM').hidden || !FV.Fwt) return;
+  if (FV.delay > 0) FV.delay -= dt;
+  else if (FV.playing) { FV.t = Math.min(1, FV.t + dt / FV.dur); if (FV.t >= 1) { FV.playing = false; SFX.chime(); } }
+  if (FV.auto && !FV.drag) FV.az += dt * .3;
+  FV.time = (FV.time || 0) + dt;
+  const S = foldScene(), F = S.F, ui = $('#foldUI'), u = ui.getContext('2d');
+  if (FV.delay > 0) { S.tubes = []; S.balls = []; S.labels = []; }   // processing strip first, then the fold
+  const w = ui.clientWidth, h = ui.clientHeight; if (ui.width !== (w * DPR | 0)) { ui.width = w * DPR | 0; ui.height = h * DPR | 0; }
+  u.setTransform(DPR, 0, 0, DPR, 0, 0); u.clearRect(0, 0, w, h);
+  let projFn;
+  if (FV.gl) { const cam = drawFoldGL(S.tubes, S.balls, F.rad); projFn = p => { const v = cam.VP, x = v[0]*p[0]+v[4]*p[1]+v[8]*p[2]+v[12], y = v[1]*p[0]+v[5]*p[1]+v[9]*p[2]+v[13], ww = v[3]*p[0]+v[7]*p[1]+v[11]*p[2]+v[15]; return [(x / ww * .5 + .5) * w, (1 - (y / ww * .5 + .5)) * h]; }; }
+  else { const s = Math.min(w, h) * 1.25 / FV.dist; projFn = drawTubes2D(u, S.tubes, S.balls, F.rad, { x: w / 2, y: h * .45, s, depth: FV.dist * 4 }, { az: FV.az, el: FV.el }); }
+  // GFP: once folded, the chromophore glows (stylized; real maturation takes minutes to hours and needs O2)
+  if (F.key === 'gfp' && !S.limp && S.t >= 1 && !(FV.out && FV.out.kind !== 'missense')) {
+    const q = projFn(S.cur[0][65]), pulse = .85 + .15 * Math.sin(FV.time * 2.4), R = Math.min(w, h) * .42;
+    const g = u.createRadialGradient(q[0], q[1], 2, q[0], q[1], R); g.addColorStop(0, `rgba(190,255,190,${pulse})`); g.addColorStop(.2, `rgba(90,245,130,${.75 * pulse})`); g.addColorStop(.5, `rgba(60,230,110,${.32 * pulse})`); g.addColorStop(1, 'rgba(60,230,110,0)');
+    u.save(); u.fillStyle = g; u.fillRect(0, 0, w, h);
+    u.strokeStyle = `rgba(110,255,150,${.5 * pulse})`; u.lineWidth = 3; u.lineCap = 'round';   // a few soft rays
+    for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2 + FV.time * .2, r0 = R * .22, r1 = R * (.45 + .1 * Math.sin(FV.time * 3 + k)); u.beginPath(); u.moveTo(q[0] + Math.cos(a) * r0, q[1] + Math.sin(a) * r0); u.lineTo(q[0] + Math.cos(a) * r1, q[1] + Math.sin(a) * r1); u.stroke(); }
+    u.restore();
+    if (!FV.glowNoted) { FV.glowNoted = true; unlockNote('gfp'); }
+  }
+  u.font = `900 14px ${FONT}`; u.textAlign = 'center'; u.textBaseline = 'middle';
+  const lab = (p, t, col) => { const q = projFn(p); u.lineWidth = 4; u.strokeStyle = '#fff'; u.strokeText(t, q[0], q[1] - 16); u.fillStyle = col; u.fillText(t, q[0], q[1] - 16); };
+  if (!S.limp && (S.t ?? 1) > .85 && F.ssb.length) {   // disulfides, drawn Cα to Cα, fading in as the fold closes
+    u.save(); u.globalAlpha = clamp(((S.t ?? 1) - .85) / .15, 0, 1); u.setLineDash([5, 4]); u.lineCap = 'round';
+    for (const [a, b] of F.ssb) { const qa = projFn(S.cur[a[0]][a[1]]), qb = projFn(S.cur[b[0]][b[1]]); u.strokeStyle = INK; u.lineWidth = 6; u.beginPath(); u.moveTo(qa[0], qa[1]); u.lineTo(qb[0], qb[1]); u.stroke(); u.strokeStyle = '#fff3a0'; u.lineWidth = 3.5; u.stroke(); }
+    u.restore();
+  }
+  for (const [p, t, col] of S.labels) lab(p, t, col);
+}
+(() => { // orbit the fold: drag to spin, wheel to zoom
+  const ui = $('#foldUI');
+  ui.addEventListener('pointerdown', e => { FV.drag = { x: e.clientX, y: e.clientY, az: FV.az, el: FV.el }; FV.auto = false; ui.classList.add('drag'); ui.setPointerCapture(e.pointerId); });
+  ui.addEventListener('pointermove', e => { if (!FV.drag) return; FV.az = FV.drag.az - (e.clientX - FV.drag.x) * .01; FV.el = clamp(FV.drag.el + (e.clientY - FV.drag.y) * .01, -1.4, 1.4); });
+  ui.addEventListener('pointerup', () => { FV.drag = null; ui.classList.remove('drag'); });
+  ui.addEventListener('wheel', e => { e.preventDefault(); FV.dist = clamp(FV.dist * Math.exp(e.deltaY * .001), 10, 400); }, { passive: false });
+})();
+
+/* =====================================================================
+   THUMBNAIL MODE (#thumbnail): a 1200×750 hero shot → WebP
+   ===================================================================== */
+function makeThumbnail() {
+  const c = $('#thumbC'), t = c.getContext('2d'), Wt = 1200, Ht = 750;
+  const keep = L; L = layoutFor(Wt, Ht); L.cx = Wt * .7; L.beltTop = Ht * .8;
+  newRun('trpcage');
+  // a mid-order still: Met + 6 residues made, codon 8 waiting, the rack hanging
+  G.aIdx = 1; G.sites.P = Object.assign(makeTRNA(G.codons[0], { kind: 'init' }), { hasChain: true });
+  G.chain = ['M']; for (let k = 1; k <= 6; k++) G.chain.push(CODE[G.codons[k]]);
+  G.pIdx = 6; G.aIdx = 7;
+  G.sites.E = Object.assign(makeTRNA(G.codons[5]), { empty: true }); G.sites.P = Object.assign(makeTRNA(G.codons[6]), { hasChain: true });
+  G.sites.E.x = siteX('E'); G.sites.P.x = siteX('P'); G.sites.E.y = G.sites.P.y = siteYB();
+  G.rack = []; G.noRack = true;
+  render(t, 0);
+  // the payoff: ubiquitin's measured fold, big, on the left
+  const F = foldData('ubiquitin'); F.rad = 1.15;
+  t.save(); t.beginPath(); t.arc(270, 420, 235, 0, 7); t.fillStyle = 'rgba(255,253,248,.92)'; t.fill(); t.lineWidth = 6; t.strokeStyle = INK; t.stroke(); t.clip();
+  drawStructure2D(t, F, { x: 270, y: 425, s: 8.8, depth: 160 }, { az: .9, el: .35 }, false); t.restore();
+  // title
+  t.textBaseline = 'alphabetic'; t.textAlign = 'left';
+  t.font = `900 112px ${FONT}`; t.lineWidth = 16; t.strokeStyle = INK; t.lineJoin = 'round';
+  { // fit both words on one line, whatever font the system substitutes
+    let fs = 120; t.font = `900 ${fs}px ${FONT}`; const gap = 30; let w1 = t.measureText('RIBOSOME').width, w2 = t.measureText('RUSH').width;
+    const k = Math.min(1, 1080 / (w1 + gap + w2)); fs = Math.floor(fs * k); t.font = `900 ${fs}px ${FONT}`; w1 = t.measureText('RIBOSOME').width;
+    t.lineWidth = 16 * k; t.strokeText('RIBOSOME', 60, 140); t.fillStyle = '#ff7a6b'; t.fillText('RIBOSOME', 60, 140);
+    const x2 = 60 + w1 + gap * k; t.strokeText('RUSH', x2, 140); t.fillStyle = '#3ddc97'; t.fillText('RUSH', x2, 140);
+    t.font = `800 34px ${FONT}`; t.fillStyle = INK; t.textAlign = 'right'; t.fillText('codons in · real proteins out', 1140, 196); t.textAlign = 'left';
+  }
+  L = keep;
+  $('#thumbM').hidden = false;
+  $('#tSave').onclick = () => c.toBlob(b => { if (!b) { toast('This browser could not make a WebP.'); return; } const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'ribosome-rush.webp'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000); toast('Saved ribosome-rush.webp'); }, 'image/webp', .92);
+  $('#tClose').onclick = () => { $('#thumbM').hidden = true; G.noRack = false; history.replaceState(null, '', location.pathname); newRun('trpcage'); showBoard(); };
+}
+
+/* =====================================================================
+   MAIN LOOP
+   ===================================================================== */
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  stepTweens(dt); G.rackIn += dt; tickRound(dt);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0); render(ctx, dt);
+  drawFold(dt);
+  requestAnimationFrame(frame);
+}
+window.addEventListener('resize', () => { layout(); for (const s of ['E', 'P', 'A']) { const t = G.sites[s]; if (t) { t.x = siteX(s); t.y = siteYB(); } } });
+setMute(SAVE.mute);
+layout(); newRun('trpcage'); setFF(!!SAVE.ff);
+if (location.hash === '#thumbnail') { $('#startM').hidden = true; makeThumbnail(); }
+else { if (SAVE.run) resumeRun(SAVE.run); showBoard(); }
+requestAnimationFrame(frame);
+window.__RR = { showIntros, INTROS, completeRound, G, FV, morphChain, foldData, pick, startOrder, isRight, reads, tRNAaa, LEVELS, SAVE, build: buildRack, CODE, repairPlate, classify, translate, applyEvents, setFF, saveRun, openFold, PROT };  // handy for testing from the console
+})();
+</script>
+</body>
+</html>
