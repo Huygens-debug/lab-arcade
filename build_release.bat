@@ -121,6 +121,8 @@ if exist Releases (
   echo [FAIL] The old Releases folder is in use. Close anything open from it and run this again.
   goto :fail
 )
+rem Without the token vpk sees only published releases, never your unpublished drafts.
+set "VPK_TOKEN="
 vpk download github --repoUrl %REPO_URL% --outputDir Releases
 if errorlevel 1 (
   echo [warn] Could not download the previous release. Check the internet connection:
