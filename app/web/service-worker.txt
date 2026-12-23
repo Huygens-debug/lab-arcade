@@ -1,0 +1,41 @@
+// Lab Arcade offline copy for the website. Written by app/make_manifest.py --web.
+// Each file is stored under its content hash, so an update downloads only what changed.
+const FILES = __FILES__;
+const STORE = 'lab-arcade';
+const keyOf = path => new URL(path + '?v=' + FILES[path], registration.scope).href;
+
+async function save(cache, path) {
+  if (await cache.match(keyOf(path))) return;
+  const reply = await fetch(keyOf(path), { cache: 'no-store' });
+  if (!reply.ok) throw new Error(path + ': HTTP ' + reply.status);
+  const body = await reply.arrayBuffer();
+  const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', body))].map(b => b.toString(16).padStart(2, '0')).join('');
+  if (!hash.startsWith(FILES[path])) throw new Error(path + ' is not the expected version yet');
+  const type = path.endsWith('.html') ? 'text/html; charset=utf-8' : reply.headers.get('Content-Type') || 'application/octet-stream';
+  await cache.put(keyOf(path), new Response(body, { headers: { 'Content-Type': type } }));
+}
+
+// Finished files are kept if this stops half way, so the next visit carries on from there.
+self.addEventListener('install', event => event.waitUntil((async () => {
+  const cache = await caches.open(STORE), queue = Object.keys(FILES);
+  await Promise.all([1, 2, 3, 4].map(async () => { while (queue.length) await save(cache, queue.shift()); }));
+})()));
+
+self.addEventListener('activate', event => event.waitUntil((async () => {
+  const cache = await caches.open(STORE), keep = new Set(Object.keys(FILES).map(keyOf));
+  for (const request of await cache.keys()) if (!keep.has(request.url)) await cache.delete(request);
+})()));
+
+// The menu sends this when someone clicks "Update now".
+self.addEventListener('message', event => { if (event.data === 'update') self.skipWaiting(); });
+
+self.addEventListener('fetch', event => {
+  const url = new URL(event.request.url);
+  if (event.request.method !== 'GET' || !url.href.startsWith(registration.scope)) return;
+  const path = decodeURIComponent(url.pathname.slice(new URL(registration.scope).pathname.length)) || 'index.html';
+  if (!Object.hasOwn(FILES, path)) return;
+  event.respondWith((async () => {
+    const cache = await caches.open(STORE);
+    return await cache.match(keyOf(path)) || fetch(event.request);
+  })());
+});
