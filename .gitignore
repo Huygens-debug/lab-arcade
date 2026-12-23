@@ -4,3 +4,4 @@ Releases/
 __pycache__/
 *.spec
 *.zip
+.venv/
