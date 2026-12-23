@@ -1,5 +1,6 @@
-First installed version of Lab Arcade.
+Offline tools and a new icon.
 
-- Installs without admin rights and updates itself from this page.
-- No more folder reconnecting.
-- Back up and restore your saved work from the bottom of the menu.
+- All 24 tools now open and look right without an internet connection. Circuit Bench, Cycle Bench, Foam Cushion Sizer, Spectro Lab and Twelve-Lead Lab used to download their fonts or 3D view.
+- One exception: importing a STEP file in Foam Cushion Sizer still needs the internet. STL and OBJ files import offline.
+- New atom joystick icon for the app, the website tab and the menu.
+- Your saved work and favorites carry over.
