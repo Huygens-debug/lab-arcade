@@ -10,6 +10,9 @@ the staged tools work offline. The files in site/tools are never changed.
 
 Each tool's category comes from site/categories.json, or from a menu:category meta
 tag in the tool, which wins. The menu shows categories in the order of that file.
+
+With --web it also makes the website installable and usable offline: a web app
+manifest, icons and a service worker (sw.js). The Windows app gets none of these.
 """
 import argparse, base64, hashlib, html, json, os, re, shutil
 from html.parser import HTMLParser
@@ -19,6 +22,7 @@ from urllib.parse import parse_qs, quote, urlsplit
 VERSION_TAIL = re.compile(r"[ _-]+[vV](\d+(?:\.\d+)*)$")
 IMAGE_EXT = (".webp", ".png", ".jpg", ".jpeg")
 VENDOR = Path(__file__).resolve().parent / "vendor"
+WEB = Path(__file__).resolve().parent / "web"
 
 FONT_LINK = re.compile(r"""<link\b[^>]*\bhref=["'](https://fonts\.(?:googleapis|gstatic)\.com[^"']*)["'][^>]*>[ \t]*\n?""", re.I)
 # The same links inside a tool's own "save a copy" text, where the quotes are escaped.
@@ -231,6 +235,35 @@ def stage(src, out, version, notes):
     print(f"Staged {len(tools)} tools for version {version}")
 
 
+def add_web_app(out):
+    """Website only: let browsers install the site and keep an offline copy."""
+    out = Path(out)
+    for icon in WEB.glob("*.png"):
+        shutil.copy2(icon, out / icon.name)
+    (out / "app.webmanifest").write_text(json.dumps({
+        "name": "Lab Arcade", "short_name": "Lab Arcade",
+        "description": "Interactive STEM tools and games.",
+        "start_url": "./", "scope": "./", "display": "standalone",
+        "background_color": "#04060c", "theme_color": "#04060c",
+        "icons": [
+            {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+            {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
+            {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+        ]}, indent=1), encoding="utf-8")
+    tags = ('<link rel="manifest" href="app.webmanifest">\n<link rel="apple-touch-icon" href="icon-apple-180.png">\n'
+            '<meta name="theme-color" content="#04060c">\n</head>')
+    for name in ("index.html", "menu.html"):
+        page = (out / name).read_bytes().decode("utf-8")
+        if page.count("</head>") != 1:
+            raise SystemExit("site/menu.html needs exactly one </head>")
+        (out / name).write_bytes(page.replace("</head>", tags).encode("utf-8"))
+    files = {p.relative_to(out).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()[:16]
+             for p in sorted(out.rglob("*")) if p.is_file()}
+    worker = (WEB / "service-worker.txt").read_text(encoding="utf-8")
+    (out / "sw.js").write_text(worker.replace("__FILES__", json.dumps(files, indent=1)), encoding="utf-8")
+    print(f"Added the installable web app: {len(files)} files for offline use")
+
+
 def my_tools(folder):
     """Tools a user added themselves (installed app only)."""
     folder = Path(folder)
@@ -254,8 +287,11 @@ if __name__ == "__main__":
     ap.add_argument("--src", default="site")
     ap.add_argument("--out", default="build/site")
     ap.add_argument("--repo", default="")
+    ap.add_argument("--web", action="store_true", help="also make the site installable (website only)")
     a = ap.parse_args()
     ver = Path("version.txt").read_text(encoding="utf-8-sig").strip()
     stage(a.src, a.out, ver, Path("release_notes.md").read_text(encoding="utf-8-sig").strip())
+    if a.web:
+        add_web_app(a.out)
     Path(a.out).parent.joinpath("build_info.json").write_text(
         json.dumps({"repo": a.repo, "version": ver}), encoding="utf-8")

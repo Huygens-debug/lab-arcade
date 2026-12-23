@@ -1,6 +1,6 @@
-Find tools by category.
+Install the web version, and use it offline.
 
-- New buttons above the tools show one category at a time: Games, Physics and engineering, Optics and light, or Medicine and life science.
-- Categories work together with search, and your favorites stay at the top.
-- In the Windows app, tools you add yourself appear under My Tools.
-- Your saved work and favorites carry over.
+- On a Chromebook, or in Chrome or Edge on a Mac, the web version has an Install app button. It adds Lab Arcade to your apps and opens it in its own window.
+- The web version saves the menu and all 24 tools (about 23 MB) on your first visit, so it works without an internet connection.
+- When a new version comes out, the web menu shows an Update now button.
+- The Windows app works as before. Your saved work and favorites carry over.

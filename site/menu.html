@@ -162,6 +162,7 @@ two <i class="c">beams</i> <i class="m">collide</i>; charged tracks curl in the 
     <button id="vGrid" type="button" aria-pressed="true">Grid</button>
     <button id="vList" type="button" aria-pressed="false">List</button>
   </div>
+  <button id="install" type="button" title="Adds Lab Arcade to this device and opens it in its own window" hidden>Install app</button>
   <button id="rescan" type="button">Rescan</button>
   <span id="status" class="status" aria-live="polite"></span>
 </header>
@@ -196,6 +197,9 @@ try {
   if (HOSTED && new URLSearchParams(location.search).get('app') === '1') sessionStorage.setItem('la.app', '1');
   APP = HOSTED && sessionStorage.getItem('la.app') === '1';
 } catch {}
+// The installable website: only the published site has a manifest link (see app/make_manifest.py --web).
+const WEB = HOSTED && !APP && !!document.querySelector('link[rel="manifest"]');
+const STANDALONE = WEB && (matchMedia('(display-mode: standalone)').matches || navigator.standalone === true);
 const $ = s => document.querySelector(s);
 const E = {
   q: $('#q'), banners: $('#banners'), content: $('#content'), status: $('#status'),
@@ -302,7 +306,7 @@ const S = {
   baseline: Array.isArray(seen) ? new Set(seen) : null,
   newKeys: new Set(),
   favs: new Set((v => Array.isArray(v) ? v.filter(x => typeof x === 'string').map(x => stableName(x)) : [])(store.get('favs', []))),
-  version: '', notes: '', update: null
+  version: '', notes: '', update: null, webUpdate: false, offline: ''
 };
 const favKey = t => stableName(t.file);          // by name without the version, so favorites survive updates
 const isFav = t => S.favs.has(favKey(t));
@@ -551,6 +555,7 @@ function banner(kind, msg, ...actions) {
 function renderBanners() {
   const b = [];
   if (S.update) b.push(banner('action', `Lab Arcade ${S.update} is ready.`, btn('Update and restart', installUpdate, 'primary')));
+  if (S.webUpdate) b.push(banner('action', 'A new version of Lab Arcade is ready.', btn('Update now', Web.update, 'primary')));
   if (S.notes) b.push(banner('', `New in ${S.version}: ${S.notes.replace(/^[-*] /gm, '• ')}`, btn('OK', () => { store.set('version', S.version); S.notes = ''; renderBanners(); })));
   if (S.zipWarn) b.push(banner('warn', "This menu looks like it was opened from inside a zip file, so it can't reach the tools. Close this tab, extract the zip fully (right-click it, Extract All), then open menu.html from the extracted Lab Arcade folder."));
   if (S.notice) b.push(banner('warn', S.notice));
@@ -569,7 +574,7 @@ function renderBanners() {
 
 function card(t) {
   const a = el('a', { class: 'card', href: t.href, title: 'Open ' + t.title });
-  if (!APP) { a.target = '_blank'; a.rel = 'noopener'; }   // the app has one window
+  if (!APP && !STANDALONE) { a.target = '_blank'; a.rel = 'noopener'; }   // the apps have one window
   const art = el('div', { class: 'art' });
   art.style.background = artBg(t.file);
   const glyph = el('span', { class: 'glyph', 'aria-hidden': 'true' }, t.icon || initial(t.title));
@@ -689,6 +694,7 @@ function renderFoot() {
   if (S.folder || S.tools.length) k.push(btn('Change folder', pickFolder, 'link'));
   k.push(btn('Back up my data', backUp, 'link'), btn('Restore a backup', restoreBackup, 'link'));
   if (APP) k.push(btn('Check for updates', () => checkUpdates(true), 'link'), btn('My Tools folder', () => window.pywebview.api.open_folder(), 'link'));
+  if (S.offline) k.push(el('span', {}, S.offline));
   k.push(btn(Backdrop.label(), () => { Backdrop.toggle(); renderFoot(); }, 'link'));
   E.foot.replaceChildren(...k.flatMap((n, i) => i ? [el('span', { 'aria-hidden': 'true' }, '·'), n] : [n]));
 }
@@ -1298,6 +1304,53 @@ function restoreBackup() {
   input.click();
 }
 
+/* ---------- installable website: offline copy, updates and the install button ---------- */
+const Web = (() => {
+  const sw = navigator.serviceWorker, button = $('#install');
+  let reg = null, prompt = null, updating = false, checked = Date.now();
+  const say = text => { S.offline = text; renderFoot(); };
+
+  function follow(worker) {   // a copy being downloaded: the first one, or an update
+    if (!worker) return;
+    const first = !reg.active;
+    if (first) say('Saving for offline use…');
+    worker.addEventListener('statechange', () => {
+      if (worker.state === 'installed' && !first) { S.webUpdate = true; renderBanners(); }
+      else if (worker.state === 'activated') say('Ready to use offline');
+      else if (worker.state === 'redundant' && first) say('Offline copy not finished; it continues on your next visit');
+    });
+  }
+  async function start() {
+    if (!WEB) return;
+    addEventListener('beforeinstallprompt', e => { e.preventDefault(); prompt = e; button.hidden = false; });
+    addEventListener('appinstalled', () => { prompt = null; button.hidden = true; });
+    button.addEventListener('click', async () => {
+      if (!prompt) return;
+      const asked = prompt; prompt = null; button.hidden = true;   // the browser allows one use per prompt
+      asked.prompt(); await asked.userChoice;
+    });
+    if (STANDALONE && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+    if (!sw || (!STANDALONE && navigator.connection && navigator.connection.saveData)) return;   // about 23 MB: respect Data Saver
+    sw.addEventListener('controllerchange', () => { if (updating) location.reload(); });
+    if (document.readyState !== 'complete') await new Promise(done => addEventListener('load', done, { once: true }));
+    try { reg = await sw.register('sw.js', { updateViaCache: 'none' }); }
+    catch (e) { return; }   // blocked by the browser or a policy: the site still works online
+    if (reg.active) say('Ready to use offline');
+    if (reg.waiting && reg.active) { S.webUpdate = true; renderBanners(); }
+    follow(reg.installing);
+    reg.addEventListener('updatefound', () => follow(reg.installing));
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState !== 'visible' || Date.now() - checked < 3600e3) return;
+      checked = Date.now(); reg.update().catch(() => {});
+    });
+  }
+  function update() {
+    if (!reg || !reg.waiting) { location.reload(); return; }
+    updating = true; reg.waiting.postMessage('update');
+  }
+  return { start, update };
+})();
+
 /* ---------- events ---------- */
 E.q.addEventListener('input', () => { S.q = E.q.value; renderContent(); });
 document.addEventListener('keydown', e => {
@@ -1374,6 +1427,7 @@ async function init() {
 }
 render();
 init();
+Web.start();
 })();
 </script>
 </body>
