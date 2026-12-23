@@ -51,6 +51,13 @@ main{max-width:1400px;margin:0 auto;padding:18px 20px 32px}
 .banner.action{border-color:rgba(62,242,255,.45);background:rgba(6,30,38,.82);color:var(--text);box-shadow:0 0 18px rgba(62,242,255,.12)}
 .banner .msg{flex:1 1 300px}
 
+#cats{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+#cats button{border-radius:999px;padding:6px 14px;color:var(--soft);background:var(--panel);border-color:var(--line2)}
+#cats button:hover{color:var(--text);border-color:var(--cyan)}
+#cats button[aria-pressed="true"]{color:var(--cyan);border-color:var(--cyan);background:rgba(6,40,50,.88);box-shadow:0 0 12px rgba(62,242,255,.2)}
+#cats .n{margin-left:7px;font-size:12px;color:var(--muted)}
+#cats button[aria-pressed="true"] .n{color:inherit}
+
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:38px 42px}
 .list{display:flex;flex-direction:column;gap:14px}
 .sect{grid-column:1/-1;display:flex;align-items:center;gap:10px;margin:2px 0 -18px;font-size:11.5px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;color:#ffe2a8;text-shadow:0 1px 2px #000,0 0 8px rgba(255,194,74,.55)}
@@ -160,6 +167,7 @@ two <i class="c">beams</i> <i class="m">collide</i>; charged tracks curl in the 
 </header>
 <main>
   <div id="banners"></div>
+  <div id="cats" role="group" aria-label="Category" hidden></div>
   <div id="content"></div>
 </main>
 <footer id="foot"></footer>
@@ -191,7 +199,7 @@ try {
 const $ = s => document.querySelector(s);
 const E = {
   q: $('#q'), banners: $('#banners'), content: $('#content'), status: $('#status'),
-  rescan: $('#rescan'), vGrid: $('#vGrid'), vList: $('#vList'), foot: $('#foot'),
+  cats: $('#cats'), rescan: $('#rescan'), vGrid: $('#vGrid'), vList: $('#vList'), foot: $('#foot'),
   picker: $('#picker'), drop: $('#drop')
 };
 
@@ -290,6 +298,7 @@ const S = {
   notice: '', zipWarn: false,
   view: store.get('view', 'grid') === 'list' ? 'list' : 'grid',
   q: '',
+  cat: '', cats: [],           // chosen category ('' = all) and their order; only the app and website have them
   baseline: Array.isArray(seen) ? new Set(seen) : null,
   newKeys: new Set(),
   favs: new Set((v => Array.isArray(v) ? v.filter(x => typeof x === 'string').map(x => stableName(x)) : [])(store.get('favs', []))),
@@ -624,18 +633,41 @@ function noToolsPanel() {
     el('div', { class: 'note' }, ZIP_NOTE));
 }
 
+function matches(t) {
+  const h = (t.title + ' ' + t.desc + ' ' + t.file + ' ' + (t.category || '')).toLowerCase();
+  return S.q.toLowerCase().split(/\s+/).filter(Boolean).every(w => h.includes(w));
+}
+function setCat(c) {
+  S.cat = c;
+  try { sessionStorage.setItem('la.cat', c); } catch {}   // kept while visiting a tool, forgotten on the next start
+  renderContent();
+  const on = E.cats.querySelector('[aria-pressed="true"]');
+  if (on) on.focus({ preventScroll: true });
+}
+function renderCats() {   // counts follow the search, so a match in another category is easy to spot
+  E.cats.hidden = !S.cats.length;
+  E.cats.replaceChildren(...(S.cats.length ? ['', ...S.cats] : []).map(c => {
+    const n = S.tools.filter(t => (!c || t.category === c) && matches(t)).length;
+    const b = btn(c || 'All', () => setCat(c));
+    b.setAttribute('aria-pressed', String(c === S.cat));
+    b.append(el('span', { class: 'n' }, String(n)));
+    return b;
+  }));
+}
+
 function renderContent() {
+  renderCats();
   let node;
   if (S.phase === 'loading' && !S.tools.length) node = null;
   else if (S.phase === 'notools') node = noToolsPanel();
   else if (S.tools.length) {
-    const terms = S.q.toLowerCase().split(/\s+/).filter(Boolean);
-    const list = terms.length ? S.tools.filter(t => { const h = (t.title + ' ' + t.desc + ' ' + t.file).toLowerCase(); return terms.every(w => h.includes(w)); }) : S.tools;
+    const list = S.tools.filter(t => (!S.cat || t.category === S.cat) && matches(t));
     const favs = list.filter(isFav), rest = list.filter(t => !isFav(t));   // filter keeps the usual order within each group
     const kids = favs.length
       ? [el('div', { class: 'sect' }, '★ Favorites'), ...favs.map(card), ...(rest.length ? [el('div', { class: 'sect rest' }, 'Everything else'), ...rest.map(card)] : [])]
       : rest.map(card);
-    node = list.length ? el('div', { class: S.view }, ...kids) : el('div', { class: 'nomatch' }, `Nothing matches “${S.q.trim()}”.`);
+    node = list.length ? el('div', { class: S.view }, ...kids) : el('div', { class: 'nomatch' }, `Nothing ${S.cat ? 'in ' + S.cat + ' ' : ''}matches “${S.q.trim()}”. `,
+      S.cat && S.tools.some(matches) && btn('Search all categories', () => setCat(''), 'link'));
   }
   else if (S.phase === 'reconnect')
     node = emptyPanel('Reconnect your Lab Arcade folder',
@@ -1218,6 +1250,10 @@ async function loadHosted() {
     else if (seenVersion !== data.version) S.notes = data.notes;
     const all = data.tools;
     S.tools = all.filter(t => !t.hidden); S.keys = all.map(keyOf); S.hidden = all.length - S.tools.length;
+    const used = new Set(S.tools.map(t => t.category).filter(Boolean));
+    S.cats = [...new Set([...(data.categories || []), ...used])].filter(c => used.has(c));
+    try { S.cat = sessionStorage.getItem('la.cat') || ''; } catch {}
+    if (!used.has(S.cat)) S.cat = '';
     S.fresh = true; S.phase = 'ready';
     applyNew(S.keys);
   } catch (e) { S.phase = 'ready'; S.notice = 'Could not load the tool list: ' + reason(e, 'unknown error'); }
