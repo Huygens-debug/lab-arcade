@@ -7,6 +7,9 @@ the highest one wins.
 
 Web fonts and three.js links are swapped for the built-in copies in app/vendor, so
 the staged tools work offline. The files in site/tools are never changed.
+
+Each tool's category comes from site/categories.json, or from a menu:category meta
+tag in the tool, which wins. The menu shows categories in the order of that file.
 """
 import argparse, base64, hashlib, html, json, os, re, shutil
 from html.parser import HTMLParser
@@ -165,6 +168,7 @@ def describe(path, href, art, file_name, file_version):
         "file": file_name, "href": href, "art": art,
         "title": " ".join(head.title.split()) or path.stem,
         "desc": meta.get("description", ""), "icon": meta.get("menu:icon", "")[:2],
+        "category": " ".join(meta.get("menu:category", "").split()),
         "order": order, "version": meta.get("menu:version") or file_version,
         "hidden": meta.get("menu:hidden", "").lower() in ("true", "yes", "1"),
         # Changes whenever the file changes, which is what drives the "New" badge.
@@ -196,6 +200,9 @@ def stage(src, out, version, notes):
     shutil.copy2(src / "menu.html", out / "index.html")   # the web address opens this
     folder = next(p for p in src.iterdir() if p.is_dir() and p.name.lower() == "tools")
     pages, images = newest(folder, (".html", ".htm")), newest(folder, IMAGE_EXT)
+    listed = json.loads((src / "categories.json").read_text(encoding="utf-8-sig"))
+    for slug in sorted(set(listed) - set(pages)):
+        warn(f"site/categories.json lists {slug}, but there is no such tool")
     tools = []
     for slug, (_, label, path) in pages.items():
         source = path.read_bytes().decode("utf-8")
@@ -207,6 +214,10 @@ def stage(src, out, version, notes):
             shutil.copy2(image, out / "tools" / name)
             art = f"tools/{name}"
         tool = describe(path, f"tools/{slug}.html", art, f"{slug}.html", label)
+        tool["category"] = tool["category"] or listed.get(slug, "")
+        if not tool["category"]:
+            warn(f'{path.name} has no category. Add "{slug}" to site/categories.json')
+            tool["category"] = "Other"
         if not tool["desc"]:
             warn(f"{path.name} has no description meta tag")
         if not art:
@@ -215,7 +226,7 @@ def stage(src, out, version, notes):
     if not tools:
         raise SystemExit("No tools found in site/tools")
     shutil.copytree(VENDOR / "licenses", out / "licenses")
-    data = {"version": version, "notes": notes, "tools": sorted(tools, key=sort_key)}
+    data = {"version": version, "notes": notes, "categories": list(dict.fromkeys(listed.values())), "tools": sorted(tools, key=sort_key)}
     (out / "tools.json").write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"Staged {len(tools)} tools for version {version}")
 
@@ -230,9 +241,11 @@ def my_tools(folder):
     for slug, (_, label, path) in newest(folder, (".html", ".htm")).items():
         art = "mytools/" + quote(images[slug][2].name) if slug in images else ""
         try:
-            tools.append(describe(path, "mytools/" + quote(path.name), art, f"my-{slug}.html", label))
+            tool = describe(path, "mytools/" + quote(path.name), art, f"my-{slug}.html", label)
         except OSError:
             continue
+        tool["category"] = tool["category"] or "My Tools"
+        tools.append(tool)
     return tools
 
 
