@@ -2,9 +2,19 @@
 // Each file is stored under its content hash, so an update downloads only what changed.
 const FILES = __FILES__;
 const STORE = 'lab-arcade';
+// Art folders are large, so a tool's art is saved the first time that tool is opened, not on the first visit.
+const artOf = path => Object.keys(FILES).filter(p => p.startsWith(path.replace(/\.html$/, '-art/')));
+const isArt = path => /^tools\/[^/]+-art\//.test(path);
 const keyOf = path => new URL(path + '?v=' + FILES[path], registration.scope).href;
 
-async function save(cache, path) {
+// A picture asked for by the page while its folder is being saved is downloaded once, not twice.
+const saving = new Map();
+function save(cache, path) {
+  if (!saving.has(path)) saving.set(path, download(cache, path).finally(() => saving.delete(path)));
+  return saving.get(path);
+}
+
+async function download(cache, path) {
   if (await cache.match(keyOf(path))) return;
   const reply = await fetch(keyOf(path), { cache: 'no-store' });
   if (!reply.ok) throw new Error(path + ': HTTP ' + reply.status);
@@ -15,10 +25,18 @@ async function save(cache, path) {
   await cache.put(keyOf(path), new Response(body, { headers: { 'Content-Type': type } }));
 }
 
+async function saveAll(cache, paths) {
+  const queue = [...paths];
+  await Promise.all([1, 2, 3, 4].map(async () => { while (queue.length) await save(cache, queue.shift()); }));
+}
+
 // Finished files are kept if this stops half way, so the next visit carries on from there.
 self.addEventListener('install', event => event.waitUntil((async () => {
-  const cache = await caches.open(STORE), queue = Object.keys(FILES);
-  await Promise.all([1, 2, 3, 4].map(async () => { while (queue.length) await save(cache, queue.shift()); }));
+  const cache = await caches.open(STORE);
+  // An update also refreshes the art of tools opened before, so they keep working offline.
+  const folderOf = path => path.split('/')[1], root = new URL(registration.scope).pathname;
+  const opened = new Set((await cache.keys()).map(r => decodeURIComponent(new URL(r.url).pathname.slice(root.length))).filter(isArt).map(folderOf));
+  await saveAll(cache, Object.keys(FILES).filter(p => !isArt(p) || opened.has(folderOf(p))));
 })()));
 
 self.addEventListener('activate', event => event.waitUntil((async () => {
@@ -34,8 +52,13 @@ self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET' || !url.href.startsWith(registration.scope)) return;
   const path = decodeURIComponent(url.pathname.slice(new URL(registration.scope).pathname.length)) || 'index.html';
   if (!Object.hasOwn(FILES, path)) return;
+  if (event.request.mode === 'navigate' && path.endsWith('.html')) event.waitUntil((async () => {
+    const art = artOf(path);
+    if (art.length) await saveAll(await caches.open(STORE), art);
+  })().catch(() => {}));   // offline or cut short: the next opening carries on
   event.respondWith((async () => {
     const cache = await caches.open(STORE);
+    if (isArt(path)) await save(cache, path).catch(() => {});
     return await cache.match(keyOf(path)) || fetch(event.request);
   })());
 });
