@@ -35,6 +35,18 @@
    "artist": "C. Huygens, drawn with code",
    "year": 2026,
    "note": "V11. Which nuclei exist follows the published ranges for each element; the outermost on each side are partly expected, not yet seen. Widths follow a formula fitted to measured radii."
+  },
+  {
+   "files": "chronos/*, chronos.html",
+   "artist": "C. Huygens, drawn with code",
+   "year": 2026,
+   "note": "Chronos. No picture was traced. The Moon is made from the NASA map listed under data. The long clock is the one drawn for Megethos. The length of time, range and source of each item are in the page, in ITEMS."
+  },
+  {
+   "files": "megethos/front/small-angler.webp, small-jelly, small-sperm, small-suncut, small-snail, small-falcon, small-rex, small-ammonite, small-rings, small-mayfly and small-moth",
+   "artist": "C. Huygens, drawn with code",
+   "year": 2026,
+   "note": "The landings of the staircase. Small pictures from Chronos and from the sliders that are still being made. The staircase itself is worked out and engraved in the page."
   }
  ],
  "fonts": [
@@ -66,7 +78,7 @@
   },
   {
    "name": "Map of the Moon",
-   "used_for": "megethos/earth/moon-glow.webp",
+   "used_for": "megethos/earth/moon-glow.webp, chronos/moon/*",
    "credit": "NASA",
    "license": "public domain",
    "copy_from": "three.js example textures"
@@ -115,6 +127,19 @@
    "credit": "F. G. Kondev and others, Chinese Physics C 45, 030001 (2021)",
    "license": "facts only; no table was copied",
    "url": "https://www-nds.iaea.org/amdc/"
+  },
+  {
+   "files": "the globes in chronos.html",
+   "source": "Merdith and others, Earth-Science Reviews, 2021; Zenodo 13635864",
+   "license": "CC BY 4.0",
+   "note": "Coastlines and plate rotations, simplified for the page"
+  },
+  {
+   "name": "d3-celestial: bright stars and constellation lines",
+   "used_for": "the sky around the pole in chronos.html",
+   "credit": "Olaf Frohn; after the XHIP catalogue, E. Anderson and C. Francis, 2012",
+   "license": "BSD 3-Clause, in chronos/d3-celestial-license.txt",
+   "copy_from": "npm package d3-celestial"
   }
  ]
 }
