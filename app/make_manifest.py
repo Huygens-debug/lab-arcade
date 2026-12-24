@@ -8,6 +8,9 @@ the highest one wins.
 Web fonts and three.js links are swapped for the built-in copies in app/vendor, so
 the staged tools work offline. The files in site/tools are never changed.
 
+A tool with many pictures keeps them in a folder beside it, named after the tool without
+its version: kosmos-art for Kosmos_V1.0.html. That folder is copied as it is.
+
 Each tool's category comes from site/categories.json, or from a menu:category meta
 tag in the tool, which wins. The menu shows categories in the order of that file.
 
@@ -229,6 +232,12 @@ def stage(src, out, version, notes):
         tools.append(tool)
     if not tools:
         raise SystemExit("No tools found in site/tools")
+    # A tool's pictures live beside it in a folder named after it, such as kosmos-art for kosmos.html.
+    for art_folder in sorted(p for p in folder.iterdir() if p.is_dir()):
+        if art_folder.name.endswith("-art") and art_folder.name[:-4] in pages:
+            shutil.copytree(art_folder, out / "tools" / art_folder.name)
+        else:
+            warn(f"site/tools/{art_folder.name} matches no tool, so it is left out")
     shutil.copytree(VENDOR / "licenses", out / "licenses")
     data = {"version": version, "notes": notes, "categories": list(dict.fromkeys(listed.values())), "tools": sorted(tools, key=sort_key)}
     (out / "tools.json").write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")

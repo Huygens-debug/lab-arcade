@@ -1,0 +1,120 @@
+{
+ "note": "Original art made for Kosmos, except the fonts and the open data and NASA pictures listed under data. No scan is included. When one is added, record it under scans.",
+ "original": [
+  {
+   "files": "megethos/small-creatures/*, megethos/nebulae/*, shared/paper.webp",
+   "artist": "C. Huygens, drawn with code",
+   "year": 2026
+  },
+  {
+   "files": "megethos/human-scale/*, megethos/ladybird/*, megethos/pond-water/*, megethos/cells/*, megethos/bacteria/*, megethos/light/*",
+   "artist": "C. Huygens, drawn with code",
+   "year": 2026,
+   "note": "Phase 3. No photograph or scan was traced. The size, range and source of each item are in the page, in ITEMS."
+  },
+  {
+   "files": "megethos/universe/*, megethos/laniakea/*, megethos/local-group/*, megethos/milky-way/*, megethos/nearer-stars/*, megethos/oort-cloud/*, megethos/long-roads/*, megethos/solar-system/*, megethos/giant-stars/*, megethos/sun/*, megethos/saturn/*, megethos/earth/*, megethos/islands/*, megethos/city/*, megethos/heights/*, megethos/hall/*",
+   "artist": "C. Huygens, drawn with code",
+   "year": 2026,
+   "note": "Phase 4. The Earth and the Moon are drawn from the NASA pictures below; maps are drawn from the open data below; everything else is worked out or drawn by hand in code. The size, range and source of each item are in the page, in ITEMS."
+  },
+  {
+   "files": "megethos/great-galaxies/*, megethos/magellanic-clouds/*, megethos/star-clusters/*, megethos/small-nebulae/*, megethos/wonders/*, and the redrawn pictures in megethos/laniakea, megethos/local-group, megethos/milky-way and megethos/sun",
+   "artist": "C. Huygens, drawn with code",
+   "year": 2026,
+   "note": "V7. No photograph or scan was traced; galaxies and nebulae are drawn after their published size, shape and color. The size, range and source of each item are in the page, in ITEMS."
+  },
+  {
+   "files": "megethos/machines/*, megethos/helix/*, megethos/atom/*, megethos/fall/*, megethos/nuclei/*, megethos/proton/*, megethos/quark/*, megethos/unknown/*, megethos/front/*, and kosmos.webp beside the page",
+   "artist": "C. Huygens, drawn with code",
+   "year": 2026,
+   "note": "Phase 5. Molecules are drawn from the measured atoms listed under data. The living scenes are worked out in the page; the pictures here are stills for browsers without WebGL2. Colors below light are chosen."
+  },
+  {
+   "files": "megethos/nuclide-map/*, megethos/earth/belts*, the pictures of a whale, a person, an apple, a poppy seed and a bee in megethos/unknown, and the redrawn megethos/nuclei/*",
+   "artist": "C. Huygens, drawn with code",
+   "year": 2026,
+   "note": "V11. Which nuclei exist follows the published ranges for each element; the outermost on each side are partly expected, not yet seen. Widths follow a formula fitted to measured radii."
+  }
+ ],
+ "fonts": [
+  {
+   "name": "Old Standard TT",
+   "copyright": "2011 The Old Standard Project Authors",
+   "license": "SIL Open Font License 1.1",
+   "changes": "cut down to the characters used; Greek and a few signs are in the two old-standard-more files"
+  },
+  {
+   "name": "Jost",
+   "copyright": "2020 The Jost Project Authors",
+   "license": "SIL Open Font License 1.1",
+   "changes": "cut down to the characters used"
+  }
+ ],
+ "nebula_sources": [
+  "Distance 1,344 +/- 20 light-years, about 24 light-years across, 65 x 60 arcminutes: https://en.wikipedia.org/wiki/Orion_Nebula",
+  "Huygens' drawing shows three stars: https://www.astronomy.com/?p=45373"
+ ],
+ "scans": [],
+ "data": [
+  {
+   "name": "NASA Blue Marble and Earth at Night",
+   "used_for": "megethos/earth/earth-world-glow.webp",
+   "credit": "NASA Earth Observatory",
+   "license": "public domain",
+   "copy_from": "npm package three-globe 2.45.7, example images"
+  },
+  {
+   "name": "Map of the Moon",
+   "used_for": "megethos/earth/moon-glow.webp",
+   "credit": "NASA",
+   "license": "public domain",
+   "copy_from": "three.js example textures"
+  },
+  {
+   "name": "Natural Earth 1:10m coasts, land, lakes, rivers, roads, urban areas",
+   "used_for": "megethos/islands/isles-*, megethos/city/london*",
+   "license": "public domain",
+   "url": "https://www.naturalearthdata.com"
+  },
+  {
+   "name": "GeoNames towns",
+   "used_for": "megethos/city/london*",
+   "license": "CC BY 4.0",
+   "url": "https://www.geonames.org",
+   "copy_from": "npm package all-the-cities 3.1.0",
+   "changes": "used to place the lights of London; not shown as text"
+  },
+  {
+   "name": "Protein Data Bank entry 7K00: ribosome of Escherichia coli",
+   "used_for": "machines of life",
+   "license": "CC0 1.0",
+   "url": "https://www.rcsb.org/structure/7K00"
+  },
+  {
+   "name": "Protein Data Bank entry 6ALH: RNA polymerase at work",
+   "used_for": "machines of life",
+   "license": "CC0 1.0",
+   "url": "https://www.rcsb.org/structure/6ALH"
+  },
+  {
+   "name": "Protein Data Bank entry 6OQR: ATP synthase",
+   "used_for": "machines of life",
+   "license": "CC0 1.0",
+   "url": "https://www.rcsb.org/structure/6OQR"
+  },
+  {
+   "name": "Protein Data Bank entry 1BNA: DNA, twelve base pairs",
+   "used_for": "machines of life, DNA helix",
+   "license": "CC0 1.0",
+   "url": "https://www.rcsb.org/structure/1BNA"
+  },
+  {
+   "name": "NUBASE2020",
+   "used_for": "megethos/nuclide-map/*: which kinds of nuclei are known, element by element",
+   "credit": "F. G. Kondev and others, Chinese Physics C 45, 030001 (2021)",
+   "license": "facts only; no table was copied",
+   "url": "https://www-nds.iaea.org/amdc/"
+  }
+ ]
+}

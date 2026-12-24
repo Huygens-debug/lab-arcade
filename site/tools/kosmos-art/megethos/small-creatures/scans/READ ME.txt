@@ -1,0 +1,6 @@
+Put a downloaded plate here as a JPG named after its id in kosmos.html, for example
+  curtis-490.jpg
+then set FOLDER_SCAN = 'curtis-490' near the end of kosmos.html. It will be cut out and shown under "Found scans".
+To try a plate first, just use "Choose the image" on the page; nothing is saved.
+Ids: migneaux-tome-3, migneaux-tome-1, migneaux-deyrolle-tome-4, curtis-490, purkiss-biologia
+Add the artist, engraver, book, year, source link and changes made to kosmos-art/credits.json.

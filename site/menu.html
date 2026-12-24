@@ -1330,7 +1330,7 @@ const Web = (() => {
       asked.prompt(); await asked.userChoice;
     });
     if (STANDALONE && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
-    if (!sw || (!STANDALONE && navigator.connection && navigator.connection.saveData)) return;   // about 23 MB: respect Data Saver
+    if (!sw || (!STANDALONE && navigator.connection && navigator.connection.saveData)) return;   // about 24 MB: respect Data Saver
     sw.addEventListener('controllerchange', () => { if (updating) location.reload(); });
     if (document.readyState !== 'complete') await new Promise(done => addEventListener('load', done, { once: true }));
     try { reg = await sw.register('sw.js', { updateViaCache: 'none' }); }

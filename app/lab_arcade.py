@@ -60,7 +60,9 @@ class Handler(SimpleHTTPRequestHandler):
     def translate_path(self, path):
         clean = unquote(urlsplit(path).path)
         if clean.startswith("/mytools/"):
-            return str(MY_TOOLS / Path(clean[len("/mytools/"):]).name)
+            # Tools may keep pictures in a subfolder; nothing outside My Tools is ever served.
+            target = (MY_TOOLS / clean[len("/mytools/"):]).resolve()
+            return str(target if target.is_relative_to(MY_TOOLS.resolve()) else MY_TOOLS / "not-found")
         return super().translate_path(path)
 
     def do_GET(self):
