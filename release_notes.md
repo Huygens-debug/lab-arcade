@@ -1,9 +1,11 @@
-Kosmos 1.1: a second slider, and a staircase to climb.
+Kosmos 1.2: the staircase is complete. All seven sliders are open.
 
-- Chronos is the new slider, for how long things last. It runs from light crossing a molecule to the last red stars, 25 scenes side by side. As you slide right, time runs faster for everything in view.
-- The staircase in Kosmos now goes all the way up. It has seven landings, one for each slider. Megethos (size) and Chronos (duration) are open. Bathos (depth), Therme (heat), Tachos (speed), Aion (the ages) and Phos (light) are marked COMING SOON.
-- The landings follow the order in which Plato's Timaeus, his story of how the kosmos was made, comes to them. Credits, on the stairs, has the passages.
-- Climb with the scroll wheel, the arrow keys, the round buttons or the list beside the stairs. In any slider, Kosmos at the top left brings you back to its landing.
-- Megethos itself has not changed, and your journal carries over.
-- In the web version, open Kosmos once while online (about 37 MB) and it works offline from then on, Chronos included.
+- Bathos is depth: one tall painting from the center of the Earth to high orbit, with land and sea side by side.
+- Therme is heat: from almost no heat at all to the first moments, in 28 places.
+- Tachos is speed: you move at the speed on the dial, from drifting continents to light.
+- Aion is the ages: from the first life to today. Living things sink into the rock and become their own fossils.
+- Phos is light: one evening on a Dutch coast, seen in every kind of light, and then on to the longest waves known.
+- Megethos (size) and Chronos (duration) have not changed, and your journals carry over.
+- The installer is about 100 MB larger, because of all the new pictures.
+- In the web version, each slider is saved the first time you open it. Open the ones you want while online, and they work offline from then on. Aion is the largest, about 66 MB.
 - Your saved work and favorites carry over.
