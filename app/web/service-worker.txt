@@ -3,8 +3,17 @@
 const FILES = __FILES__;
 const STORE = 'lab-arcade';
 // Art folders are large, so a tool's art is saved the first time that tool is opened, not on the first visit.
-const artOf = path => Object.keys(FILES).filter(p => p.startsWith(path.replace(/\.html$/, '-art/')));
+// A page inside an art folder, such as kosmos-art/aion.html, keeps its own art in a folder beside it (kosmos-art/aion/).
+// That part is saved the first time that page is opened.
 const isArt = path => /^tools\/[^/]+-art\//.test(path);
+const partOf = path => {
+  const [, folder, name] = path.match(/^(tools\/[^/]+-art)\/([^/]+?)(?:\.html$|\/)/) || [];
+  return name && Object.hasOwn(FILES, `${folder}/${name}.html`) ? `${folder}/${name}` : path.split('/').slice(0, 2).join('/');
+};
+const artOf = path => {
+  const part = isArt(path) ? partOf(path) : path.replace(/\.html$/, '-art');
+  return Object.keys(FILES).filter(p => isArt(p) && partOf(p) === part);
+};
 const keyOf = path => new URL(path + '?v=' + FILES[path], registration.scope).href;
 
 // A picture asked for by the page while its folder is being saved is downloaded once, not twice.
@@ -33,10 +42,10 @@ async function saveAll(cache, paths) {
 // Finished files are kept if this stops half way, so the next visit carries on from there.
 self.addEventListener('install', event => event.waitUntil((async () => {
   const cache = await caches.open(STORE);
-  // An update also refreshes the art of tools opened before, so they keep working offline.
-  const folderOf = path => path.split('/')[1], root = new URL(registration.scope).pathname;
-  const opened = new Set((await cache.keys()).map(r => decodeURIComponent(new URL(r.url).pathname.slice(root.length))).filter(isArt).map(folderOf));
-  await saveAll(cache, Object.keys(FILES).filter(p => !isArt(p) || opened.has(folderOf(p))));
+  // An update also refreshes the art of tools and pages opened before, so they keep working offline.
+  const root = new URL(registration.scope).pathname;
+  const opened = new Set((await cache.keys()).map(r => decodeURIComponent(new URL(r.url).pathname.slice(root.length))).filter(isArt).map(partOf));
+  await saveAll(cache, Object.keys(FILES).filter(p => !isArt(p) || opened.has(partOf(p))));
 })()));
 
 self.addEventListener('activate', event => event.waitUntil((async () => {

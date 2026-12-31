@@ -43,10 +43,40 @@
    "note": "Chronos. No picture was traced. The Moon is made from the NASA map listed under data. The long clock is the one drawn for Megethos. The length of time, range and source of each item are in the page, in ITEMS."
   },
   {
+   "files": "bathos/*, bathos.html",
+   "artist": "C. Huygens, drawn with code",
+   "year": 2026,
+   "note": "Bathos. No picture was traced. The Earth from orbit is colored from the NASA maps listed under data. Depth, range and source of each item are in the page."
+  },
+  {
+   "files": "therme/*, therme.html",
+   "artist": "C. Huygens, drawn with code",
+   "year": 2026,
+   "note": "Therme. No picture was traced. Temperature, range and source of each item are in the page."
+  },
+  {
+   "files": "tachos/*, tachos.html",
+   "artist": "C. Huygens, drawn with code",
+   "year": 2026,
+   "note": "Tachos. No picture was traced. The Earth and the Moon are the ones made for Megethos from NASA maps. Speed, range and source of each item are in the page."
+  },
+  {
+   "files": "aion/*, aion.html",
+   "artist": "C. Huygens, drawn with code",
+   "year": 2026,
+   "note": "Aion. No photograph, scan or other reconstruction was traced. Age, range, guesses and source of each item are in the page."
+  },
+  {
+   "files": "phos/*, phos.html",
+   "artist": "C. Huygens, drawn with code",
+   "year": 2026,
+   "note": "Phos. No picture was traced. The skies outside visible light are made from the measured maps listed under data. Wavelength, range and source of each item are in the page."
+  },
+  {
    "files": "megethos/front/small-angler.webp, small-jelly, small-sperm, small-suncut, small-snail, small-falcon, small-rex, small-ammonite, small-rings, small-mayfly and small-moth",
    "artist": "C. Huygens, drawn with code",
    "year": 2026,
-   "note": "The landings of the staircase. Small pictures from Chronos and from the sliders that are still being made. The staircase itself is worked out and engraved in the page."
+   "note": "The landings of the staircase. Small pictures from the other sliders. The staircase itself is worked out and engraved in the page."
   }
  ],
  "fonts": [
@@ -129,17 +159,71 @@
    "url": "https://www-nds.iaea.org/amdc/"
   },
   {
-   "files": "the globes in chronos.html",
+   "files": "the globes in aion.html and chronos.html, the small Earth in phos.html",
    "source": "Merdith and others, Earth-Science Reviews, 2021; Zenodo 13635864",
    "license": "CC BY 4.0",
    "note": "Coastlines and plate rotations, simplified for the page"
   },
   {
    "name": "d3-celestial: bright stars and constellation lines",
-   "used_for": "the sky around the pole in chronos.html",
+   "used_for": "the sky around the pole in chronos.html, the evening sky in phos.html",
    "credit": "Olaf Frohn; after the XHIP catalogue, E. Anderson and C. Francis, 2012",
    "license": "BSD 3-Clause, in chronos/d3-celestial-license.txt",
    "copy_from": "npm package d3-celestial"
+  },
+  {
+   "name": "Fermi LAT diffuse model gll_iem_v07",
+   "used_for": "phos/sky-*: gamma rays",
+   "credit": "Fermi Large Area Telescope Collaboration, NASA",
+   "license": "public survey data"
+  },
+  {
+   "name": "ROSAT all-sky survey",
+   "used_for": "phos/sky-*: X-rays",
+   "credit": "S. L. Snowden and others",
+   "license": "public survey data"
+  },
+  {
+   "name": "Dust map of 1998",
+   "used_for": "phos/sky-*: cold dust",
+   "credit": "D. J. Schlegel, D. P. Finkbeiner and M. Davis",
+   "license": "public survey data"
+  },
+  {
+   "name": "Composite map of glowing hydrogen, 2003",
+   "used_for": "phos/sky-*: part of the ultraviolet glow",
+   "credit": "D. P. Finkbeiner",
+   "license": "public survey data"
+  },
+  {
+   "name": "WMAP nine-year maps",
+   "used_for": "phos/sky-*: microwaves and radio",
+   "credit": "WMAP Science Team; NASA LAMBDA archive",
+   "license": "public survey data"
+  },
+  {
+   "name": "Atlas of Galactic Neutral Hydrogen",
+   "used_for": "phos/sky-*: hydrogen at 21 centimeters",
+   "credit": "D. Hartmann and W. B. Burton, Cambridge University Press, 1997",
+   "license": "public survey data"
+  },
+  {
+   "name": "Lunar Reconnaissance Orbiter, global map of the Moon",
+   "used_for": "phos/moon.webp",
+   "credit": "NASA",
+   "license": "public domain"
+  },
+  {
+   "name": "Blue Marble and Black Marble",
+   "used_for": "bathos: the Earth from orbit",
+   "credit": "NASA Earth Observatory",
+   "license": "public domain"
+  },
+  {
+   "name": "Preliminary Reference Earth Model",
+   "used_for": "bathos.html: pressure and gravity inside the Earth",
+   "credit": "A. M. Dziewonski and D. L. Anderson, 1981",
+   "license": "facts only"
   }
  ]
 }
